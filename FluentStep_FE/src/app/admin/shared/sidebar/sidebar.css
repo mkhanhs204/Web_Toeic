@@ -1,0 +1,177 @@
+/* ==================== SIDEBAR CSS ONLY ==================== */
+.sidebar {
+  width: 260px;
+  background: linear-gradient(180deg, #1e3a8a 0%, #1e40af 100%);
+  color: white;
+  position: fixed;
+  height: 100vh;
+  overflow-y: auto;
+  transition: width 0.3s ease;
+  z-index: 1000;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.sidebar.collapsed {
+  width: 70px;
+
+  .sidebar-header h3,
+  .menu-text,
+  .submenu,
+  .menu-arrow {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .menu-item-content i {
+    margin: 0 auto;
+  }
+}
+
+.sidebar-header {
+  padding: 20px;
+  text-align: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.3s;
+
+  i {
+    font-size: 32px;
+  }
+
+  h3 {
+    font-size: 20px;
+    margin-top: 10px;
+    transition: opacity 0.3s;
+  }
+}
+
+.sidebar-menu {
+  list-style: none;
+  padding: 20px 0;
+}
+
+.sidebar-menu > li {
+  margin: 5px 0;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 20px;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition: all 0.3s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+  }
+
+  &.active {
+    background: rgba(255, 255, 255, 0.15);
+    color: white;
+  }
+
+  &.expanded .menu-arrow {
+    transform: rotate(180deg);
+  }
+}
+
+.menu-item-content {
+  display: flex;
+  align-items: center;
+  width: 100%;
+
+  i {
+    width: 30px;
+    font-size: 18px;
+    text-align: center;
+  }
+
+  .menu-text {
+    margin-left: 12px;
+    white-space: nowrap;
+  }
+}
+
+.menu-arrow {
+  font-size: 12px;
+  transition: transform 0.3s;
+  margin-left: px;
+}
+
+/* Submenu */
+.submenu {
+  list-style: none;
+  max-height: 0;
+  overflow: show;
+  transition: max-height 0.35s ease;
+  background: rgba(0, 0, 0, 0.2);
+
+  &.show {
+    max-height: 600px; /* đủ lớn để chứa tất cả item */
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px 12px 30px;
+    color: rgba(255, 255, 255, 0.75);
+    text-decoration: none;
+    font-size: 14px;
+    transition: all 0.3s;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      padding-left: 15px;
+    }
+
+    &.active {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fbbf24;
+      border-left: 3px solid #fbbf24;
+    }
+
+    i {
+      margin-right: 10px;
+      font-size: 12px;
+    }
+  }
+}
+
+/* Responsive mobile */
+@media (max-width: 768px) {
+  .sidebar {
+    margin-left: -260px;
+  }
+  .sidebar.mobile-open {
+    margin-left: 0;
+  }
+}
+/* ẨN TẤT CẢ SUBMENU BAN ĐẦU */
+.submenu {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease;
+}
+
+/* KHI CÓ CLASS "show" → MỞ RA */
+.submenu.show {
+  max-height: 600px;   /* đủ lớn để chứa hết */
+}
+
+/* KHI SIDEBAR COLLAPSED → ẨN HOÀN TOÀN SUBMENU (kể cả khi đang mở) */
+.sidebar.collapsed .submenu {
+  max-height: 0 !important;
+  opacity: 0;
+  visibility: hidden;
+}
+.sidebar-menu a.active,
+.menu-item.logout-btn:hover,
+.menu-item.menu-link:hover {
+  background: rgba(75, 73, 172, 0.15);
+  border-radius: 6px;
+  transition: 0.2s;
+  cursor: pointer;
+}

@@ -1,0 +1,176 @@
+
+
+    <div class="admin-wrapper">
+        <!-- Sidebar -->
+       
+
+        <!-- Main Content -->
+        <div class="main-content" id="mainContent">
+            <!-- Navbar -->
+            
+
+            <!-- Content -->
+            <div class="content">
+                <!-- Dashboard Section -->
+                <div id="dashboardSection" class="page-section active">
+                    <h1 class="page-title">Dashboard Overview</h1>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon blue">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="totalUsers">0</h3>
+                                <p>Tổng số User</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon green">
+                                <i class="fas fa-book"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="totalCourses">0</h3>
+                                <p>Tổng số Khóa học</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon purple">
+                                <i class="fas fa-file-alt"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="totalLessons">0</h3>
+                                <p>Tổng số Bài học</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon orange">
+                                <i class="fas fa-clipboard-list"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 id="totalTests">0</h3>
+                                <p>Tổng số Bài Test</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Management Section -->
+                <div id="usersSection" class="page-section">
+                    <h1 class="page-title">User Management</h1>
+                    <div class="table-section">
+                        <div class="table-header">
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" placeholder="Tìm kiếm user..." id="searchUser" onkeyup="searchUsers()">
+                            </div>
+                            <button class="btn btn-primary" onclick="openAddUserModal()">
+                                <i class="fas fa-plus"></i> Add User
+                            </button>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Username</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="userTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Course Management Section -->
+                <div id="coursesSection" class="page-section">
+                    <h1 class="page-title">Course Management</h1>
+                    <div class="table-section">
+                        <div class="table-header">
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" placeholder="Tìm kiếm khóa học..." id="searchCourse" onkeyup="searchCourses()">
+                            </div>
+                            <button class="btn btn-primary" onclick="openAddCourseModal()">
+                                <i class="fas fa-plus"></i> Add Course
+                            </button>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Tên khóa học</th>
+                                    <th>Mô tả</th>
+                                    <th>Số bài học</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="courseTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Lesson Management Section -->
+                <div id="lessonsSection" class="page-section">
+                    <h1 class="page-title">Lesson Management</h1>
+                    <div class="table-section">
+                        <div class="table-header">
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" placeholder="Tìm kiếm bài học..." id="searchLesson" onkeyup="searchLessons()">
+                            </div>
+                            <button class="btn btn-primary" onclick="openAddLessonModal()">
+                                <i class="fas fa-plus"></i> Add Lesson
+                            </button>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Thuộc khóa học</th>
+                                    <th>Tiêu đề bài học</th>
+                                    <th>Loại</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lessonTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Test Management Section -->
+                <div id="testsSection" class="page-section">
+                    <h1 class="page-title">Test Management</h1>
+                    <div class="table-section">
+                        <div class="table-header">
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" placeholder="Tìm kiếm test..." id="searchTest" onkeyup="searchTests()">
+                            </div>
+                            <button class="btn btn-primary" onclick="openAddTestModal()">
+                                <i class="fas fa-plus"></i> Add Test
+                            </button>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Thuộc khóa học</th>
+                                    <th>Loại test</th>
+                                    <th>Thời lượng (phút)</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="testTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   

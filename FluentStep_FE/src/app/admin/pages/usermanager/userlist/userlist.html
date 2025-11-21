@@ -1,0 +1,81 @@
+<div id="users-listSection" class="page-section">
+  <h1 class="page-title">Danh sách User</h1>
+  
+  <div class="table-section">
+    <div class="table-header">
+      <div class="search-box">
+        <i class="fas fa-search"></i>
+        <input 
+          type="text" 
+          placeholder="Tìm kiếm user..." 
+   
+        >
+      </div>
+      <button class="btn btn-primary" (click)="addUser()">
+        <i class="fas fa-plus"></i> Add User
+      </button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of users">
+          <td>{{ user.id }}</td>
+          <td>{{ user.full_Name }}</td>
+          <td>{{ user.email }}</td>
+          <td>{{ user.role }}</td>
+          <td class="actions">
+            <button class="btn btn-sm btn-success" (click)="openEditModal(user)">
+                <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-sm btn-danger" (click)="deleteUser(user.id)">
+                <i class="fas fa-trash"></i>
+            </button>
+          </td>
+
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal" [class.active]="isEditModalOpen">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Edit User</h3>
+      <button class="modal-close" (click)="closeEditModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" [(ngModel)]="editFullName" name="editFullName" required />
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" [(ngModel)]="editEmail" name="editEmail" required />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" [(ngModel)]="editPassword" name="editPassword" placeholder="Bỏ qua nếu không thay đổi" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-success" (click)="saveEdit()">Save</button>
+      <button class="btn btn-secondary" (click)="closeEditModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+
+<p *ngIf="errorMessage" style="color:red; margin-top:10px;">{{ errorMessage }}</p>
+
+<router-outlet></router-outlet>
