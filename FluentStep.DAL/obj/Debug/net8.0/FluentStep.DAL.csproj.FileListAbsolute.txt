@@ -1,0 +1,144 @@
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.deps.json
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.runtimeconfig.json
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.dll
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.pdb
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.AssemblyReference.cache
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfoInputs.cache
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfo.cs
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.CoreCompileInputs.cache
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.dll
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\obj\Debug\net8.0\refint\FluentStep.DAL.dll
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.pdb
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.genruntimeconfig.cache
+C:\Users\nhatq\OneDrive\Desktop\PE_PRN212_SU24_Trial\PaperNo_1\FluentStep\FluentStep.DAL\obj\Debug\net8.0\ref\FluentStep.DAL.dll
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.deps.json
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.runtimeconfig.json
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.dll
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.pdb
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.AssemblyReference.cache
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfoInputs.cache
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfo.cs
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.CoreCompileInputs.cache
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.dll
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\obj\Debug\net8.0\refint\FluentStep.DAL.dll
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.pdb
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.genruntimeconfig.cache
+C:\Users\nhatq\OneDrive\Desktop\FluentStep\FluentStep.DAL\obj\Debug\net8.0\ref\FluentStep.DAL.dll
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.deps.json
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.runtimeconfig.json
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.dll
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.pdb
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.AssemblyReference.cache
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.GeneratedMSBuildEditorConfig.editorconfig
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfoInputs.cache
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfo.cs
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.CoreCompileInputs.cache
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.dll
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\obj\Debug\net8.0\refint\FluentStep.DAL.dll
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.pdb
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.genruntimeconfig.cache
+D:\FU Learning\FACA\FluentStep\FluentStep.DAL\obj\Debug\net8.0\ref\FluentStep.DAL.dll
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.deps.json
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.runtimeconfig.json
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.dll
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.pdb
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.AssemblyReference.cache
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.GeneratedMSBuildEditorConfig.editorconfig
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfoInputs.cache
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfo.cs
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.CoreCompileInputs.cache
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.sourcelink.json
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.dll
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\refint\FluentStep.DAL.dll
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.pdb
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.genruntimeconfig.cache
+D:\FU Learning\FACA\PushCode\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\ref\FluentStep.DAL.dll
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.deps.json
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.runtimeconfig.json
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.dll
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.pdb
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.AssemblyReference.cache
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.GeneratedMSBuildEditorConfig.editorconfig
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfoInputs.cache
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfo.cs
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.CoreCompileInputs.cache
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.sourcelink.json
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.dll
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\refint\FluentStep.DAL.dll
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.pdb
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.genruntimeconfig.cache
+D:\clone\clone\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\ref\FluentStep.DAL.dll
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.deps.json
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.runtimeconfig.json
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.dll
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.pdb
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.AssemblyReference.cache
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.GeneratedMSBuildEditorConfig.editorconfig
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfoInputs.cache
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfo.cs
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.CoreCompileInputs.cache
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.sourcelink.json
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.dll
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\refint\FluentStep.DAL.dll
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.pdb
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.genruntimeconfig.cache
+D:\new\New folder\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\ref\FluentStep.DAL.dll
+D:\new\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.deps.json
+D:\new\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.runtimeconfig.json
+D:\new\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.dll
+D:\new\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.pdb
+D:\new\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.AssemblyReference.cache
+D:\new\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.GeneratedMSBuildEditorConfig.editorconfig
+D:\new\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfoInputs.cache
+D:\new\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfo.cs
+D:\new\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.CoreCompileInputs.cache
+D:\new\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.dll
+D:\new\FluentStep\FluentStep.DAL\obj\Debug\net8.0\refint\FluentStep.DAL.dll
+D:\new\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.pdb
+D:\new\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.genruntimeconfig.cache
+D:\new\FluentStep\FluentStep.DAL\obj\Debug\net8.0\ref\FluentStep.DAL.dll
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.deps.json
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.runtimeconfig.json
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.dll
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.pdb
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.AssemblyReference.cache
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.GeneratedMSBuildEditorConfig.editorconfig
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfoInputs.cache
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfo.cs
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.CoreCompileInputs.cache
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.sourcelink.json
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.dll
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\refint\FluentStep.DAL.dll
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.pdb
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.genruntimeconfig.cache
+D:\FU Learning\FACA\tessst\Hop_BE\fluentstep_backend\FluentStep\FluentStep.DAL\obj\Debug\net8.0\ref\FluentStep.DAL.dll
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.deps.json
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.runtimeconfig.json
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.dll
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.pdb
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.AssemblyReference.cache
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfoInputs.cache
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfo.cs
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.CoreCompileInputs.cache
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.dll
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\obj\Debug\net8.0\refint\FluentStep.DAL.dll
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.pdb
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.genruntimeconfig.cache
+C:\Users\Admin\Downloads\Compressed\fix\fluentstep_backend-NguyenTienHopp\FluentStep\FluentStep.DAL\obj\Debug\net8.0\ref\FluentStep.DAL.dll
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.deps.json
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.runtimeconfig.json
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.dll
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\bin\Debug\net8.0\FluentStep.DAL.pdb
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.AssemblyReference.cache
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.GeneratedMSBuildEditorConfig.editorconfig
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfoInputs.cache
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.AssemblyInfo.cs
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.csproj.CoreCompileInputs.cache
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.dll
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\obj\Debug\net8.0\refint\FluentStep.DAL.dll
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.pdb
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\obj\Debug\net8.0\FluentStep.DAL.genruntimeconfig.cache
+D:\Final_PRJ\BE\FluentStep\FluentStep.DAL\obj\Debug\net8.0\ref\FluentStep.DAL.dll
