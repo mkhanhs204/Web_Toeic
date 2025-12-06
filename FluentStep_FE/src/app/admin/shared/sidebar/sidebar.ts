@@ -55,8 +55,8 @@ export class Sidebar {
   }
 
   logout() {
-    console.log('Logout clicked');
-    // TODO: Implement logout logic
-    this.router.navigate(['/']);
-  }
+  localStorage.clear();
+  sessionStorage.clear();
+  this.router.navigate([''], { replaceUrl: true });
+}
 }

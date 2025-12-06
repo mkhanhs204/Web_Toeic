@@ -28,9 +28,9 @@ export class Adduser {
   }
 
   const request: RegisterRequest = {
-    fullName: this.fullName,
-    email: this.email,
-    password: this.password
+    Full_Name: this.fullName,
+    Email: this.email,
+    Password: this.password
   };
 
   this.authService.register(request).subscribe({
@@ -45,5 +45,4 @@ export class Adduser {
     }
   });
 }
-
 }

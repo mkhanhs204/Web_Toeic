@@ -1,7 +1,10 @@
+import { Level } from "./level.model";
+
 export interface Course {
   id: number;
   title: string;
   description: string;
   thumbnail?: string;
-  createdAt: Date;
+  created_At: Date;
+  levels?: Level[];
 }

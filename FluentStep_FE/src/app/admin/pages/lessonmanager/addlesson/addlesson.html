@@ -1,1 +1,60 @@
-<p>addlesson works!</p>
+<div id="lesson-addSection" class="page-section">
+  <h2 class="page-title">Tạo Lesson + Sections</h2>
+
+  <form (ngSubmit)="onSubmit()">
+
+    <!-- Level ID -->
+    <div class="form-group">
+        <label>Level</label>
+        <select [(ngModel)]="levelId" name="levelId" required>
+        <option value="" disabled>-- Chọn Level --</option>
+        <option *ngFor="let level of levels" [value]="level.id">{{ level.title }}</option>
+        </select>
+    </div>
+
+
+    <!-- Lesson Title -->
+    <div class="form-group">
+      <label>Lesson Title</label>
+      <input type="text" [(ngModel)]="title" name="title" required />
+    </div>
+
+    <!-- Sections -->
+    <div *ngFor="let section of sections; let i = index" class="section-card">
+      <h4>Section {{ i + 1 }}</h4>
+
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" [(ngModel)]="section.title" name="sectionTitle{{i}}" required />
+      </div>
+
+      <div class="form-group">
+        <label>Video URL</label>
+        <input type="text" [(ngModel)]="section.video_Url" name="sectionVideo{{i}}" />
+      </div>
+
+      <div class="form-group">
+        <label>Theory Content</label>
+        <input type="text" [(ngModel)]="section.theory_Content" name="sectionTheory{{i}}" />
+      </div>
+
+      <div class="form-group">
+        <label>Duration (mins)</label>
+        <input type="number" [(ngModel)]="section.duration" name="sectionDuration{{i}}" min="0" />
+      </div>
+
+      <button type="button" class="btn btn-remove" (click)="removeSection(i)">Xóa Section</button>
+    </div>
+
+    <!-- Add Section Button -->
+    <button type="button" class="btn btn-secondary" (click)="addSection()">Thêm Section</button>
+
+    <!-- Submit Button -->
+    <button type="submit" class="btn btn-success">Tạo Lesson + Sections</button>
+
+    <!-- Messages -->
+    <p *ngIf="successMessage" style="color:green">{{ successMessage }}</p>
+    <p *ngIf="errorMessage" style="color:red">{{ errorMessage }}</p>
+
+  </form>
+</div>
