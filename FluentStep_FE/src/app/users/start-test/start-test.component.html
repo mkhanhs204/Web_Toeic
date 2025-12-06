@@ -1,0 +1,538 @@
+<div
+  class="font-display bg-background-light dark:bg-background-dark text-text-light dark:text-text-dark h-screen w-full"
+>
+  <div class="relative flex h-full w-full flex-col group/design-root overflow-hidden" id="test-container">
+    <div class="flex flex-col flex-1 h-full w-full">
+      <!-- Header -->
+      <header
+        class="flex items-center justify-between whitespace-nowrap border-b border-solid border-border-light dark:border-border-dark px-6 py-3 bg-content-light dark:bg-content-dark z-10 shrink-0"
+      >
+        <!-- Back Button -->
+        <button
+          class="flex items-center justify-center cursor-pointer rounded-lg h-10 px-4 bg-transparent text-text-light dark:text-text-dark text-sm font-bold leading-normal tracking-[0.015em] border border-border-light dark:border-border-dark hover:bg-background-light dark:hover:bg-background-dark"
+          (click)="goBack()"
+        >
+          <span class="material-symbols-outlined text-lg">arrow_back</span>
+        </button>
+
+        <!-- Test Title -->
+        <h2 class="text-lg font-bold leading-tight tracking-[-0.015em] flex-grow text-center">
+          {{ title }}
+        </h2>
+
+        <!-- Submit Button -->
+        <button
+          class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em]"
+          (click)="onSubmit()"
+        >
+          <span class="truncate">Submit Test</span>
+        </button>
+      </header>
+
+      <div class="flex flex-1 overflow-hidden">
+        <!-- MAIN -->
+        <main class="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8" *ngIf="questions.length > 0">
+          <div class="mx-auto max-w-4xl">
+            <!-- Progress + Flag -->
+            <div
+              class="flex flex-col gap-3 p-4 bg-content-light dark:bg-content-dark rounded-xl border border-border-light dark:border-border-dark mb-6"
+            >
+              <div class="flex items-center justify-between">
+                <p class="text-base font-medium leading-normal">
+                  Question {{ activeQuestionIndex + 1 }} of {{ questions.length }}
+                </p>
+                <label
+                  class="flex items-center gap-2 cursor-pointer text-text-muted-light dark:text-text-muted-dark hover:text-text-light dark:hover:text-text-dark transition-colors has-[:checked]:text-yellow-600 dark:has-[:checked]:text-yellow-400"
+                >
+                  <input
+                    class="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-primary focus:ring-primary dark:bg-content-dark dark:checked:bg-primary"
+                    type="checkbox"
+                    [checked]="currentQuestion.flagged"
+                    (change)="toggleFlag(currentQuestion, $event.target.checked)"
+                  />
+                  <span class="text-sm font-normal leading-normal">Flag for Review</span>
+                </label>
+              </div>
+              <div class="rounded-full bg-gray-200 dark:bg-gray-700">
+                <div
+                  class="h-2 rounded-full bg-primary"
+                  [style.width.%]="progressPercent"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Question Block -->
+            <div
+              class="bg-content-light dark:bg-content-dark p-6 rounded-xl border border-border-light dark:border-border-dark"
+            >
+              <p class="text-lg font-normal leading-normal pb-6">
+                {{ currentQuestion.text }}
+              </p>
+
+              <div
+                class="flex flex-col gap-3"
+                style="--radio-dot-svg: url('data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27white%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3ccircle cx=%278%27 cy=%278%27 r=%273%27/%3e%3c/svg%3e');"
+              >
+                <label
+                  *ngFor="let opt of currentQuestion.options"
+                  class="flex items-center gap-4 rounded-lg border border-solid border-border-light dark:border-border-dark p-4 cursor-pointer hover:border-primary dark:hover:border-primary transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/10"
+                >
+                  <input
+                    class="h-5 w-5 appearance-none rounded-full border-2 border-border-light dark:border-border-dark bg-transparent checked:border-primary checked:bg-primary checked:bg-[image:--radio-dot-svg] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary dark:focus:ring-offset-content-dark"
+                    type="radio"
+                    [name]="'question_' + currentQuestion.id"
+                    [value]="opt.key"
+                    [checked]="currentQuestion.selectedOption === opt.key"
+                    (change)="selectOption(currentQuestion, opt.key)"
+                  />
+                  <div class="flex grow flex-col">
+                    <p class="text-base font-medium leading-normal">
+                      {{ opt.key }}. {{ opt.text }}
+                    </p>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- ASIDE -->
+        <aside
+          class="w-80 border-l border-solid border-border-light dark:border-border-dark bg-content-light dark:bg-content-dark p-6 flex flex-col gap-8 shrink-0"
+        >
+          <!-- Timer -->
+          <div>
+            <h3
+              class="text-sm font-semibold uppercase text-text-muted-light dark:text-text-muted-dark mb-4 tracking-wider"
+            >
+              Time Remaining
+            </h3>
+            <div class="flex gap-4">
+              <div class="flex grow basis-0 flex-col items-stretch gap-2">
+                <div
+                  class="flex h-16 grow items-center justify-center rounded-xl px-3 bg-background-light dark:bg-background-dark"
+                >
+                  <p class="text-3xl font-bold leading-tight tracking-[-0.015em]">
+                    {{ hours | number: '2.0' }}
+                  </p>
+                </div>
+                <div class="flex items-center justify-center">
+                  <p
+                    class="text-sm font-normal leading-normal text-text-muted-light dark:text-text-muted-dark"
+                  >
+                    Hours
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex grow basis-0 flex-col items-stretch gap-2">
+                <div
+                  class="flex h-16 grow items-center justify-center rounded-xl px-3 bg-background-light dark:bg-background-dark"
+                >
+                  <p class="text-3xl font-bold leading-tight tracking-[-0.015em]">
+                    {{ minutes | number: '2.0' }}
+                  </p>
+                </div>
+                <div class="flex items-center justify-center">
+                  <p
+                    class="text-sm font-normal leading-normal text-text-muted-light dark:text-text-muted-dark"
+                  >
+                    Minutes
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex grow basis-0 flex-col items-stretch gap-2">
+                <div
+                  class="flex h-16 grow items-center justify-center rounded-xl px-3 bg-background-light dark:bg-background-dark"
+                >
+                  <p class="text-3xl font-bold leading-tight tracking-[-0.015em]">
+                    {{ seconds | number: '2.0' }}
+                  </p>
+                </div>
+                <div class="flex items-center justify-center">
+                  <p
+                    class="text-sm font-normal leading-normal text-text-muted-light dark:text-text-muted-dark"
+                  >
+                    Seconds
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Question Navigator -->
+          <div>
+            <h3
+              class="text-sm font-semibold uppercase text-text-muted-light dark:text-text-muted-dark mb-4 tracking-wider"
+            >
+              Question
+            </h3>
+            <div class="grid grid-cols-5 gap-2">
+              <button
+                *ngFor="let q of questions; let i = index"
+                (click)="goToQuestion(i)"
+                class="flex items-center justify-center size-10 rounded-lg font-medium"
+                [ngClass]="{
+                  'bg-primary text-white ring-2 ring-primary': isCurrent(i),
+                  'bg-yellow-500/20 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-400 ring-2 ring-yellow-500':
+                    !isCurrent(i) && q.flagged,
+                  'bg-green-500/20 text-green-700 dark:bg-green-500/10 dark:text-green-400':
+                    !isCurrent(i) && !q.flagged && isAnswered(q),
+                  'bg-background-light dark:bg-background-dark hover:bg-gray-200 dark:hover:bg-gray-700':
+                    !isCurrent(i) && !q.flagged && !isAnswered(q)
+                }"
+              >
+                {{ i + 1 }}
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Footer -->
+      <footer
+        class="flex items-center justify-end gap-3 border-t border-solid border-border-light dark:border-border-dark px-6 py-3 bg-content-light dark:bg-content-dark z-10 shrink-0"
+      >
+        <button
+          class="flex min-w-[84px] cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-4 bg-transparent text-text-light dark:text-text-dark text-sm font-bold leading-normal tracking-[0.015em] border border-border-light dark:border-border-dark hover:bg-background-light dark:hover:bg-background-dark"
+          (click)="prev()"
+          [disabled]="activeQuestionIndex === 0"
+        >
+          <span class="material-symbols-outlined text-lg">arrow_back</span>
+          <span class="truncate">Previous</span>
+        </button>
+
+        <button
+          class="flex min-w-[84px] cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-4 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em]"
+          (click)="next()"
+          [disabled]="activeQuestionIndex === questions.length - 1"
+        >
+          <span class="truncate">Next</span>
+          <span class="material-symbols-outlined text-lg">arrow_forward</span>
+        </button>
+      </footer>
+    </div>
+
+    <!-- Submit Result Modal -->
+    <div
+      *ngIf="showSubmitModal"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+    >
+      <div
+        class="relative w-full max-w-sm rounded-2xl bg-white border border-white shadow-[0_24px_80px_rgba(15,23,42,0.55)] px-8 pt-12 pb-8"
+      >
+        <!-- icon: green check when >=50, red X when <50 -->
+        <div
+          class="absolute -top-9 left-1/2 -translate-x-1/2 flex h-16 w-16 items-center justify-center rounded-full shadow-md"
+          [ngClass]="scorePercent >= 50 ? 'bg-green-100' : 'bg-red-100'"
+        >
+          <ng-container *ngIf="scorePercent >= 50; else failIcon">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 20 20"
+              class="h-8 w-8 text-green-500"
+            >
+              <circle cx="10" cy="10" r="8" fill="currentColor" />
+              <path
+                fill="white"
+                d="M7.5 10.2l1.7 1.7 4.1-4.1a0.75 0.75 0 011.06 1.06l-4.6 4.6a0.75 0.75 0 01-1.06 0L6.7 11.3a0.75 0.75 0 011.06-1.06z"
+              />
+            </svg>
+          </ng-container>
+          <ng-template #failIcon>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 20 20"
+              class="h-8 w-8 text-red-500"
+            >
+              <circle cx="10" cy="10" r="8" fill="currentColor" />
+              <path
+                d="M6.5 6.5l7 7M13.5 6.5l-7 7"
+                stroke="white"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                fill="none"
+              />
+            </svg>
+          </ng-template>
+        </div>
+
+        <!-- nút X -->
+        <button
+          type="button"
+          class="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100"
+          (click)="closeModal()"
+        >
+          <span class="material-symbols-outlined text-lg">close</span>
+        </button>
+
+        <!-- title + desc -->
+        <div class="mt-2 mb-6 text-center">
+          <h2 class="text-xl font-bold tracking-tight mb-1">
+            Test Submitted!
+          </h2>
+          <p class="text-sm text-gray-500">
+            Here is your score summary.
+          </p>
+        </div>
+
+        <!-- score box -->
+        <div class="mb-8 rounded-xl bg-gray-50 px-6 py-5 text-center">
+          <p class="text-xs font-semibold tracking-[0.18em] text-gray-500 mb-2">
+            YOUR SCORE
+          </p>
+          <p class="text-4xl font-extrabold text-primary mb-1">
+            {{ scorePercent }}
+          </p>
+          <p class="text-sm text-gray-500">
+            {{ correctCount }} out of {{ totalQuestions }} correct
+          </p>
+        </div>
+
+        <!-- actions -->
+        <div class="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            class="flex-1 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
+            [disabled]="submittingResult"
+            (click)="viewDetails()"
+          >
+            {{ submittingResult ? 'Processing...' : 'View Details' }}
+          </button>
+          <button
+            type="button"
+            class="flex-1 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed"
+            [disabled]="retrying"
+            (click)="tryAgain()"
+          >
+            {{ retrying ? 'Processing...' : 'Try Again' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Incomplete Answers Warning Modal -->
+    <div
+      *ngIf="showIncompleteModal"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+    >
+      <div
+        class="relative w-full max-w-sm rounded-2xl bg-white border border-white shadow-[0_24px_80px_rgba(15,23,42,0.55)] px-8 pt-10 pb-6"
+      >
+        <!-- icon: warning -->
+        <div
+          class="absolute -top-8 left-1/2 -translate-x-1/2 flex h-14 w-14 items-center justify-center rounded-full shadow-md bg-yellow-100"
+        >
+          <span class="material-symbols-outlined text-3xl text-yellow-600">
+            warning
+          </span>
+        </div>
+
+        <!-- nút X -->
+        <button
+          type="button"
+          class="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100"
+          (click)="closeIncompleteModal()"
+        >
+          <span class="material-symbols-outlined text-lg">close</span>
+        </button>
+
+        <!-- title + desc -->
+        <div class="mt-1 mb-4 text-center">
+          <h2 class="text-lg font-bold tracking-tight mb-1">
+            Please answer all questions
+          </h2>
+          <p class="text-sm text-gray-500">
+            You must answer all questions before submitting the test and viewing the results.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-center mt-2">
+          <button
+            type="button"
+            class="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+            (click)="closeIncompleteModal()"
+          >
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Time Out Modal -->
+    <div
+      *ngIf="showTimeoutModal"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+    >
+      <div
+        class="relative w-full max-w-sm rounded-2xl bg-white border border-white shadow-[0_24px_80px_rgba(15,23,42,0.55)] px-8 pt-10 pb-6"
+      >
+        <div
+          class="absolute -top-8 left-1/2 -translate-x-1/2 flex h-14 w-14 items-center justify-center rounded-full shadow-md bg-red-100"
+        >
+          <span class="material-symbols-outlined text-3xl text-red-600">
+            schedule
+          </span>
+        </div>
+
+        <button
+          type="button"
+          class="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100"
+          (click)="timeoutBackToLesson()"
+        >
+          <span class="material-symbols-outlined text-lg">close</span>
+        </button>
+
+        <div class="mt-1 mb-4 text-center">
+          <h2 class="text-lg font-bold tracking-tight mb-1">
+            Time is up
+          </h2>
+          <p class="text-sm text-gray-500">
+            You did not answer all questions before the timer ended.
+          </p>
+          <p *ngIf="unansweredCount > 0" class="text-xs text-gray-400 mt-2">
+            Unanswered: {{ unansweredCount }} question(s) will be marked incorrect.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-center mt-2 gap-3">
+          <button
+            type="button"
+            class="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed"
+            [disabled]="retrying"
+            (click)="onTimeoutTryAgain()"
+          >
+            {{ retrying ? 'Processing...' : 'Try Again' }}
+          </button>
+          <button
+            type="button"
+            class="flex-1 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50"
+            (click)="timeoutBackToLesson()"
+          >
+            Back to Lessons
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Submission Modal -->
+    <div
+      *ngIf="showConfirmModal"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+    >
+      <div
+        class="relative w-full max-w-sm rounded-2xl bg-white border border-white shadow-[0_24px_80px_rgba(15,23,42,0.55)] px-8 pt-10 pb-6"
+      >
+        <!-- icon: question mark -->
+        <div
+          class="absolute -top-8 left-1/2 -translate-x-1/2 flex h-14 w-14 items-center justify-center rounded-full shadow-md bg-blue-100"
+        >
+          <span class="material-symbols-outlined text-3xl text-blue-600">
+            help
+          </span>
+        </div>
+
+        <!-- nút X -->
+        <button
+          type="button"
+          class="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100"
+          (click)="cancelSubmit()"
+        >
+          <span class="material-symbols-outlined text-lg">close</span>
+        </button>
+
+        <!-- title + desc -->
+        <div class="mt-1 mb-4 text-center">
+          <h2 class="text-lg font-bold tracking-tight mb-1">
+            Confirm Submission
+          </h2>
+          <p class="text-sm text-gray-500">
+            Are you sure you want to submit this test? Once submitted, you will not be able to change your answers.
+          </p>
+        </div>
+
+        <!-- actions -->
+        <div class="flex items-center justify-center gap-3 mt-2">
+          <button
+            type="button"
+            class="flex-1 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50"
+            (click)="cancelSubmit()"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+            (click)="confirmSubmit()"
+          >
+            Confirm
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exit Warning Modal -->
+    <div
+      *ngIf="showExitWarningModal"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+    >
+      <div
+        class="relative w-full max-w-sm rounded-2xl bg-white border border-white shadow-[0_24px_80px_rgba(15,23,42,0.55)] px-8 pt-10 pb-6"
+      >
+        <!-- icon: warning -->
+        <div
+          class="absolute -top-8 left-1/2 -translate-x-1/2 flex h-14 w-14 items-center justify-center rounded-full shadow-md bg-orange-100"
+        >
+          <span class="material-symbols-outlined text-3xl text-orange-600">
+            warning
+          </span>
+        </div>
+
+        <!-- nút X -->
+        <button
+          type="button"
+          class="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-gray-100"
+          (click)="cancelExit()"
+        >
+          <span class="material-symbols-outlined text-lg">close</span>
+        </button>
+
+        <!-- title + desc -->
+        <div class="mt-1 mb-4 text-center">
+          <h2 class="text-lg font-bold tracking-tight mb-1">
+            Leave Test?
+          </h2>
+          <p class="text-sm text-gray-500">
+            Are you sure you want to leave this test?
+          </p>
+          <p class="text-sm text-gray-500 mt-2 font-medium">
+            If you leave, all your answers will not be saved.
+          </p>
+          <p *ngIf="unansweredCount > 0" class="text-xs text-gray-400 mt-2">
+            You still have {{ unansweredCount }} unanswered question(s).
+          </p>
+        </div>
+
+        <!-- actions -->
+        <div class="flex items-center justify-center gap-3 mt-2">
+          <button
+            type="button"
+            class="flex-1 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-50"
+            (click)="cancelExit()"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="flex-1 rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+            (click)="confirmExit()"
+          >
+            Leave
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

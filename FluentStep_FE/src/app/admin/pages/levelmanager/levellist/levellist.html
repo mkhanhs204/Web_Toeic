@@ -1,0 +1,112 @@
+<div id="levels-listSection" class="page-section">
+  <h1 class="page-title">Danh sách Level</h1>
+  
+  <div class="table-section">
+    <div class="table-header">
+      <button class="btn btn-primary" (click)="addLevel()">
+        <i class="fas fa-plus"></i> Add Level
+      </button>
+    </div>
+
+    <table class="levels-table">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Title</th>
+      <th>Description</th>
+      <th>Difficulty</th>
+      <th>Price</th>
+      <th>Sort Order</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let level of levels"
+        [ngClass]="{'inactive-row': !level.is_Active, 'active-row': level.is_Active}">
+      <td>{{ level.id }}</td>
+      <td class="level-title">
+        {{ level.title }}
+        <span *ngIf="!level.is_Active" class="badge badge-inactive">INACTIVE</span>
+      </td>
+      <td class="level-desc">{{ level.description }}</td>
+      <td>{{ level.difficulty }}</td>
+      <td>{{ level.price }}</td>
+      <td>{{ level.sort_Order }}</td>
+      <td class="actions">
+        <button class="btn btn-sm btn-success"
+                (click)="openEditModal(level)"
+                [disabled]="!level.is_Active"
+                [title]="level.is_Active ? 'Edit' : 'Cannot edit inactive level'">
+          <i class="fas fa-edit"></i>
+        </button>
+
+        <!-- Delete shown if active -->
+        <button *ngIf="level.is_Active"
+                class="btn btn-sm btn-danger"
+                (click)="deleteLevel(level.id!)"
+                title="Delete">
+          <i class="fas fa-trash"></i>
+        </button>
+
+        <!-- Restore shown if inactive -->
+        <button *ngIf="!level.is_Active"
+                class="btn btn-sm btn-restore"
+                (click)="restoreLevel(level.id!)"
+                title="Restore">
+          <i class="fas fa-undo"></i>
+        </button>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+  </div>
+</div>
+
+<!-- Edit Modal (giữ nguyên như trước) -->
+<div class="modal" [class.active]="isEditModalOpen">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Edit Level</h3>
+      <button class="modal-close" (click)="closeEditModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" [(ngModel)]="editTitle" name="editTitle" required />
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <input type="text" [(ngModel)]="editDescription" name="editDescription" />
+      </div>
+      <div class="form-group">
+        <label>Difficulty</label>
+        <input type="number" [(ngModel)]="editDifficulty" name="editDifficulty" />
+      </div>
+      <div class="form-group">
+        <label>Price</label>
+        <input type="number" [(ngModel)]="editPrice" name="editPrice" />
+      </div>
+      <div class="form-group">
+  <label>Sort Order</label>
+  <!-- nếu locked thì disable, vẫn hiển thị số -->
+  <input type="number"
+         [(ngModel)]="editSortOrder"
+         name="editSortOrder"
+         [min]="lockedUpTo+1"
+         [max]="totalLevels"
+         [disabled]="isSortLocked" />
+  <div *ngIf="isSortLocked" class="note">Level mặc định (1..{{lockedUpTo}}) không được thay đổi thứ tự.</div>
+</div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-success" (click)="saveEdit()">Save</button>
+      <button class="btn btn-secondary" (click)="closeEditModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<p *ngIf="errorMessage" style="color:red; margin-top:10px;">{{ errorMessage }}</p>
+
+<router-outlet></router-outlet>

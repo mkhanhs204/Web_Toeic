@@ -1,1 +1,44 @@
-<p>courselist works!</p>
+<div class="course-container">
+  <div *ngIf="loading" class="loading">Đang tải...</div>
+  <div *ngIf="error" class="error">{{ error }}</div>
+
+  <div class="course-card" *ngFor="let course of courses">
+    <div *ngIf="editingCourseId === course.id; else viewMode">
+      <!-- Inline Edit Form -->
+      <input [(ngModel)]="course.title" class="input-title" />
+      <textarea [(ngModel)]="course.description" class="input-desc"></textarea>
+
+      <div class="level-list">
+        <span *ngFor="let level of selectedLevels" class="level-edit">
+          {{ level.title }}
+          <button class="btn-remove" (click)="removeLevel(level)">✖</button>
+        </span>
+      </div>
+
+      <button class="btn-save" (click)="saveChangesInline(course)">Lưu</button>
+      <button class="btn-cancel" (click)="editingCourseId = null">Hủy</button>
+    </div>
+
+    <ng-template #viewMode>
+      <!-- Normal View -->
+      <div class="course-thumb-wrapper">
+        <img *ngIf="course.thumbnail" [src]="'assets/images/' + course.thumbnail" class="course-thumb" />
+      </div>
+
+      <div class="course-info" (click)="toggleEdit(course)">
+        <h3 class="course-title">{{ course.title }}</h3>
+        <p class="course-description">{{ course.description }}</p>
+        <small class="course-created">Ngày tạo: {{ course.created_At | date:'MM/dd/yyyy' }}</small>
+
+        <div class="course-levels" *ngIf="courseLevels[course.id]?.length">
+          <h4>Levels:</h4>
+          <div class="level-list">
+            <span class="level" *ngFor="let level of courseLevels[course.id]">
+              {{ level.title }} ({{ level.description }})
+            </span>
+          </div>
+        </div>
+      </div>
+    </ng-template>
+  </div>
+</div>

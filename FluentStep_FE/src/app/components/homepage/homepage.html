@@ -23,7 +23,55 @@
 </div>
 </div>
 <div class="w-full lg:w-1/2">
-<div class="w-full bg-center bg-no-repeat aspect-video bg-cover rounded-xl shadow-lg" data-alt="An abstract illustration of a person learning at a computer, surrounded by icons representing different skills." style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuDcsDqHonjNZQb0-LVglOfM88XI0Qbf-T64fApKsMdWF_bF2Awe9z4AgZtA0ayOLiO-XHZbffzDgQu9hGPc3Z_aWgk7LB1epeZNoTksB16s7iF3uwbchEYtMC75u_EiHw7oosyRAy-v03J33EW4nYjEvH02ywVMij3zMr5C0KaBU4st5GTCfQS8BBeCCXc4_cZc7N3eRc2nLErhoZe0tSj-KR7kt-638n924R_UAA4XACjlNFA6v3t0nmW014s_lpp9AGiM_P824-bY");'></div>
+  <!-- Slideshow Container -->
+  <div 
+    class="relative w-full aspect-video rounded-xl shadow-lg overflow-hidden group"
+    (mouseenter)="stopSlideshow()"
+    (mouseleave)="startSlideshow()"
+  >
+    <!-- Slides -->
+    <div class="relative w-full h-full">
+      <div 
+        *ngFor="let image of slideshowImages; let i = index" 
+        class="absolute inset-0 w-full h-full bg-center bg-no-repeat bg-cover transition-opacity duration-1000 ease-in-out"
+        [class.opacity-0]="i !== currentSlideIndex"
+        [class.opacity-100]="i === currentSlideIndex"
+        [class.pointer-events-none]="i !== currentSlideIndex"
+        [style.background-image]="'url(' + image + ')'"
+      >
+      </div>
+    </div>
+
+    <!-- Navigation Arrows -->
+    <button 
+      (click)="previousSlide()"
+      class="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10"
+      aria-label="Previous slide"
+    >
+      <span class="material-symbols-outlined">arrow_back</span>
+    </button>
+    
+    <button 
+      (click)="nextSlide()"
+      class="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10"
+      aria-label="Next slide"
+    >
+      <span class="material-symbols-outlined">arrow_forward</span>
+    </button>
+
+    <!-- Indicators (Dots) -->
+    <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+      <button 
+        *ngFor="let image of slideshowImages; let i = index"
+        (click)="goToSlide(i)"
+        class="w-2 h-2 rounded-full transition-all duration-300"
+        [class.bg-white]="i === currentSlideIndex"
+        [class.bg-white/50]="i !== currentSlideIndex"
+        [class.w-8]="i === currentSlideIndex"
+        [attr.aria-label]="'Go to slide ' + (i + 1)"
+      ></button>
+    </div>
+  </div>
 </div>
 </div>
 </section>
@@ -77,89 +125,113 @@
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
 
 <!-- Course Card 1 -->
-<div class="flex flex-col rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
-<img class="w-full h-40 object-cover" data-alt="A computer screen showing data visualization dashboards." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBK3qr7rVjHF4VMlHkqTe7NqTsm23e3QM_VveWA2KeCDpVQq1rHojEm-xxu1L_VCSaSZt37QnX8Up18aq3lyjNu932z9NhJcPGS1I6N6vwfeW14WIZvjqJ_0ZhrznJ3vQsTXRmQZkCfDK1M2ogGSbqWnsUcM6PVhZAGxJWImvsgsdPL5ORXvtse7p7nQyyAkV8WrtbCoYxnOcMaGHUqDpYqQO8MA9boRDpqTn1KtePJgp2pJEMYzSj9HB8aSa5VeDqHesrz7e_2yy-6"/>
-<div class="p-4 flex flex-col gap-3 flex-grow">
-<h3 class="font-bold text-lg text-text-color dark:text-text-color-dark group-hover:text-primary transition-colors">Data Visualization with D3.js</h3>
-<p class="text-sm text-text-color/70 dark:text-text-color-dark/70">By Jane Doe</p>
+<div 
+  class="flex flex-col rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group"
+  *ngIf="courses.length > 0"
+  (click)="openCourse(courses[0].id)"
+>
+  <img 
+    class="w-full h-40 object-cover" 
+    [src]="'assets/images/'+courses[0].thumbnail || 'https://via.placeholder.com/400x160?text=No+Image'" 
+    [attr.data-alt]="courses[0].title || 'Course Image'"
+  />
+  <div class="p-4 flex flex-col gap-3 flex-grow">
+    <h3 class="font-bold text-lg text-text-color dark:text-text-color-dark group-hover:text-primary transition-colors">
+      {{ courses[0].title }}
+    </h3>
+    <!-- optional: nếu description có thể hiện -->
+    <p class="text-sm text-text-color/70 dark:text-text-color-dark/70" *ngIf="courses[0].description">
+      {{ courses[0].description }}
+    </p>
 
-<div class="flex items-center gap-2 mt-auto pt-2">
-<span class="font-bold text-accent">4.8</span>
-<div class="flex text-accent">
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star_half</span>
+    <div class="flex items-center gap-2 mt-auto pt-2">
+      <span class="font-bold text-accent">4.8</span> <!-- rating tạm -->
+      <div class="flex text-accent">
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star_half</span>
+      </div>
+      <p class="ml-auto text-lg font-bold text-text-color dark:text-text-color-dark">$49.99</p>
+    </div>
+  </div>
 </div>
-<p class="ml-auto text-lg font-bold text-text-color dark:text-text-color-dark">$49.99</p>
-</div>
-</div>
-</div>
+
+<!-- Course Card 2,3,4 vẫn giữ tĩnh như cũ -->
+
 
 <!-- Course Card 2 -->
-<div class="flex flex-col rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
-<img class="w-full h-40 object-cover" data-alt="A laptop showing lines of code." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDY456tcC7X1hUY_VXZV_TbYQ2iuCDvzcok3_mpZEdi12vfFYeThvoIkmTey3A2FqcDOk9S0MtvQevRUgCeLpwD89Mcmk4ily6Rlq7wVElPCeNf_q5DOKh-KCAtBA8fJlW13btuvi_mWzWVGJ2YL0LuGj2kzCNLbmrn37VP2ohkaN2GSnF3mD46uCoguWhNDtOlMrg8yMl6L5HlVnWjqe473tdfDFVF86lbAGNXd00OagGCNb52I0IuMgHd5riC5GXvKuRVYuv0fK1j"/>
-<div class="p-4 flex flex-col gap-3 flex-grow">
-<h3 class="font-bold text-lg text-text-color dark:text-text-color-dark group-hover:text-primary transition-colors">Modern Web Development</h3>
-<p class="text-sm text-text-color/70 dark:text-text-color-dark/70">By John Smith</p>
+<div 
+  class="flex flex-col rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group cursor-pointer"
+  (click)="goComingSoon()"
+>
+  <img class="w-full h-40 object-cover" data-alt="A laptop showing lines of code." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDY456tcC7X1hUY_VXZV_TbYQ2iuCDvzcok3_mpZEdi12vfFYeThvoIkmTey3A2FqcDOk9S0MtvQevRUgCeLpwD89Mcmk4ily6Rlq7wVElPCeNf_q5DOKh-KCAtBA8fJlW13btuvi_mWzWVGJ2YL0LuGj2kzCNLbmrn37VP2ohkaN2GSnF3mD46uCoguWhNDtOlMrg8yMl6L5HlVnWjqe473tdfDFVF86lbAGNXd00OagGCNb52I0IuMgHd5riC5GXvKuRVYuv0fK1j"/>
+  <div class="p-4 flex flex-col gap-3 flex-grow">
+    <h3 class="font-bold text-lg text-text-color dark:text-text-color-dark group-hover:text-primary transition-colors">Modern Web Development</h3>
+    <p class="text-sm text-text-color/70 dark:text-text-color-dark/70">By John Smith</p>
 
-<div class="flex items-center gap-2 mt-auto pt-2">
-<span class="font-bold text-accent">4.9</span>
-<div class="flex text-accent">
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-</div>
-<p class="ml-auto text-lg font-bold text-green-600 dark:text-green-400">FREE</p>
-</div>
-</div>
+    <div class="flex items-center gap-2 mt-auto pt-2">
+      <span class="font-bold text-accent">4.9</span>
+      <div class="flex text-accent">
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+      </div>
+      <p class="ml-auto text-lg font-bold text-green-600 dark:text-green-400">FREE</p>
+    </div>
+  </div>
 </div>
 
 <!-- Course Card 3 -->
-<div class="flex flex-col rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
-<img class="w-full h-40 object-cover" data-alt="A person drawing on a tablet with a stylus." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDbzSvg5p7xZPO4mPMpf5II4_4P23lI79rrdvrYnDO_axIy5f3Um59fd9-vQ-3km63i92WSRZPmk_BA2Tnf_TFoHFscEU8Z0p7gQv7yh60E7rw2IsJ6NP5S-dDxuDvlcIQ37cQ5DnivgdamCzby9sbsAVr9PF3XCOU3v003QXp0T3kcQX5aiXlCTFzlwO_P0hlZ0D7YAy4otEJit0pm6ozBlPy3Osuj0F1t5M9d8F8wbWlSiFN1cC2AOvQoALiKZ3ungN_l26cQ-3kd"/>
-<div class="p-4 flex flex-col gap-3 flex-grow">
-<h3 class="font-bold text-lg text-text-color dark:text-text-color-dark group-hover:text-primary transition-colors">Digital Illustration for Beginners</h3>
-<p class="text-sm text-text-color/70 dark:text-text-color-dark/70">By Emily White</p>
+<div 
+  class="flex flex-col rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group cursor-pointer"
+  (click)="goComingSoon()"
+>
+  <img class="w-full h-40 object-cover" data-alt="A person drawing on a tablet with a stylus." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDbzSvg5p7xZPO4mPMpf5II4_4P23lI79rrdvrYnDO_axIy5f3Um59fd9-vQ-3km63i92WSRZPmk_BA2Tnf_TFoHFscEU8Z0p7gQv7yh60E7rw2IsJ6NP5S-dDxuDvlcIQ37cQ5DnivgdamCzby9sbsAVr9PF3XCOU3v003QXp0T3kcQX5aiXlCTFzlwO_P0hlZ0D7YAy4otEJit0pm6ozBlPy3Osuj0F1t5M9d8F8wbWlSiFN1cC2AOvQoALiKZ3ungN_l26cQ-3kd"/>
+  <div class="p-4 flex flex-col gap-3 flex-grow">
+    <h3 class="font-bold text-lg text-text-color dark:text-text-color-dark group-hover:text-primary transition-colors">Digital Illustration for Beginners</h3>
+    <p class="text-sm text-text-color/70 dark:text-text-color-dark/70">By Emily White</p>
 
-<div class="flex items-center gap-2 mt-auto pt-2">
-<span class="font-bold text-accent">4.7</span>
-<div class="flex text-accent">
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star_half</span>
-</div>
-<p class="ml-auto text-lg font-bold text-text-color dark:text-text-color-dark">$29.99</p>
-</div>
-</div>
+    <div class="flex items-center gap-2 mt-auto pt-2">
+      <span class="font-bold text-accent">4.7</span>
+      <div class="flex text-accent">
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star_half</span>
+      </div>
+      <p class="ml-auto text-lg font-bold text-text-color dark:text-text-color-dark">$29.99</p>
+    </div>
+  </div>
 </div>
 
 <!-- Course Card 4 -->
-<div class="flex flex-col rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group">
-<img class="w-full h-40 object-cover" data-alt="A person writing notes in a notebook next to a laptop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBL3-KmDEyu8bG9DU_UclceRh3srCSaDVPRv_r-EfYeOCN87SsMiZAOvNH1O_0IjWGh42fEIbqKCLqDzuE_X3vLyw9UpfpDaU3-m71UPUtdY8waJ3tlLAc0zhaSVV-sjW4Go7FPLqE05gH0_LiLCrQRboMxLTHV-5VpvdeveTmlaYQFW2LUdsxxVXf2qKkUnRqB6YqQCKu3mOPbK3AVydbEQD8arksx8JkOxpZg5FVTtf_Y1-w0qDvCNP-Agt_5gWHNLgHOMRT9zFQX"/>
-<div class="p-4 flex flex-col gap-3 flex-grow">
-<h3 class="font-bold text-lg text-text-color dark:text-text-color-dark group-hover:text-primary transition-colors">Productivity Masterclass</h3>
-<p class="text-sm text-text-color/70 dark:text-text-color-dark/70">By David Green</p>
+<div 
+  class="flex flex-col rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group cursor-pointer"
+  (click)="goComingSoon()"
+>
+  <img class="w-full h-40 object-cover" data-alt="A person writing notes in a notebook next to a laptop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBL3-KmDEyu8bG9DU_UclceRh3srCSaDVPRv_r-EfYeOCN87SsMiZAOvNH1O_0IjWGh42fEIbqKCLqDzuE_X3vLyw9UpfpDaU3-m71UPUtdY8waJ3tlLAc0zhaSVV-sjW4Go7FPLqE05gH0_LiLCrQRboMxLTHV-5VpvdeveTmlaYQFW2LUdsxxVXf2qKkUnRqB6YqQCKu3mOPbK3AVydbEQD8arksx8JkOxpZg5FVTtf_Y1-w0qDvCNP-Agt_5gWHNLgHOMRT9zFQX"/>
+  <div class="p-4 flex flex-col gap-3 flex-grow">
+    <h3 class="font-bold text-lg text-text-color dark:text-text-color-dark group-hover:text-primary transition-colors">Productivity Masterclass</h3>
+    <p class="text-sm text-text-color/70 dark:text-text-color-dark/70">By David Green</p>
 
-<div class="flex items-center gap-2 mt-auto pt-2">
-<span class="font-bold text-accent">4.9</span>
-<div class="flex text-accent">
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
-<span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+    <div class="flex items-center gap-2 mt-auto pt-2">
+      <span class="font-bold text-accent">4.9</span>
+      <div class="flex text-accent">
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+        <span class="material-symbols-outlined !text-base" style="font-variation-settings: 'FILL' 1;">star</span>
+      </div>
+      <p class="ml-auto text-lg font-bold text-text-color dark:text-text-color-dark">$79.99</p>
+    </div>
+  </div>
 </div>
-<p class="ml-auto text-lg font-bold text-text-color dark:text-text-color-dark">$79.99</p>
-</div>
-</div>
-</div>
-
 </div>
 </div>
 </section>

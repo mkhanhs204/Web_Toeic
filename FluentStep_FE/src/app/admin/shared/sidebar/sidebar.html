@@ -58,6 +58,36 @@
         <li><a [routerLink]="['/admin/courses/addcourse']" routerLinkActive="active"  [routerLinkActiveOptions]="{ exact: true }" ><i class="fas fa-plus"></i> Add Course</a></li>
       </ul>
     </li>
+<!-- Level Management -->
+<li>
+  <div 
+    class="menu-item menu-parent" 
+    [class.expanded]="activeSubmenu === 'levelSubmenu'"
+    (click)="toggleSubmenu('levelSubmenu', $event)"
+  >
+    <div class="menu-item-content">
+      <i class="fas fa-layer-group"></i> <!-- icon cho Level -->
+      <span class="menu-text">Level Management</span>
+    </div>
+    <i class="fas fa-chevron-down menu-arrow"></i>
+  </div>
+  <ul class="submenu" id="levelSubmenu">
+    <li>
+      <a [routerLink]="['/admin/levels']" 
+         routerLinkActive="active"  
+         [routerLinkActiveOptions]="{ exact: true }">
+         <i class="fas fa-list"></i> List Levels
+      </a>
+    </li>
+    <li>
+      <a [routerLink]="['/admin/levels/addlevel']" 
+         routerLinkActive="active"  
+         [routerLinkActiveOptions]="{ exact: true }">
+         <i class="fas fa-plus"></i> Add Level
+      </a>
+    </li>
+  </ul>
+</li>
 
     <!-- Lesson Management -->
     <li>
@@ -94,7 +124,6 @@
       <ul class="submenu" id="testSubmenu">
         <li><a [routerLink]="['/admin/tests']" routerLinkActive="active"  [routerLinkActiveOptions]="{ exact: true }"><i class="fas fa-list"></i> List Tests</a></li>
         <li><a [routerLink]="['/admin/tests/addtest']" routerLinkActive="active"  [routerLinkActiveOptions]="{ exact: true }"><i class="fas fa-plus"></i> Add Test</a></li>
-        <li><a [routerLink]="['/admin/tests/1/update']" routerLinkActive="active"  [routerLinkActiveOptions]="{ exact: true }"><i class="fas fa-plus"></i> Edit Test</a></li>
       </ul>
     </li>
 

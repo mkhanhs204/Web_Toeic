@@ -1,0 +1,102 @@
+/* Container for the entire section */
+.choose-test-type-container {
+  text-align: center;
+  margin-top: 50px;
+  font-family: 'Arial', sans-serif;
+}
+
+/* Heading styling */
+.choose-test-type-container h2 {
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+/* Subheading or description */
+.choose-test-type-container p {
+  font-size: 16px;
+  color: #666;
+  margin-bottom: 30px;
+}
+
+/* Button group container to align buttons side by side */
+.button-group {
+  display: flex;
+  justify-content: center;
+  gap: 40px; /* tăng khoảng cách giữa nút */
+}
+
+/* Individual button styling - kích thước lớn hơn */
+.button-group .btn {
+  width: 200px;            /* tăng chiều rộng */
+  height: 200px;           /* tăng chiều cao */
+  border: 1px solid #ddd;
+  border-radius: 14px;
+  background-color: #f9f9f9;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  font-size: 18px;         /* chữ lớn hơn */
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* Icons inside the buttons - to lớn hơn */
+.button-group .btn i {
+  font-size: 56px;         /* icon lớn hơn */
+  margin-bottom: 12px;
+  color: #555;
+}
+
+/* Text inside the buttons */
+.button-group .btn span {
+  font-size: 16px;
+  color: #555;
+}
+
+/* Hover effect for the buttons */
+.button-group .btn:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.18);
+}
+
+/* Styling for the "Add for Lesson" button */
+.btn-primary {
+  background-color: #f1f1f1;
+  color: #555;
+}
+
+.btn-primary:hover {
+  background-color: #f4f4f4;
+}
+
+/* Styling for the "Add for Level" button */
+.btn-secondary {
+  background-color: #f1f1f1;
+  color: #555;
+}
+
+.btn-secondary:hover {
+  background-color: #f4f4f4;
+}
+
+/* Responsive: giảm kích thước trên màn hình nhỏ */
+@media (max-width: 600px) {
+  .button-group {
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .button-group .btn {
+    width: 160px;
+    height: 160px;
+    font-size: 16px;
+  }
+  .button-group .btn i {
+    font-size: 48px;
+  }
+}

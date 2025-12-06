@@ -9,9 +9,9 @@ import { Router } from '@angular/router';
 @Component({
   selector: 'app-userlist',
   templateUrl: './userlist.html',
-  styleUrls: ['./userlist.css'], // ✅ fix styleUrls
-  standalone: true,              // ✅ standalone component
-  imports: [CommonModule, FormsModule, RouterOutlet] // ✅ chỉ khai báo imports nếu standalone
+  styleUrls: ['./userlist.css'], 
+  standalone: true,              
+  imports: [CommonModule, FormsModule, RouterOutlet] 
 })
 export class Userlist implements OnInit {
   users: User[] = [];
@@ -95,6 +95,4 @@ saveEdit(): void {
     }
   });
 }
-
-
 }

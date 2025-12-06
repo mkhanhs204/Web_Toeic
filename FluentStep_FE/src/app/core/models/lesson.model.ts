@@ -1,9 +1,7 @@
 export interface Lesson {
-  id: number;
-  levelId: number;
+  id?: number;       // optional vì khi create chưa có id
+  level_Id: number;
   title: string;
-  videoUrl?: string;
-  transcript?: string;
-  duration: number; // giây
-  sortOrder: number;
+  sort_Order: number;
+  sections?: any[]
 }
