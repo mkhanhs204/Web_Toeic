@@ -10,6 +10,8 @@
 
 ```text
 Web_Toeic/
+├── database/                   # SQL Server schema & seed script
+│   └── FSA_DB06_init.sql       # Script tạo DB, 16 bảng, khóa ngoại, index & dữ liệu mẫu
 ├── fluentstep_backend/         # Backend (.NET 8 Web API)
 │   ├── FluentStep/             # Web API / Presentation Layer
 │   ├── FluentStep.BLL/         # Business Logic Layer
@@ -18,6 +20,7 @@ Web_Toeic/
 │   └── FluentStep.sln          # Solution file
 ├── fluentstep_frontend/        # Frontend (Angular)
 │   └── FluentStep_FE/          # Mã nguồn ứng dụng Angular
+├── docker-compose.yml          # Chạy nhanh SQL Server + Backend + Frontend bằng Docker
 └── README.md
 ```
 
