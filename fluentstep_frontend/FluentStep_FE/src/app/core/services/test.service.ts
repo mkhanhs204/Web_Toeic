@@ -8,7 +8,7 @@ import { TestDto, TestUploadDto } from '../models/test.model';  // Chú ý impor
   providedIn: 'root'
 })
 export class TestService {
-  private readonly baseUrl = 'https://localhost:7170/api/test'; // URL gốc của API
+  private readonly baseUrl = 'http://localhost:5275/api/test'; // URL gốc của API
 
   constructor(private http: HttpClient) {}
 

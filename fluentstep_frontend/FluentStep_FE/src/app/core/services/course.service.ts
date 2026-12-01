@@ -7,7 +7,7 @@ import { Course } from '../models/course.model';
   providedIn: 'root'
 })
 export class CourseService {
-  private apiUrl = 'https://localhost:7170/api/Course'; // URL backend của course
+  private apiUrl = 'http://localhost:5275/api/Course'; // URL backend của course
 
   constructor(private http: HttpClient) {}
 

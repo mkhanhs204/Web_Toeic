@@ -8,7 +8,7 @@ import { TestResultDTO } from '../models/test-result.model'; // Đảm bảo đ�
 })
 export class TestResultService {
 
-  private apiUrl = `https://localhost:7170/api/testresults`;  // API URL, thay thế cho đúng
+  private apiUrl = `http://localhost:5275/api/testresults`;  // API URL, thay thế cho đúng
 
   constructor(private http: HttpClient) { }
 

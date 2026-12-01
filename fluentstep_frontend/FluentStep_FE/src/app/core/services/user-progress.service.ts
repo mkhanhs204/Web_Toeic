@@ -8,7 +8,7 @@ import { UserProgress } from '../models/user-progress.model';
 })
 export class UserProgressService {
 
-  private baseUrl = 'https://localhost:7170/api/UserProgress';
+  private baseUrl = 'http://localhost:5275/api/UserProgress';
 
   constructor(private http: HttpClient) {}
 

@@ -33,7 +33,7 @@ export class UploadTestLevelComponent implements OnInit {
 
   uploading = false;
 
-  private baseApi = 'https://localhost:7170/api';
+  private baseApi = 'http://localhost:5275/api';
 
   constructor(
     private http: HttpClient,

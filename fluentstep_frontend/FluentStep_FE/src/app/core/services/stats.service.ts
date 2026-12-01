@@ -9,7 +9,7 @@ import { DashboardStats } from '../models/DashboardStats.model';
   providedIn: 'root'
 })
 export class StatsService {
-  private apiUrl = 'https://localhost:7170/api/Stats/dashboard'; // endpoint C# backend
+  private apiUrl = 'http://localhost:5275/api/Stats/dashboard'; // endpoint C# backend
 
   constructor(private http: HttpClient) {}
 

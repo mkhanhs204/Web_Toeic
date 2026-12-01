@@ -37,7 +37,7 @@ export class EditTestComponent implements OnInit {
 
   questions: QuestionForm[] = [];
 
-  private baseApi = 'https://localhost:7170/api'; // đổi theo API của bạn
+  private baseApi = 'http://localhost:5275/api'; // đổi theo API của bạn
 
   constructor(
     private route: ActivatedRoute,

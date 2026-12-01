@@ -8,7 +8,7 @@ import { Level } from '../models/level.model';
 })
 export class LevelService {
 
-  private baseUrl = 'https://localhost:7170/api/Level';
+  private baseUrl = 'http://localhost:5275/api/Level';
 
   constructor(private http: HttpClient) { }
 

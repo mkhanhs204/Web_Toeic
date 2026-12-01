@@ -9,7 +9,7 @@ import { CreateLessonBundleDto } from '../models/lesson-bundle.model';
 })
 export class LessonBundleService {
 
-  private apiUrl = 'https://localhost:7170/api/LessonBundle'; 
+  private apiUrl = 'http://localhost:5275/api/LessonBundle'; 
 
   constructor(private http: HttpClient) {}
 

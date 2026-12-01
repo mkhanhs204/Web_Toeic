@@ -4,7 +4,7 @@
  */
 export const API_CONFIG = {
   // Sử dụng HTTPS nếu backend chạy với HTTPS profile
-   baseUrl: 'https://localhost:7170/api',
+   baseUrl: 'http://localhost:5275/api',
   
   // Hoặc sử dụng HTTP nếu backend chạy với HTTP profile
    //baseUrl: 'http://localhost:5275/api',

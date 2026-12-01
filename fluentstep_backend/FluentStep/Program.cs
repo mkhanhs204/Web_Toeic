@@ -83,6 +83,8 @@ namespace FluentStep
             using (var scope = app.Services.CreateScope())
             {
                 var services = scope.ServiceProvider;
+                var dbContext = services.GetRequiredService<FsaDbContext>();
+                dbContext.Database.Migrate();
                 var sendData = services.GetRequiredService<SendData>();
                 // Seed dữ liệu mẫu; nếu DB đã có dữ liệu, hàm sẽ bỏ qua
                 sendData.SeedSampleSectionsAsync().GetAwaiter().GetResult();

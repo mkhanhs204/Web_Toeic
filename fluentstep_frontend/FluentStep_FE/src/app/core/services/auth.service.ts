@@ -26,7 +26,7 @@ export interface AuthResponse {
   providedIn: 'root'
 })
 export class AuthService {
-  private apiUrl = 'https://localhost:7170/api/auth';
+  private apiUrl = 'http://localhost:5275/api/auth';
   private readonly TOKEN_KEY = 'auth_token';
   private readonly USER_KEY = 'currentUser';
 

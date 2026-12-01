@@ -8,7 +8,7 @@ import { Lesson } from '../models/lesson.model';
 })
 export class LessonService {
 
-  private baseUrl = 'https://localhost:7170/api/Lesson';
+  private baseUrl = 'http://localhost:5275/api/Lesson';
 
   constructor(private http: HttpClient) { }
 

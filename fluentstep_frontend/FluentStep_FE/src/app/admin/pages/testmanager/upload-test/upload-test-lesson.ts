@@ -34,7 +34,7 @@ export class UploadTestLessonComponent implements OnInit {
   file: File | null = null;
   uploading = false;
 
-  private baseApi = 'https://localhost:7170/api';
+  private baseApi = 'http://localhost:5275/api';
 
   constructor(private http: HttpClient, private router: Router, private testService: TestService) {}
 

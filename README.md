@@ -41,15 +41,34 @@ Web_Toeic/
 
 ## Hướng dẫn chạy dự án (Local)
 
-### 1. Chạy Backend
+### Cách 1: Chạy nhanh bằng Docker (Khuyến nghị)
+Chỉ cần cài **Docker** (không cần cài Visual Studio, VS Code, .NET SDK, Node.js hay SQL Server):
+
+```bash
+docker compose up -d --build
+```
+
+Sau khi chạy xong:
+- **Frontend (Angular):** http://localhost:4200
+- **Backend Swagger UI:** http://localhost:5275/swagger
+- **SQL Server:** `localhost,1433` (`sa` / `FluentStep@2026!`, database `FSA_DB06` tự động migrate & seed dữ liệu mẫu)
+
+Dừng hệ thống:
+```bash
+docker compose down
+```
+
+### Cách 2: Chạy thủ công không dùng Docker
+
+#### 1. Chạy Backend
 ```bash
 cd fluentstep_backend
 dotnet restore
 dotnet run --project FluentStep
 ```
-*(Lưu ý cấu hình chuỗi kết nối SQL Server trong `appsettings.json` trước khi chạy hoặc migrate database.)*
+*(Lưu ý cấu hình chuỗi kết nối SQL Server trong `appsettings.json` trước khi chạy.)*
 
-### 2. Chạy Frontend
+#### 2. Chạy Frontend
 ```bash
 cd fluentstep_frontend/FluentStep_FE
 npm install

@@ -50,7 +50,7 @@ export class CardPaymentComponent {
       ...this.model
     };
 
-    this.http.post<any>("https://localhost:7170/api/payment/card", payload)
+    this.http.post<any>("http://localhost:5275/api/payment/card", payload)
       .subscribe({
         next: res => {
           this.loading = false;

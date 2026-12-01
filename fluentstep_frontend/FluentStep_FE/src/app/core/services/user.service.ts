@@ -8,7 +8,7 @@ import { User } from '../models/user.model';
 })
 export class UserService {
   // URL backend C# API
-  private apiUrl = 'https://localhost:7170/api/users';
+  private apiUrl = 'http://localhost:5275/api/users';
 
   constructor(private http: HttpClient) { }
 

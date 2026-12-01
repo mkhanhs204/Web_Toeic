@@ -6,7 +6,7 @@ import { Injectable } from '@angular/core';
 })
 export class PaymentService {
 
-  private api = "https://localhost:7170/api/payment";
+  private api = "http://localhost:5275/api/payment";
 
   constructor(private http: HttpClient) {}
 

@@ -8,7 +8,7 @@ import { Section } from '../models/section.model';
 })
 export class SectionService {
 
-  private baseUrl = 'https://localhost:7170/api/Section';
+  private baseUrl = 'http://localhost:5275/api/Section';
 
   constructor(private http: HttpClient) { }
 
