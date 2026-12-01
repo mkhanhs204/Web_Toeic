@@ -1,0 +1,91 @@
+/* General container */
+.coming-soon-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #2563eb, #10b981);
+  color: white;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  text-align: center;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.coming-soon-content {
+  background: rgba(0, 0, 0, 0.6);
+  padding: 40px 30px;
+  border-radius: 15px;
+  max-width: 500px;
+  width: 100%;
+}
+
+.coming-soon-content h1 {
+  font-size: 48px;
+  margin-bottom: 20px;
+}
+
+.coming-soon-content p {
+  font-size: 18px;
+  margin-bottom: 30px;
+  line-height: 1.5;
+}
+
+/* Countdown */
+.countdown {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 30px;
+}
+
+.countdown-item {
+  flex: 1;
+  margin: 0 5px;
+  background: rgba(255,255,255,0.2);
+  padding: 15px 10px;
+  border-radius: 10px;
+}
+
+.countdown-item span {
+  display: block;
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.countdown-item small {
+  display: block;
+  font-size: 14px;
+  margin-top: 5px;
+  color: #e0e0e0;
+}
+
+/* Notify button */
+.notify-btn {
+  padding: 12px 25px;
+  font-size: 16px;
+  border: none;
+  border-radius: 25px;
+  background-color: #2563eb;
+  color: white;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.notify-btn:hover {
+  background-color: #1d4ed8;
+}
+
+/* Responsive */
+@media (max-width: 500px) {
+  .coming-soon-content h1 {
+    font-size: 36px;
+  }
+
+  .countdown {
+    flex-direction: column;
+  }
+
+  .countdown-item {
+    margin: 5px 0;
+  }
+}

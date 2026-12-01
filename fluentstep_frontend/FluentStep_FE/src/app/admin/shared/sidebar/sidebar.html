@@ -1,0 +1,141 @@
+<aside class="sidebar" [class.collapsed]="isCollapsed" id="sidebar">
+  <div class="sidebar-header">
+    <i class="fas fa-graduation-cap"></i>
+    <h3>TOEIC Admin</h3>
+  </div>
+
+  <ul class="sidebar-menu">
+
+    <!-- Dashboard -->
+    <li>
+      <a 
+        [routerLink]="['/admin/dashboard']" 
+        routerLinkActive="active" 
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="menu-item menu-link"
+      >
+        <div class="menu-item-content">
+          <i class="fas fa-home"></i>
+          <span class="menu-text">Dashboard</span>
+        </div>
+      </a>
+    </li>
+
+    <!-- User Management -->
+    <li>
+      <div 
+        class="menu-item menu-parent" 
+        [class.expanded]="activeSubmenu === 'userSubmenu'"
+        (click)="toggleSubmenu('userSubmenu', $event)"
+      >
+        <div class="menu-item-content">
+          <i class="fas fa-users"></i>
+          <span class="menu-text">User Management</span>
+        </div>
+        <i class="fas fa-chevron-down menu-arrow"></i>
+      </div>
+      <ul class="submenu" id="userSubmenu">
+        <li><a [routerLink]="['/admin/users']" routerLinkActive="active"  [routerLinkActiveOptions]="{ exact: true }" ><i class="fas fa-list"></i> List Users</a></li>
+        <li><a [routerLink]="['/admin/users/adduser']" routerLinkActive="active"  [routerLinkActiveOptions]="{ exact: true }" ><i class="fas fa-plus"></i> Add User</a></li>
+      </ul>
+    </li>
+
+    <!-- Course Management -->
+    <li>
+      <div 
+        class="menu-item menu-parent" 
+        [class.expanded]="activeSubmenu === 'courseSubmenu'"
+        (click)="toggleSubmenu('courseSubmenu', $event)"
+      >
+        <div class="menu-item-content">
+          <i class="fas fa-book"></i>
+          <span class="menu-text">Course Management</span>
+        </div>
+        <i class="fas fa-chevron-down menu-arrow"></i>
+      </div>
+      <ul class="submenu" id="courseSubmenu">
+        <li><a [routerLink]="['/admin/courses']" routerLinkActive="active"  [routerLinkActiveOptions]="{ exact: true }" ><i class="fas fa-list"></i> List Courses</a></li>
+        <li><a [routerLink]="['/admin/courses/addcourse']" routerLinkActive="active"  [routerLinkActiveOptions]="{ exact: true }" ><i class="fas fa-plus"></i> Add Course</a></li>
+      </ul>
+    </li>
+<!-- Level Management -->
+<li>
+  <div 
+    class="menu-item menu-parent" 
+    [class.expanded]="activeSubmenu === 'levelSubmenu'"
+    (click)="toggleSubmenu('levelSubmenu', $event)"
+  >
+    <div class="menu-item-content">
+      <i class="fas fa-layer-group"></i> <!-- icon cho Level -->
+      <span class="menu-text">Level Management</span>
+    </div>
+    <i class="fas fa-chevron-down menu-arrow"></i>
+  </div>
+  <ul class="submenu" id="levelSubmenu">
+    <li>
+      <a [routerLink]="['/admin/levels']" 
+         routerLinkActive="active"  
+         [routerLinkActiveOptions]="{ exact: true }">
+         <i class="fas fa-list"></i> List Levels
+      </a>
+    </li>
+    <li>
+      <a [routerLink]="['/admin/levels/addlevel']" 
+         routerLinkActive="active"  
+         [routerLinkActiveOptions]="{ exact: true }">
+         <i class="fas fa-plus"></i> Add Level
+      </a>
+    </li>
+  </ul>
+</li>
+
+    <!-- Lesson Management -->
+    <li>
+      <div 
+        class="menu-item menu-parent" 
+        [class.expanded]="activeSubmenu === 'lessonSubmenu'"
+        (click)="toggleSubmenu('lessonSubmenu', $event)"
+      >
+        <div class="menu-item-content">
+          <i class="fas fa-file-alt"></i>
+          <span class="menu-text">Lesson Management</span>
+        </div>
+        <i class="fas fa-chevron-down menu-arrow"></i>
+      </div>
+      <ul class="submenu" id="lessonSubmenu">
+        <li><a [routerLink]="['/admin/lessons']" routerLinkActive="active"  [routerLinkActiveOptions]="{ exact: true }" ><i class="fas fa-list"></i> List Lessons</a></li>
+        <li><a [routerLink]="['/admin/lessons/addlessons']" routerLinkActive="active"  [routerLinkActiveOptions]="{ exact: true }" ><i class="fas fa-plus"></i> Add Lesson</a></li>
+      </ul>
+    </li>
+
+    <!-- Test Management -->
+    <li>
+      <div 
+        class="menu-item menu-parent" 
+        [class.expanded]="activeSubmenu === 'testSubmenu'"
+        (click)="toggleSubmenu('testSubmenu', $event)"
+      >
+        <div class="menu-item-content">
+          <i class="fas fa-clipboard-list"></i>
+          <span class="menu-text">Test Management</span>
+        </div>
+        <i class="fas fa-chevron-down menu-arrow"></i>
+      </div>
+      <ul class="submenu" id="testSubmenu">
+        <li><a [routerLink]="['/admin/tests']" routerLinkActive="active"  [routerLinkActiveOptions]="{ exact: true }"><i class="fas fa-list"></i> List Tests</a></li>
+        <li><a [routerLink]="['/admin/tests/addtest']" routerLinkActive="active"  [routerLinkActiveOptions]="{ exact: true }"><i class="fas fa-plus"></i> Add Test</a></li>
+      </ul>
+    </li>
+
+    <!-- Logout -->
+    <li>
+      <div class="menu-item logout-btn" (click)="logout()">
+        <div class="menu-item-content">
+          <i class="fas fa-sign-out-alt"></i>
+          <span class="menu-text">Logout</span>
+        </div>
+      </div>
+    </li>
+
+  </ul>
+</aside>

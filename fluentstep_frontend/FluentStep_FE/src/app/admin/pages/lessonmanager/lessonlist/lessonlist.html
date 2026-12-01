@@ -1,0 +1,156 @@
+<div class="main-content">
+  <h2 class="page-title">Level → Lesson → Section Manager</h2>
+
+  <div *ngIf="levels.length; else noLevel">
+    <div *ngFor="let level of levels" class="level-card">
+
+      <!-- Level Header -->
+      <div class="level-header" (click)="toggleLevel(level.id!)">
+        <h3>{{ level.title }}</h3>
+      </div>
+
+      <!-- Lesson list -->
+      <div *ngIf="expandedLevelId === level.id" class="lesson-list">
+        <div *ngIf="levelLessons[level.id!] && levelLessons[level.id!].length; else noLesson">
+          <div *ngFor="let lesson of levelLessons[level.id!]" class="lesson-card" [class.editing]="editingLessonId === lesson.id">
+
+            <!-- Lesson Header -->
+            <div class="lesson-header" (click)="toggleLesson(lesson.id!)">
+              <h4 *ngIf="editingLessonId !== lesson.id">{{ lesson.title }}</h4>
+                           
+              <div *ngIf="editingLessonId === lesson.id" class="inline-edit">
+                <input type="text" [(ngModel)]="lesson.title" placeholder="Lesson title" />
+                <input type="number" [(ngModel)]="lesson.sort_Order" placeholder="Sort Order" />
+            </div>
+
+              <!-- Lesson Actions -->
+              <div class="lesson-actions" (click)="$event.stopPropagation()">
+                <!-- Nếu đang edit, hiển thị Save + Cancel -->
+                <ng-container *ngIf="editingLessonId === lesson.id; else editDeleteLesson">
+                  <button class="btn btn-save btn-sm" (click)="saveLesson(lesson)">Save</button>
+                  <button class="btn btn-cancel btn-sm" (click)="cancelEditLesson()">Cancel</button>
+                </ng-container>
+
+                <!-- Nếu không edit, hiển thị Edit + Delete -->
+                <ng-template #editDeleteLesson>
+                  <button class="btn btn-primary btn-sm" (click)="editLesson(lesson)">Edit</button>
+                  <button class="btn btn-delete btn-sm" (click)="deleteLesson(lesson.id!)">Delete</button>
+                </ng-template>
+              </div>
+            </div>
+
+            <!-- Section list -->
+            <div *ngIf="expandedLessonId === lesson.id" class="section-list">
+              <table class="levels-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Section Title</th>
+                    <th>Video URL</th>
+                    <th>Duration</th>
+                    <th>Sort_Order</th>
+                    <th>Theory_Content</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Existing Sections -->
+                  <tr *ngFor="let section of lessonSections[lesson.id!] || []; let i = index" [class.editing]="editingSectionId === section.id">
+                    <td>{{ i + 1 }}</td>
+                    <td>
+                      <input *ngIf="editingSectionId === section.id" [(ngModel)]="section.title" />
+                      <span *ngIf="editingSectionId !== section.id">{{ section.title }}</span>
+                    </td>
+                    <td>
+                      <input *ngIf="editingSectionId === section.id" [(ngModel)]="section.video_Url" />
+                      <span *ngIf="editingSectionId !== section.id">{{ section.video_Url }}</span>
+                    </td>
+                    <td>
+                      <input *ngIf="editingSectionId === section.id" type="number" [(ngModel)]="section.duration" />
+                      <span *ngIf="editingSectionId !== section.id">{{ section.duration }} mins</span>
+                    </td>
+                    <td>
+                      <input *ngIf="editingSectionId === section.id" type="number" [(ngModel)]="section.sort_Order" />
+                      <span *ngIf="editingSectionId !== section.id">{{ section.sort_Order }} th</span>
+                    </td>
+                    <td>
+                      <input *ngIf="editingSectionId === section.id" type="string" [(ngModel)]="section.theory_Content" />
+                      <span *ngIf="editingSectionId !== section.id">{{ section.theory_Content }} </span>
+                    </td>
+                    <td class="actions section-actions">
+                      <!-- Nếu đang edit, hiện Save + Cancel -->
+                      <ng-container *ngIf="editingSectionId === section.id; else editDeleteSection">
+                        <button class="btn btn-save btn-sm" (click)="saveSection(section)">Save</button>
+                        <button class="btn btn-cancel btn-sm" (click)="cancelEditSection()">Cancel</button>
+                      </ng-container>
+
+                      <!-- Nếu không edit, hiện Edit + Delete -->
+                      <ng-template #editDeleteSection>
+                        <button class="btn btn-primary btn-sm" (click)="editSection(section)">Edit</button>
+                        <button class="btn btn-delete btn-sm" (click)="deleteSection(section.id!)">Delete</button>
+                      </ng-template>
+                    </td>
+                  </tr>
+
+                  <!-- Add Section Row -->
+                  <tr class="add-section-row">
+                    <td>#</td>
+                    <td>...</td>
+                    <td>...</td>
+                    <td>...</td>
+                    <td>...</td>
+                    <td>...</td>
+                    <td>
+                      <button class="btn btn-primary btn-sm" (click)="openAddSectionModal(lesson)">Add Section</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+
+        <ng-template #noLesson>
+          <p>Chưa có lesson nào.</p>
+        </ng-template>
+      </div>
+
+    </div>
+  </div>
+
+  <ng-template #noLevel>
+    <p>Chưa có level nào.</p>
+  </ng-template>
+</div>
+<!-- Modal Add Section -->
+<div class="modal" *ngIf="showAddSectionModal">
+  <div class="modal-content">
+    <h3>Add Section for Lesson: {{ currentLessonForAdd?.title }}</h3>
+    <label>
+      Title:
+      <input type="text" [(ngModel)]="newSectionData.title" />
+    </label>
+    <label>
+      Video URL:
+      <input type="text" [(ngModel)]="newSectionData.video_Url" />
+    </label>
+    <label>
+      Theory Content:
+      <textarea [(ngModel)]="newSectionData.theory_Content"></textarea>
+    </label>
+    <label>
+      Duration (mins):
+      <input type="number" [(ngModel)]="newSectionData.duration" />
+    </label>
+    <label>
+      Sort Order:
+      <input type="number" [(ngModel)]="newSectionData.sort_Order" />
+    </label>
+    <div class="modal-actions">
+      <button class="btn btn-primary" (click)="confirmAddSection()">Add</button>
+      <button class="btn btn-cancel" (click)="closeAddSectionModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+

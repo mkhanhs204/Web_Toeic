@@ -1,0 +1,34 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { TestResultDTO } from '../models/test-result.model'; // Đảm bảo đường dẫn chính xác
+
+@Injectable({
+  providedIn: 'root'
+})
+export class TestResultService {
+
+  private apiUrl = `https://localhost:7170/api/testresults`;  // API URL, thay thế cho đúng
+
+  constructor(private http: HttpClient) { }
+
+  // Gửi kết quả bài kiểm tra đến API
+  submitTestResult(testResultDTO: TestResultDTO): Observable<any> {
+    return this.http.post(`${this.apiUrl}/submit-test-result`, testResultDTO);
+  }
+
+  getResultByTestId(testId: number): Observable<TestResultDTO> {
+    return this.http.get<TestResultDTO>(`${this.apiUrl}/by-test/${testId}`);
+  }
+
+  getByUserAndTest(userId: number, testId: number): Observable<TestResultDTO> {
+  return this.http.get<TestResultDTO>(
+    `${this.apiUrl}/by-user-and-test`,
+    { params: { userId, testId } }
+  );
+}
+
+  updateTestResult(payload: TestResultDTO): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/update-test-result`, payload);
+  }
+}

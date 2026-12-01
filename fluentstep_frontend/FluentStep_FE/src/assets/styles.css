@@ -1,0 +1,26 @@
+.material-symbols-outlined {
+    font-variation-settings:
+        'FILL' 0,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24;
+}
+
+/* Smooth Scroll Behavior */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Offset for fixed header when scrolling */
+section[id] {
+    scroll-margin-top: 80px;
+}
+
+/* Scroll to Top Button Styles */
+#scrollToTopBtn {
+    transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+}
+
+#scrollToTopBtn:hover {
+    transform: translateY(-2px);
+}

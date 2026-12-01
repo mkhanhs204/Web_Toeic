@@ -1,0 +1,127 @@
+/* Page Section */
+#users-addSection.page-section {
+    display: block; /* Hiển thị khi active */
+    
+    margin: 40px auto;
+    padding: 25px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Page Title */
+#users-addSection .page-title {
+    font-size: 28px;
+    margin-bottom: 30px;
+    color: #1e3a8a;
+    text-align: center;
+}
+
+/* Form */
+#users-addSection form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* Form Groups */
+#users-addSection .form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+#users-addSection .form-group label {
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: #334155;
+}
+
+#users-addSection .form-group input,
+#users-addSection .form-group select {
+    width: 100%;
+    padding: 10px 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: border 0.3s;
+}
+
+#users-addSection .form-group input:focus,
+#users-addSection .form-group select:focus {
+    outline: none;
+    border-color: #2563eb;
+}
+
+/* Buttons Group */
+#users-addSection form > div {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-start;
+}
+
+/* Buttons */
+#users-addSection .btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.3s;
+}
+
+#users-addSection .btn-success {
+    background: #10b981;
+    color: white;
+}
+
+#users-addSection .btn-success:hover {
+    background: #059669;
+}
+
+#users-addSection .btn-secondary {
+    background: #94a3b8;
+    color: white;
+}
+
+#users-addSection .btn-secondary:hover {
+    background: #64748b;
+}
+
+/* Form Groups */
+#users-addSection .form-group {
+    display: flex;
+    flex-direction: column;
+    width: 100%; /* ensure full width container */
+    box-sizing: border-box; /* include padding/border in width */
+}
+
+#users-addSection .form-group input,
+#users-addSection .form-group select {
+    width: 100%;
+    max-width: 100%; /* không vượt container */
+    box-sizing: border-box;
+    padding: 10px 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: border 0.3s;
+    overflow: hidden; /* tránh tràn text */
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#users-addSection .form-group input:focus,
+#users-addSection .form-group select:focus {
+    outline: none;
+    border-color: #2563eb;
+}
+
+/* Optional: nếu muốn text dài wrap xuống dòng (textarea style) */
+#users-addSection .form-group input {
+    white-space: normal;
+}

@@ -1,0 +1,98 @@
+#lesson-addSection.page-section {
+    display: block;
+    margin: 40px auto;
+    padding: 25px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+#lesson-addSection .page-title {
+    font-size: 28px;
+    margin-bottom: 30px;
+    color: #1e3a8a;
+    text-align: center;
+}
+
+#lesson-addSection form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+#lesson-addSection .form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+#lesson-addSection .form-group label {
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: #334155;
+}
+
+#lesson-addSection .form-group input,
+#lesson-addSection .form-group textarea {
+    width: 100%;
+    padding: 10px 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: border 0.3s;
+}
+
+#lesson-addSection .form-group input:focus,
+#lesson-addSection .form-group textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+}
+
+#lesson-addSection .btn {
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.3s;
+}
+
+#lesson-addSection .btn-success {
+    background: #10b981;
+    color: white;
+}
+
+#lesson-addSection .btn-success:hover {
+    background: #059669;
+}
+
+#lesson-addSection .btn-secondary {
+    background: #94a3b8;
+    color: white;
+}
+
+#lesson-addSection .btn-secondary:hover {
+    background: #64748b;
+}
+
+.section-card {
+    padding: 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    background: #f9fafb;
+}
+
+.btn-remove {
+    background: #f44336;
+    color: white;
+    margin-top: 5px;
+}
+
+.btn-remove:hover {
+    background: #d32f2f;
+}

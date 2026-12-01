@@ -1,0 +1,90 @@
+<div class="font-display bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-4xl mx-auto">
+    <div class="text-center mb-8">
+      <h1 class="text-3xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">Add New Test for Level</h1>
+      <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">Create and configure a test for an entire course level.</p>
+    </div>
+
+    <div class="bg-white dark:bg-slate-800 p-8 rounded-xl shadow-sm space-y-6">
+      <form class="space-y-6" (ngSubmit)="onSubmit()">
+        <!-- Select Course + Level -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Select Course -->
+          <!-- Select Course -->
+<div>
+  <label for="course" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+    Select Course
+  </label>
+  <div class="mt-1 relative">
+    <select
+      id="course"
+      name="course"
+      class="w-full pl-3 pr-10 py-2 text-base border-slate-300 dark:border-slate-600
+             focus:outline-none focus:ring-primary focus:border-primary rounded-md
+             bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-200"
+      [(ngModel)]="selectedCourseId"
+      [disabled]="true"
+    >
+      <!-- cố định Course = 1 -->
+      <option [ngValue]="1">Course 1</option>
+    </select>
+  </div>
+</div>
+
+          <!-- Select Level (disabled until course is selected) -->
+          <div>
+            <label for="level" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Select Level</label>
+            <div class="mt-1 relative">
+              <select id="level" name="level" class="w-full pl-3 pr-10 py-2 text-base border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-primary focus:border-primary rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-200 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed" [(ngModel)]="selectedLevelId" (ngModelChange)="onLevelChange()" [disabled]="!selectedCourseId">
+                <option [ngValue]="null">Select level after choosing a course</option>
+                <option *ngFor="let lv of levels" [ngValue]="lv.id">{{ lv.title }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Test name + Duration -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label for="test-name" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Test Name</label>
+            <input id="test-name" name="testName" type="text" placeholder="e.g., Final Exam" class="block w-full shadow-sm sm:text-sm border-slate-300 dark:border-slate-600 rounded-md focus:ring-primary focus:border-primary bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-200" [(ngModel)]="testName"/>
+          </div>
+
+          <div>
+            <label for="test-duration" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Duration (minutes)</label>
+            <div class="mt-1 relative rounded-md shadow-sm">
+              <input id="test-duration" name="duration" type="number" min="1" placeholder="e.g., 60" class="block w-full pl-10 sm:text-sm border-slate-300 dark:border-slate-600 rounded-md focus:ring-primary focus:border-primary bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-200" [(ngModel)]="duration"/>
+            </div>
+            <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Set the time limit for the test in minutes.</p>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div>
+          <label for="description" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Description</label>
+          <textarea id="description" name="description" rows="3" placeholder="Provide a brief summary of the test's content and purpose." class="block w-full shadow-sm sm:text-sm border-slate-300 dark:border-slate-600 rounded-md focus:ring-primary focus:border-primary bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-200" [(ngModel)]="description"></textarea>
+        </div>
+
+        <!-- CSV Input -->
+        <div>
+          <h2 class="text-lg font-semibold text-slate-800 dark:text-slate-200 mb-4">Input Questions (CSV Format)</h2>
+          <div class="p-6 border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-lg text-center">
+            <textarea id="csv-input" name="csv-input" class="w-full h-32 bg-gray-50 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-gray-900 dark:text-gray-200 rounded-md shadow-sm focus:ring-primary focus:border-primary" placeholder="question_text, option_a, option_b, option_c, option_d, correct_answer" [(ngModel)]="csvContent"></textarea>
+            <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Paste your CSV content here.</p>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex justify-end items-center gap-4 pt-4">
+          <button type="button" (click)="onCancel()" class="px-6 py-2 rounded-md text-sm font-semibold bg-gray-200 text-gray-800 hover:bg-gray-300 transition-colors" [disabled]="uploading">
+            Cancel
+          </button>
+          <button type="submit" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-slate-800 focus:ring-primary transition-colors" [disabled]="uploading">
+            <span *ngIf="!uploading">Upload Test</span>
+            <span *ngIf="uploading">Uploading...</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

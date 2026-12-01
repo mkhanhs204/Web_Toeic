@@ -1,0 +1,41 @@
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-icon blue">
+      <i class="fas fa-users"></i>
+    </div>
+    <div class="stat-info">
+      <h3>{{ stats.totalUsers }}</h3>
+      <p>Total Users</p>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">
+      <i class="fas fa-book"></i>
+    </div>
+    <div class="stat-info">
+      <h3>{{ stats.totalCourses }}</h3>
+      <p>Total Courses</p>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon purple">
+      <i class="fas fa-file-alt"></i>
+    </div>
+    <div class="stat-info">
+      <h3>{{ stats.totalLessons }}</h3>
+      <p>Total Lessons</p>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon orange">
+      <i class="fas fa-clipboard-list"></i>
+    </div>
+    <div class="stat-info">
+      <h3>{{ stats.totalTest }}</h3>
+      <p>Total Tests</p>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="loading">Loading stats...</div>
+<div *ngIf="errorMessage" style="color:red">{{ errorMessage }}</div>
