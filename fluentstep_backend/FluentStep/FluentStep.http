@@ -1,6 +1,6 @@
 @FluentStep_HostAddress = http://localhost:5275
 
-GET {{FluentStep_HostAddress}}/weatherforecast/
+GET {{FluentStep_HostAddress}}/api/course
 Accept: application/json
 
 ###
