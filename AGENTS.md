@@ -123,7 +123,9 @@ Chuẩn hóa **kiến trúc 3-Tier (Layered Architecture)** trên nền 4 projec
   - Commit message gợi ý theo **Conventional Commits**: `feat:`, `fix:`, `refactor:`, `perf:`, `test:`, `docs:`, `chore:`.
   - **AI tuyệt đối KHÔNG tự chạy `git commit` hay `git push`.**
 - **Checkpoint sau mỗi Phase:**
-  - Sau khi hoàn thành mỗi Phase, tạo một file ghi nhận tại thư mục `checkpoint/` (ví dụ `checkpoint/phase-01-...md`) tổng hợp: những việc đã làm, file đã chỉnh sửa/tạo mới/xóa, các khái niệm kiến thức mới và lý do lựa chọn thiết kế.
+  - Sau khi hoàn thành mỗi Phase, tạo một file ghi nhận tại thư mục `CheckPoint/` (ví dụ `CheckPoint/phase-01-...md`) tổng hợp: những việc đã làm, file đã chỉnh sửa/tạo mới/xóa, các khái niệm kiến thức mới và lý do lựa chọn thiết kế.
+- **Đồng bộ Artifact cho tài liệu Markdown (`.md`):**
+  - Sau mỗi lần tạo mới hoặc cập nhật file `.md` trong dự án (như `Note/`, `CheckPoint/`), luôn tạo hoặc cập nhật kèm 1 file **Artifact** (`UserFacing: true`) tương ứng để hiển thị trong danh sách Artifacts cho chủ dự án tiện xem lại.
 - **Kiểm thử (Testing):**
   - Tạo project `FluentStep.UnitTests` (**xUnit + Moq**) kiểm thử cho BLL Services & Validators (đặc biệt: Auth, chấm điểm TOEIC, tính tiến độ học).
   - Tạo project `FluentStep.IntegrationTests` kiểm thử các luồng API & Database quan trọng.
