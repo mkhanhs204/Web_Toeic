@@ -1,62 +1,70 @@
-﻿using FluentStep.BLL.DTOs;
+using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
-using FluentStep.BLL.Service;
+using FluentStep.Shared.Common;
 using Microsoft.AspNetCore.Mvc;
 
-namespace FluentStep.Controllers
+namespace FluentStep.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class SectionController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class SectionController : ControllerBase
+    private readonly ISectionService _service;
+
+    public SectionController(ISectionService service)
     {
-        private readonly ISectionService _service;
+        _service = service;
+    }
 
-        public SectionController(ISectionService service)
-        {
-            _service = service;
-        }
+    [HttpGet]
+    public async Task<ActionResult<ApiResponse<IEnumerable<SectionResponseDto>>>> GetAll(CancellationToken ct)
+    {
+        var sections = await _service.GetAllAsync(ct);
+        return Ok(ApiResponse<IEnumerable<SectionResponseDto>>.Ok(sections));
+    }
 
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            return Ok(await _service.GetAllAsync());
-        }
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ApiResponse<SectionResponseDto>>> GetById(int id, CancellationToken ct)
+    {
+        var result = await _service.GetByIdAsync(id, ct);
+        return Ok(ApiResponse<SectionResponseDto>.Ok(result));
+    }
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(int id)
-        {
-            var result = await _service.GetByIdAsync(id);
-            if (result == null) return NotFound();
-            return Ok(result);
-        }
+    [HttpPost]
+    public async Task<ActionResult<ApiResponse<SectionResponseDto>>> Create(
+        [FromBody] SectionDto dto,
+        CancellationToken ct)
+    {
+        var result = await _service.CreateAsync(dto, ct);
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = result.Id },
+            ApiResponse<SectionResponseDto>.Ok(result, "Section created successfully"));
+    }
 
-        [HttpPost]
-        public async Task<IActionResult> Create(SectionDto dto)
-        {
-            var result = await _service.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
-        }
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<ApiResponse<SectionResponseDto>>> Update(
+        int id,
+        [FromBody] SectionDto dto,
+        CancellationToken ct)
+    {
+        var updated = await _service.UpdateAsync(id, dto, ct);
+        return Ok(ApiResponse<SectionResponseDto>.Ok(updated, "Section updated successfully"));
+    }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, SectionDto dto)
-        {
-            var updated = await _service.UpdateAsync(id, dto);
-            if (updated == null) return NotFound();
-            return Ok(updated);
-        }
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await _service.DeleteAsync(id, ct);
+        return NoContent();
+    }
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var deleted = await _service.DeleteAsync(id);
-            if (!deleted) return NotFound();
-            return NoContent();
-        }
-        [HttpGet("ByLesson/{lessonId}")]
-        public async Task<ActionResult<IEnumerable<SectionResponseDto>>> GetByLesson(int lessonId)
-        {
-            var sections = await _service.GetByLessonAsync(lessonId);
-            return Ok(sections);
-        }
+    [HttpGet("ByLesson/{lessonId:int}")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<SectionResponseDto>>>> GetByLesson(
+        int lessonId,
+        CancellationToken ct)
+    {
+        var sections = await _service.GetByLessonAsync(lessonId, ct);
+        return Ok(ApiResponse<IEnumerable<SectionResponseDto>>.Ok(sections));
     }
 }

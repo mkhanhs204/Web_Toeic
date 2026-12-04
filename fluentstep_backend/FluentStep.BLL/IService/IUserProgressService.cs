@@ -1,19 +1,12 @@
-﻿using FluentStep.BLL.DTOs;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using FluentStep.BLL.DTOs;
 
+namespace FluentStep.BLL.IService;
 
-namespace FluentStep.BLL.IService
+public interface IUserProgressService
 {
-    public interface IUserProgressService
-    {
-        Task<UserProgress> UpdateProgressAsync(ProgressUpdateDto dto);
-        Task<bool> CompleteSectionAsync(int userId, int sectionId);
-        Task<CourseProgressDto> GetCourseProgressAsync(int userId, int courseId);
-        Task<List<UserProgress>> GetLessonProgressAsync(int userId, int lessonId);
-        Task<UserProgress?> GetSectionProgressAsync(int userId, int sectionId);
-    }
+    Task<UserProgressResponseDto> UpdateProgressAsync(ProgressUpdateDto dto, CancellationToken ct = default);
+    Task CompleteSectionAsync(int userId, int sectionId, CancellationToken ct = default);
+    Task<CourseProgressDto> GetCourseProgressAsync(int userId, int courseId, CancellationToken ct = default);
+    Task<List<UserProgressResponseDto>> GetLessonProgressAsync(int userId, int lessonId, CancellationToken ct = default);
+    Task<UserProgressResponseDto> GetSectionProgressAsync(int userId, int sectionId, CancellationToken ct = default);
 }

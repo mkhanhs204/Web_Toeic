@@ -1,161 +1,132 @@
-﻿using FluentStep.BLL.DTOs;
+using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
-using FluentStep.DAL.Data;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using FluentStep.BLL.Mappings;
+using FluentStep.DAL.Models;
+using FluentStep.DAL.Repositories.Interfaces;
+using FluentStep.Shared.Exceptions;
 
-namespace FluentStep.BLL.Service
+namespace FluentStep.BLL.Service;
+
+public class UserProgressService : IUserProgressService
 {
-    public class UserProgressService : IUserProgressService
+    private readonly IUnitOfWork _unitOfWork;
+
+    public UserProgressService(IUnitOfWork unitOfWork)
     {
-        private readonly FsaDbContext _context;
-
-        public UserProgressService(FsaDbContext context)
-        {
-            _context = context;
-        }
-
-        public async Task<UserProgress> UpdateProgressAsync(ProgressUpdateDto dto)
-        {
-            // Tìm record theo UserId và SectionId (theo primary key mới của database)
-            var record = await _context.UserProgresses
-                .FirstOrDefaultAsync(x =>
-                    x.User_Id == dto.UserId &&
-                    x.Section_Id == dto.SectionId);
-
-            if (record == null)
-            {
-                // Tạo record mới cho section này
-                record = new UserProgress
-                {
-                    User_Id = dto.UserId,
-                    Course_Id = dto.CourseId,
-                    Level_Id = dto.LevelId,
-                    Lesson_Id = dto.LessonId,
-                    Section_Id = dto.SectionId,
-
-                    Is_Completed = false,
-                    Progress_Percent = dto.ProgressPercent ?? 0,
-                    Playback_Position = dto.GetPlaybackPositionAsTimeSpan(),
-
-                    Started_At = DateTime.UtcNow,
-                    Last_Updated = DateTime.UtcNow,
-                    Completed_At = null
-                };
-
-                _context.UserProgresses.Add(record);
-            }
-            else
-            {
-                // Cập nhật record hiện có
-                // Cập nhật thông tin lesson/level/course nếu cần
-                if (dto.LessonId > 0) record.Lesson_Id = dto.LessonId;
-                if (dto.CourseId > 0) record.Course_Id = dto.CourseId;
-                if (dto.LevelId.HasValue) record.Level_Id = dto.LevelId;
-
-                // Luôn cập nhật progress và playback position
-                if (dto.ProgressPercent.HasValue)
-                {
-                    record.Progress_Percent = dto.ProgressPercent.Value;
-
-                    // Tự động đánh dấu completed nếu >= 80%
-                    if (dto.ProgressPercent.Value >= 80 && !record.Is_Completed)
-                    {
-                        record.Is_Completed = true;
-                        record.Completed_At = DateTime.UtcNow;
-                    }
-                }
-
-                var playbackTimeSpan = dto.GetPlaybackPositionAsTimeSpan();
-                if (playbackTimeSpan.HasValue)
-                {
-                    record.Playback_Position = playbackTimeSpan.Value;
-                }
-
-                // Nếu explicitly set completed
-                if (dto.IsCompleted && !record.Is_Completed)
-                {
-                    record.Is_Completed = true;
-                    record.Completed_At = DateTime.UtcNow;
-                    record.Progress_Percent = 100;
-                }
-
-                record.Last_Updated = DateTime.UtcNow;
-            }
-
-            await _context.SaveChangesAsync();
-            return record;
-        }
-
-
-
-        public async Task<bool> CompleteSectionAsync(int userId, int sectionId)
-        {
-            // Tìm record theo primary key (User_Id, Section_Id)
-            var record = await _context.UserProgresses
-                .FirstOrDefaultAsync(x =>
-                    x.User_Id == userId &&
-                    x.Section_Id == sectionId);
-
-            if (record == null)
-                return false;
-
-            record.Is_Completed = true;
-            record.Completed_At = DateTime.UtcNow;
-            record.Progress_Percent = 100;
-            record.Last_Updated = DateTime.UtcNow;
-
-            await _context.SaveChangesAsync();
-            return true;
-        }
-
-
-
-        public async Task<CourseProgressDto> GetCourseProgressAsync(int userId, int courseId)
-        {
-            var totalSections = await _context.Sections
-                .Where(s => s.Lesson.Level.Course_Id == courseId)
-                .CountAsync();
-
-            var completedSections = await _context.UserProgresses
-                .Where(x => x.User_Id == userId &&
-                            x.Course_Id == courseId &&
-                            x.Is_Completed)
-                .CountAsync();
-
-            double percent = totalSections == 0
-                ? 0
-                : completedSections * 100.0 / totalSections;
-
-            return new CourseProgressDto
-            {
-                CourseId = courseId,
-                ProgressPercent = percent,
-                Details = await _context.UserProgresses
-                    .Where(x => x.User_Id == userId && x.Course_Id == courseId)
-                    .ToListAsync()
-            };
-        }
-
-        public async Task<List<UserProgress>> GetLessonProgressAsync(int userId, int lessonId)
-        {
-            return await _context.UserProgresses
-                .Where(x => x.User_Id == userId && x.Lesson_Id == lessonId)
-                .ToListAsync();
-        }
-
-        public async Task<UserProgress?> GetSectionProgressAsync(int userId, int sectionId)
-        {
-            // Tìm record theo primary key (User_Id, Section_Id)
-            return await _context.UserProgresses
-                .FirstOrDefaultAsync(x =>
-                    x.User_Id == userId &&
-                    x.Section_Id == sectionId);
-        }
+        _unitOfWork = unitOfWork;
     }
 
+    public async Task<UserProgressResponseDto> UpdateProgressAsync(ProgressUpdateDto dto, CancellationToken ct = default)
+    {
+        var record = await _unitOfWork.UserProgresses.GetByUserAndSectionAsync(
+            dto.UserId,
+            dto.SectionId,
+            asNoTracking: false,
+            ct: ct);
+
+        int playbackSeconds = (int)(dto.GetPlaybackPositionAsTimeSpan()?.TotalSeconds ?? 0);
+
+        if (record == null)
+        {
+            bool completed = dto.IsCompleted || (dto.ProgressPercent ?? 0) >= 80;
+            record = new UserSectionProgress
+            {
+                UserId = dto.UserId,
+                SectionId = dto.SectionId,
+                IsCompleted = completed,
+                ProgressPercent = (decimal)(completed ? 100 : (dto.ProgressPercent ?? 0)),
+                PlaybackPositionSeconds = playbackSeconds,
+                LastAccessedAt = DateTime.UtcNow,
+                CompletedAt = completed ? DateTime.UtcNow : null
+            };
+
+            await _unitOfWork.UserProgresses.AddAsync(record, ct);
+        }
+        else
+        {
+            if (dto.ProgressPercent.HasValue)
+            {
+                record.ProgressPercent = (decimal)dto.ProgressPercent.Value;
+
+                if (dto.ProgressPercent.Value >= 80 && !record.IsCompleted)
+                {
+                    record.IsCompleted = true;
+                    record.CompletedAt = DateTime.UtcNow;
+                }
+            }
+
+            if (playbackSeconds > 0)
+            {
+                record.PlaybackPositionSeconds = playbackSeconds;
+            }
+
+            if (dto.IsCompleted && !record.IsCompleted)
+            {
+                record.IsCompleted = true;
+                record.CompletedAt = DateTime.UtcNow;
+                record.ProgressPercent = 100;
+            }
+
+            record.LastAccessedAt = DateTime.UtcNow;
+        }
+
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        var response = record.ToResponseDto();
+        response.CourseId = dto.CourseId;
+        response.LevelId = dto.LevelId;
+        response.LessonId = dto.LessonId;
+        return response;
+    }
+
+    public async Task CompleteSectionAsync(int userId, int sectionId, CancellationToken ct = default)
+    {
+        var record = await _unitOfWork.UserProgresses.GetByUserAndSectionAsync(
+            userId,
+            sectionId,
+            asNoTracking: false,
+            ct: ct)
+            ?? throw new NotFoundException("Progress record not found.");
+
+        record.IsCompleted = true;
+        record.CompletedAt = DateTime.UtcNow;
+        record.ProgressPercent = 100;
+        record.LastAccessedAt = DateTime.UtcNow;
+
+        await _unitOfWork.SaveChangesAsync(ct);
+    }
+
+    public async Task<CourseProgressDto> GetCourseProgressAsync(int userId, int courseId, CancellationToken ct = default)
+    {
+        var totalSections = await _unitOfWork.Sections.CountByCourseAsync(courseId, ct);
+        var completedSections = await _unitOfWork.UserProgresses.CountCompletedByCourseAsync(userId, courseId, ct);
+        var details = await _unitOfWork.UserProgresses.GetByUserAndCourseAsync(userId, courseId, ct);
+
+        double percent = totalSections == 0 ? 0 : completedSections * 100.0 / totalSections;
+
+        return new CourseProgressDto
+        {
+            CourseId = courseId,
+            ProgressPercent = percent,
+            Details = details.Select(d => d.ToResponseDto()).ToList()
+        };
+    }
+
+    public async Task<List<UserProgressResponseDto>> GetLessonProgressAsync(int userId, int lessonId, CancellationToken ct = default)
+    {
+        var items = await _unitOfWork.UserProgresses.GetByUserAndLessonAsync(userId, lessonId, ct);
+        return items.Select(i => i.ToResponseDto()).ToList();
+    }
+
+    public async Task<UserProgressResponseDto> GetSectionProgressAsync(int userId, int sectionId, CancellationToken ct = default)
+    {
+        var item = await _unitOfWork.UserProgresses.GetByUserAndSectionAsync(
+            userId,
+            sectionId,
+            asNoTracking: true,
+            ct: ct)
+            ?? throw new NotFoundException("Progress not found.");
+
+        return item.ToResponseDto();
+    }
 }

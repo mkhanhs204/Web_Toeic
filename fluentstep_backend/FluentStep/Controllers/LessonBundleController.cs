@@ -1,6 +1,9 @@
-﻿using FluentStep.BLL.DTOs;
+using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
+using FluentStep.Shared.Common;
 using Microsoft.AspNetCore.Mvc;
+
+namespace FluentStep.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
@@ -14,16 +17,13 @@ public class LessonBundleController : ControllerBase
     }
 
     [HttpPost("create")]
-    public async Task<IActionResult> Create(CreateLessonBundleDto dto)
+    public async Task<ActionResult<ApiResponse<object>>> Create(
+        [FromBody] CreateLessonBundleDto dto,
+        CancellationToken ct)
     {
-        try
-        {
-            var lessonId = await _service.CreateLessonBundleAsync(dto);
-            return Ok(new { message = "Lesson + Sections created successfully", lessonId });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { error = ex.Message });
-        }
+        var lessonId = await _service.CreateLessonBundleAsync(dto, ct);
+        return Ok(ApiResponse<object>.Ok(
+            new { message = "Lesson + Sections created successfully", lessonId },
+            "Lesson + Sections created successfully"));
     }
 }

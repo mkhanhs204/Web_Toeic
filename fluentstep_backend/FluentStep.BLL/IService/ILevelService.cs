@@ -1,21 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using FluentStep.BLL.DTOs;
-using FluentStep.DAL.Models;
 
-namespace FluentStep.BLL.IService
+namespace FluentStep.BLL.IService;
+
+public interface ILevelService
 {
-    public interface ILevelService
-    {
-        Task<IEnumerable<Level>> GetAllAsync();
-        Task<Level> GetByIdAsync(int id);
-        Task<Level> CreateAsync(LevelCreateDto dto);
-        Task<Level> UpdateAsync(int id, LevelUpdateDto dto);
-        Task<bool> DeleteAsync(int id);
-        Task<IEnumerable<Level>> GetByCourseAsync(int courseId);
-        Task<bool> RestoreAsync(int id);
-    }
+    Task<IEnumerable<LevelResponseDto>> GetAllAsync(CancellationToken ct = default);
+    Task<LevelResponseDto> GetByIdAsync(int id, CancellationToken ct = default);
+    Task<LevelResponseDto> CreateAsync(LevelCreateDto dto, CancellationToken ct = default);
+    Task<LevelResponseDto> UpdateAsync(int id, LevelUpdateDto dto, CancellationToken ct = default);
+    Task DeleteAsync(int id, CancellationToken ct = default);
+    Task<IEnumerable<LevelResponseDto>> GetByCourseAsync(int courseId, CancellationToken ct = default);
+    Task RestoreAsync(int id, CancellationToken ct = default);
 }

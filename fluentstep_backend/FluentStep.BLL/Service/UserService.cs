@@ -1,84 +1,89 @@
-﻿using FluentStep.BLL.DTOs;
+using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
-using FluentStep.BLL.Validate;
-using FluentStep.DAL.Data;
+using FluentStep.BLL.Mappings;
 using FluentStep.DAL.Models;
-using Microsoft.EntityFrameworkCore;
+using FluentStep.DAL.Repositories.Interfaces;
+using FluentStep.Shared.Constants;
+using FluentStep.Shared.Exceptions;
 
+namespace FluentStep.BLL.Service;
 
-namespace FluentStep.BLL.Service
+public class UserService : IUserService
 {
-    public class UserService : IUserService
+    private readonly IUnitOfWork _unitOfWork;
+
+    public UserService(IUnitOfWork unitOfWork)
     {
-        private readonly FsaDbContext _context;
+        _unitOfWork = unitOfWork;
+    }
 
-        public UserService(FsaDbContext context)
+    public async Task<List<UserResponseDto>> GetAllAsync(CancellationToken ct = default)
+    {
+        var users = await _unitOfWork.Users.GetAllAsync(ct);
+        return users.Select(u => u.ToResponseDto()).ToList();
+    }
+
+    public async Task<UserResponseDto> GetByIdAsync(int id, CancellationToken ct = default)
+    {
+        var user = await _unitOfWork.Users.GetByIdAsync(id, asNoTracking: true, ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy người dùng với ID {id}.");
+
+        return user.ToResponseDto();
+    }
+
+    public async Task<UserResponseDto> CreateAsync(UserCreateDto dto, CancellationToken ct = default)
+    {
+        var normalizedEmail = dto.Email.Trim();
+
+        if (await _unitOfWork.Users.ExistsByEmailAsync(normalizedEmail, ct: ct))
         {
-            _context = context;
+            throw new ConflictException("Email đã tồn tại.");
         }
 
-        public async Task<List<User>> GetAllAsync()
+        var user = new User
         {
-            return await _context.Users.ToListAsync();
+            FullName = dto.Full_Name.Trim(),
+            Email = normalizedEmail,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password_Hash),
+            AuthProvider = "Local",
+            Role = string.IsNullOrWhiteSpace(dto.Role) ? Roles.Student : dto.Role.Trim().ToLowerInvariant()
+        };
+
+        await _unitOfWork.Users.AddAsync(user, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        return user.ToResponseDto();
+    }
+
+    public async Task<UserResponseDto> UpdateAsync(int id, UserUpdate dto, CancellationToken ct = default)
+    {
+        var existingUser = await _unitOfWork.Users.GetByIdAsync(id, asNoTracking: false, ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy người dùng với ID {id}.");
+
+        var normalizedEmail = dto.Email.Trim();
+        if (await _unitOfWork.Users.ExistsByEmailAsync(normalizedEmail, excludeUserId: id, ct: ct))
+        {
+            throw new ConflictException("Email đã tồn tại.");
         }
 
-        public async Task<User?> GetByIdAsync(int id)
+        if (!string.IsNullOrWhiteSpace(dto.Password_Hash))
         {
-            return await _context.Users.FindAsync(id);
+            existingUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password_Hash);
         }
 
-        public async Task<User> CreateAsync(User user)
-        {
-            _context.Users.Add(user);
-            await _context.SaveChangesAsync();
-            return user;
-        }
+        existingUser.FullName = dto.Full_Name.Trim();
+        existingUser.Email = normalizedEmail;
 
-        public async Task<User?> UpdateAsync(int id, UserUpdate user)
-        {
-            var existingUser = await _context.Users.FindAsync(id);
-            if (existingUser == null) return null;
+        await _unitOfWork.SaveChangesAsync(ct);
+        return existingUser.ToResponseDto();
+    }
 
-            // Validate email
-            if (!Validator.IsValidEmail(user.Email))
-                throw new ArgumentException("Email không hợp lệ!");
+    public async Task DeleteAsync(int id, CancellationToken ct = default)
+    {
+        var user = await _unitOfWork.Users.GetByIdAsync(id, asNoTracking: false, ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy người dùng với ID {id}.");
 
-            // Check email đã tồn tại ở user khác
-            if (await _context.Users.AnyAsync(u => u.Email == user.Email && u.Id != id))
-                throw new Exception("Email đã tồn tại");
-
-            // Update password nếu người dùng nhập
-            if (!string.IsNullOrEmpty(user.Password_Hash))
-            {
-                if (!Validator.IsValidPassword(user.Password_Hash))
-                    throw new ArgumentException("Password phải từ 6 đến 32 ký tự và không chứa ký tự đặc biệt!");
-
-                // Hash trước khi lưu
-                existingUser.Password_Hash = BCrypt.Net.BCrypt.HashPassword(user.Password_Hash);
-            }
-          
-
-            // Update các trường khác
-            existingUser.Full_Name = user.Full_Name;
-            existingUser.Email = user.Email;
-
-            await _context.SaveChangesAsync();
-            return existingUser;
-        }
-
-
-
-        public async Task<bool> DeleteAsync(int id)
-        {
-            var user = await _context.Users.FindAsync(id);
-            if (user == null) return false;
-
-            _context.Users.Remove(user);
-            await _context.SaveChangesAsync();
-            return true;
-        }
-
-        
-
+        _unitOfWork.Users.Remove(user);
+        await _unitOfWork.SaveChangesAsync(ct);
     }
 }

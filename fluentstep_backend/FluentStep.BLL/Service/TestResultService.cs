@@ -1,141 +1,245 @@
-﻿using FluentStep.BLL.DTOs;
+using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
-using FluentStep.DAL.Data;
+using FluentStep.BLL.Mappings;
 using FluentStep.DAL.Models;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using FluentStep.DAL.Repositories.Interfaces;
+using FluentStep.Shared.Enums;
+using FluentStep.Shared.Exceptions;
 
-namespace FluentStep.BLL.Service
+namespace FluentStep.BLL.Service;
+
+public class TestResultService : ITestResultService
 {
-    public class TestResultService : ITestResultService
+    private readonly IUnitOfWork _unitOfWork;
+
+    public TestResultService(IUnitOfWork unitOfWork)
     {
-        private readonly FsaDbContext _context;
+        _unitOfWork = unitOfWork;
+    }
 
-        public TestResultService(FsaDbContext context)
+    public async Task<int> SaveTestResultAsync(TestResultDTO testResultDTO, CancellationToken ct = default)
+    {
+        var test = await _unitOfWork.Tests.GetWithQuestionsAndAnswersAsync(
+            testResultDTO.TestId,
+            activeOnly: false,
+            asNoTracking: true,
+            ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy bài test với ID {testResultDTO.TestId}.");
+
+        var grading = GradeAttempt(test, testResultDTO);
+
+        var testResult = new TestResult
         {
-            _context = context;
-        }
+            UserId = testResultDTO.UserId,
+            TestId = testResultDTO.TestId,
+            Mode = test.TestType == TestType.FullTest ? TestAttemptMode.FullTest : TestAttemptMode.LessonPractice,
+            TotalQuestions = grading.TotalQuestions,
+            CorrectCount = grading.CorrectCount,
+            ListeningCorrect = grading.ListeningCorrect,
+            ReadingCorrect = grading.ReadingCorrect,
+            ListeningScore = grading.ListeningScore,
+            ReadingScore = grading.ReadingScore,
+            TotalScore = grading.TotalScore,
+            IsPassed = grading.IsPassed,
+            StartedAt = DateTime.UtcNow,
+            SubmittedAt = testResultDTO.SubmittedAt == default ? DateTime.UtcNow : testResultDTO.SubmittedAt,
+            TestAnswers = grading.TestAnswers
+        };
 
-        public async Task<int> SaveTestResultAsync(TestResultDTO testResultDTO)
+        await _unitOfWork.BeginTransactionAsync(ct);
+        try
         {
-            // Tạo đối tượng TestResult từ DTO
-            var testResult = new TestResult
+            await _unitOfWork.TestResults.AddAsync(testResult, ct);
+
+            if (grading.IsPassed && test.TestType == TestType.LevelCheckpoint && test.LevelId.HasValue)
             {
-                User_Id = testResultDTO.UserId,
-                Test_Id = testResultDTO.TestId,
-                Score = testResultDTO.Score,
-                Submitted_At = testResultDTO.SubmittedAt
-            };
-
-            // Lưu TestResult vào cơ sở dữ liệu
-            _context.TestResults.Add(testResult);
-            await _context.SaveChangesAsync();
-
-            // Lưu các câu trả lời của người dùng
-            foreach (var answer in testResultDTO.Answers)
-            {
-                var testAnswer = new TestAnswer
-                {
-                    Result_Id = testResult.Id,
-                    Question_Id = answer.QuestionId,
-                    Answer_Id = answer.AnswerId
-                };
-
-                _context.TestAnswers.Add(testAnswer);
+                await UnlockNextLevelIfNeededAsync(testResultDTO.UserId, test.LevelId.Value, ct);
             }
 
-            await _context.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync(ct);
+            await _unitOfWork.CommitTransactionAsync(ct);
 
             return testResult.Id;
         }
-
-        public async Task<TestResultDTO> GetTestResultByIdAsync(int testResultId)
+        catch
         {
-            var testResult = await _context.TestResults
-                .Include(tr => tr.TestAnswers)
-                .ThenInclude(ta => ta.Answer)
-                .Where(tr => tr.Id == testResultId)
-                .Select(tr => new TestResultDTO
-                {
-                    UserId = tr.User_Id,
-                    TestId = tr.Test_Id,
-                    Score = tr.Score,
-                    SubmittedAt = tr.Submitted_At,
-                    Answers = tr.TestAnswers.Select(ta => new AnswerDTO
-                    {
-                        QuestionId = ta.Question_Id,
-                        AnswerId = ta.Answer_Id
-                    }).ToList()
-                })
-                .FirstOrDefaultAsync();
+            await _unitOfWork.RollbackTransactionAsync(ct);
+            throw;
+        }
+    }
 
-            return testResult;
+    public async Task<TestResultDTO> GetTestResultByIdAsync(int testResultId, CancellationToken ct = default)
+    {
+        var testResult = await _unitOfWork.TestResults.GetByIdWithAnswersAsync(testResultId, ct)
+            ?? throw new NotFoundException($"Không tìm thấy kết quả test với ID {testResultId}.");
+
+        return testResult.ToResultDto();
+    }
+
+    public async Task<TestResultDTO> GetByUserAndTestAsync(int userId, int testId, CancellationToken ct = default)
+    {
+        var result = await _unitOfWork.TestResults.GetByUserAndTestAsync(userId, testId, asNoTracking: true, ct: ct)
+            ?? throw new NotFoundException("Không tìm thấy kết quả bài test của người dùng.");
+
+        return result.ToResultDto();
+    }
+
+    public async Task UpdateTestResultAsync(TestResultDTO dto, CancellationToken ct = default)
+    {
+        var testResult = await _unitOfWork.TestResults.GetByUserAndTestAsync(
+                dto.UserId,
+                dto.TestId,
+                asNoTracking: false,
+                ct: ct)
+            ?? throw new NotFoundException("Không tìm thấy kết quả bài test để cập nhật.");
+
+        var test = await _unitOfWork.Tests.GetWithQuestionsAndAnswersAsync(
+            dto.TestId,
+            activeOnly: false,
+            asNoTracking: true,
+            ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy bài test với ID {dto.TestId}.");
+
+        var grading = GradeAttempt(test, dto);
+
+        testResult.TotalQuestions = grading.TotalQuestions;
+        testResult.CorrectCount = grading.CorrectCount;
+        testResult.ListeningCorrect = grading.ListeningCorrect;
+        testResult.ReadingCorrect = grading.ReadingCorrect;
+        testResult.ListeningScore = grading.ListeningScore;
+        testResult.ReadingScore = grading.ReadingScore;
+        testResult.TotalScore = grading.TotalScore;
+        testResult.IsPassed = grading.IsPassed;
+        testResult.SubmittedAt = dto.SubmittedAt == default ? DateTime.UtcNow : dto.SubmittedAt;
+
+        if (testResult.TestAnswers.Count > 0)
+        {
+            _unitOfWork.TestResults.RemoveAnswers(testResult.TestAnswers.ToList());
         }
 
-
-        public async Task<TestResultDTO?> GetByUserAndTestAsync(int userId, int testId)
+        foreach (var ans in grading.TestAnswers)
         {
-            var result = await _context.Set<TestResult>()
-                .Include(tr => tr.TestAnswers)
-                .FirstOrDefaultAsync(tr =>
-                    tr.User_Id == userId &&
-                    tr.Test_Id == testId);
+            ans.TestResultId = testResult.Id;
+        }
+        testResult.TestAnswers = grading.TestAnswers;
 
-            if (result == null)
-                return null;
+        await _unitOfWork.SaveChangesAsync(ct);
+    }
 
-            return new TestResultDTO
-            {
-                UserId = result.User_Id,
-                TestId = result.Test_Id,
-                Score = result.Score,
-                SubmittedAt = result.Submitted_At,
-                Answers = result.TestAnswers.Select(ta => new AnswerDTO
-                {
-                    QuestionId = ta.Question_Id,
-                    AnswerId = ta.Answer_Id
-                }).ToList()
-            };
+    private async Task UnlockNextLevelIfNeededAsync(int userId, int currentLevelId, CancellationToken ct)
+    {
+        var currentUserLevel = await _unitOfWork.UserLevels.GetAsync(userId, currentLevelId, asNoTracking: false, ct: ct);
+        if (currentUserLevel is not null)
+        {
+            currentUserLevel.Status = LevelProgressStatus.Completed;
+            currentUserLevel.CompletedAt = DateTime.UtcNow;
         }
 
+        var currentLevel = await _unitOfWork.Levels.GetByIdAsync(currentLevelId, asNoTracking: true, ct: ct);
+        if (currentLevel is null)
+            return;
 
-        public async Task<bool> UpdateTestResultAsync(TestResultDTO dto)
+        var courseLevels = await _unitOfWork.Levels.GetByCourseAsync(currentLevel.CourseId, ct);
+        var nextLevel = courseLevels.FirstOrDefault(l => l.SortOrder > currentLevel.SortOrder);
+        if (nextLevel is null)
+            return;
+
+        var existingNext = await _unitOfWork.UserLevels.GetAsync(userId, nextLevel.Id, asNoTracking: false, ct: ct);
+        if (existingNext is null)
         {
-            var testResult = await _context.TestResults
-                .Include(tr => tr.TestAnswers)
-                .FirstOrDefaultAsync(tr =>
-                    tr.User_Id == dto.UserId &&
-                    tr.Test_Id == dto.TestId);
-
-            if (testResult == null)
+            await _unitOfWork.UserLevels.AddAsync(new UserLevel
             {
-                return false;
+                UserId = userId,
+                LevelId = nextLevel.Id,
+                Status = LevelProgressStatus.InProgress,
+                UnlockedAt = DateTime.UtcNow
+            }, ct);
+        }
+        else if (existingNext.Status == LevelProgressStatus.Locked)
+        {
+            existingNext.Status = LevelProgressStatus.InProgress;
+            existingNext.UnlockedAt = DateTime.UtcNow;
+        }
+    }
+
+    private static (
+        int TotalQuestions,
+        int CorrectCount,
+        int ListeningCorrect,
+        int ReadingCorrect,
+        int ListeningScore,
+        int ReadingScore,
+        int TotalScore,
+        bool IsPassed,
+        List<TestAnswer> TestAnswers) GradeAttempt(Test test, TestResultDTO dto)
+    {
+        var questionSkillMap = new Dictionary<int, SkillType>();
+        var correctAnswerIdsByQuestion = new Dictionary<int, HashSet<int>>();
+
+        foreach (var group in test.QuestionGroups)
+        {
+            foreach (var question in group.Questions)
+            {
+                questionSkillMap[question.Id] = group.Skill;
+                correctAnswerIdsByQuestion[question.Id] = question.Answers
+                    .Where(a => a.IsCorrect)
+                    .Select(a => a.Id)
+                    .ToHashSet();
+            }
+        }
+
+        int totalListening = questionSkillMap.Values.Count(s => s == SkillType.Listening);
+        int totalReading = questionSkillMap.Values.Count(s => s != SkillType.Listening);
+
+        int listeningCorrect = 0;
+        int readingCorrect = 0;
+        var answers = new List<TestAnswer>();
+
+        foreach (var submitted in dto.Answers ?? new List<AnswerDTO>())
+        {
+            bool isCorrect = submitted.AnswerId.HasValue
+                && correctAnswerIdsByQuestion.TryGetValue(submitted.QuestionId, out var correctSet)
+                && correctSet.Contains(submitted.AnswerId.Value);
+
+            if (isCorrect && questionSkillMap.TryGetValue(submitted.QuestionId, out var skill))
+            {
+                if (skill == SkillType.Listening)
+                    listeningCorrect++;
+                else
+                    readingCorrect++;
             }
 
-            // update fields
-            testResult.Score = dto.Score;
-            testResult.Submitted_At = dto.SubmittedAt;
-
-            // clear old answers
-            var oldAnswers = testResult.TestAnswers.ToList();
-            _context.TestAnswers.RemoveRange(oldAnswers);
-
-            // add new answers
-            testResult.TestAnswers = dto.Answers
-                .Select(a => new TestAnswer
-                {
-                    Result_Id = testResult.Id,
-                    Question_Id = a.QuestionId,
-                    Answer_Id = a.AnswerId
-                })
-                .ToList();
-
-            await _context.SaveChangesAsync();
-            return true;
+            answers.Add(new TestAnswer
+            {
+                QuestionId = submitted.QuestionId,
+                SelectedAnswerId = submitted.AnswerId,
+                IsCorrect = isCorrect
+            });
         }
+
+        int totalQuestions = questionSkillMap.Count > 0 ? questionSkillMap.Count : answers.Count;
+        int correctCount = listeningCorrect + readingCorrect;
+
+        int listeningScore = ScaleToeicSkillScore(listeningCorrect, totalListening);
+        int readingScore = ScaleToeicSkillScore(readingCorrect, totalReading);
+        int totalScore = (totalListening + totalReading) > 0
+            ? listeningScore + readingScore
+            : (int)Math.Round(dto.Score);
+
+        bool isPassed = test.PassScore.HasValue
+            ? totalScore >= test.PassScore.Value
+            : (totalQuestions > 0 && (double)correctCount / totalQuestions >= 0.6);
+
+        return (totalQuestions, correctCount, listeningCorrect, readingCorrect, listeningScore, readingScore, totalScore, isPassed, answers);
+    }
+
+    private static int ScaleToeicSkillScore(int correct, int totalInSkill)
+    {
+        if (totalInSkill <= 0)
+            return 0;
+
+        double ratio = Math.Clamp((double)correct / totalInSkill, 0, 1);
+        int raw = (int)Math.Round((5 + ratio * 490) / 5.0) * 5;
+        return Math.Clamp(raw, 5, 495);
     }
 }

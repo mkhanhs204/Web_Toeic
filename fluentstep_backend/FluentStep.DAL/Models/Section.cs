@@ -1,21 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using FluentStep.DAL.Models.Common;
+using FluentStep.Shared.Enums;
 
-namespace FluentStep.DAL.Models
-{public class Section
-    {
-        public int Id { get; set; }
-        public int Lesson_Id { get; set; }
-        public string Title { get; set; }
-        public string Video_Url { get; set; } 
-        public string Theory_Content { get; set; } 
-        public int Sort_Order { get; set; } 
-        public int Duration { get; set; } 
+namespace FluentStep.DAL.Models;
 
-        // Navigation
-        public Lesson Lesson { get; set; }
-    }
+public class Section : SoftDeletableEntity
+{
+    public int Id { get; set; }
+    public int LessonId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public SectionType SectionType { get; set; } = SectionType.Video;
+    public string? VideoUrl { get; set; }
+    public string? TheoryContent { get; set; }
+    public int? PracticeTestId { get; set; }
+    public int DurationSeconds { get; set; }
+    public int SortOrder { get; set; }
+
+    public Lesson Lesson { get; set; } = null!;
+    public Test? PracticeTest { get; set; }
+    public ICollection<UserSectionProgress> UserProgresses { get; set; } = new List<UserSectionProgress>();
 }

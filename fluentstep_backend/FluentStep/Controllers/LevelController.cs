@@ -1,72 +1,79 @@
-﻿using FluentStep.BLL.DTOs;
+using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
-using FluentStep.BLL.Service;
-using FluentStep.DAL.Models;
+using FluentStep.Shared.Common;
 using Microsoft.AspNetCore.Mvc;
 
-namespace FluentStep.Controllers
+namespace FluentStep.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class LevelController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class LevelController : ControllerBase
+    private readonly ILevelService _service;
+
+    public LevelController(ILevelService service)
     {
-        private readonly ILevelService _service;
+        _service = service;
+    }
 
-        public LevelController(ILevelService service)
-        {
-            _service = service;
-        }
+    [HttpGet]
+    public async Task<ActionResult<ApiResponse<IEnumerable<LevelResponseDto>>>> GetAll(CancellationToken ct)
+    {
+        var levels = await _service.GetAllAsync(ct);
+        return Ok(ApiResponse<IEnumerable<LevelResponseDto>>.Ok(levels));
+    }
 
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            return Ok(await _service.GetAllAsync());
-        }
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ApiResponse<LevelResponseDto>>> GetById(int id, CancellationToken ct)
+    {
+        var level = await _service.GetByIdAsync(id, ct);
+        return Ok(ApiResponse<LevelResponseDto>.Ok(level));
+    }
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(int id)
-        {
-            var level = await _service.GetByIdAsync(id);
-            if (level == null) return NotFound();
-            return Ok(level);
-        }
+    [HttpPost]
+    public async Task<ActionResult<ApiResponse<LevelResponseDto>>> Create(
+        [FromBody] LevelCreateDto dto,
+        CancellationToken ct)
+    {
+        var result = await _service.CreateAsync(dto, ct);
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = result.Id },
+            ApiResponse<LevelResponseDto>.Ok(result, "Level created successfully"));
+    }
 
-        [HttpPost]
-        public async Task<IActionResult> Create(LevelCreateDto dto)
-        {
-            var result = await _service.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
-        }
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<ApiResponse<LevelResponseDto>>> Update(
+        int id,
+        [FromBody] LevelUpdateDto dto,
+        CancellationToken ct)
+    {
+        var updated = await _service.UpdateAsync(id, dto, ct);
+        return Ok(ApiResponse<LevelResponseDto>.Ok(updated, "Level updated successfully"));
+    }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, LevelUpdateDto dto)
-        {
-            var updated = await _service.UpdateAsync(id, dto);
-            if (updated == null) return NotFound();
-            return Ok(updated);
-        }
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await _service.DeleteAsync(id, ct);
+        return NoContent();
+    }
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var deleted = await _service.DeleteAsync(id);
-            if (!deleted) return NotFound();
-            return NoContent();
-        }
-        [HttpGet("ByCourse/{courseId}")]
-        public async Task<ActionResult<IEnumerable<Level>>> GetByCourse(int courseId)
-        {
-            var levels = await _service.GetByCourseAsync(courseId);
-            return Ok(levels);
-        }
-        [HttpPut("restore/{id}")]
-        public async Task<IActionResult> Restore(int id)
-        {
-            var result = await _service.RestoreAsync(id);
-            if (!result)
-                return NotFound(new { message = "Level not found" });
+    [HttpGet("ByCourse/{courseId:int}")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<LevelResponseDto>>>> GetByCourse(
+        int courseId,
+        CancellationToken ct)
+    {
+        var levels = await _service.GetByCourseAsync(courseId, ct);
+        return Ok(ApiResponse<IEnumerable<LevelResponseDto>>.Ok(levels));
+    }
 
-            return Ok(new { message = "Level restored successfully" });
-        }
+    [HttpPut("restore/{id:int}")]
+    public async Task<ActionResult<ApiResponse<object>>> Restore(int id, CancellationToken ct)
+    {
+        await _service.RestoreAsync(id, ct);
+        return Ok(ApiResponse<object>.Ok(
+            new { message = "Level restored successfully" },
+            "Level restored successfully"));
     }
 }

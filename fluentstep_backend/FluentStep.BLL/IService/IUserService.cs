@@ -1,21 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using FluentStep.BLL.DTOs;
-using FluentStep.BLL.Service;
-using FluentStep.DAL.Models;
 
-namespace FluentStep.BLL.IService
+namespace FluentStep.BLL.IService;
+
+public interface IUserService
 {
-    public interface IUserService
-    {
-        Task<List<User>> GetAllAsync();
-        Task<User?> GetByIdAsync(int id);
-        Task<User> CreateAsync(User user);
-        Task<User?> UpdateAsync(int id, UserUpdate user);
-        Task<bool> DeleteAsync(int id);
-        
-    }
+    Task<List<UserResponseDto>> GetAllAsync(CancellationToken ct = default);
+    Task<UserResponseDto> GetByIdAsync(int id, CancellationToken ct = default);
+    Task<UserResponseDto> CreateAsync(UserCreateDto dto, CancellationToken ct = default);
+    Task<UserResponseDto> UpdateAsync(int id, UserUpdate dto, CancellationToken ct = default);
+    Task DeleteAsync(int id, CancellationToken ct = default);
 }

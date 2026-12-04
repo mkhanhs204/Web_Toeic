@@ -30,63 +30,30 @@ namespace FluentStep.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Answer_Text")
+                    b.Property<string>("AnswerText")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
-                    b.Property<bool>("Is_Correct")
+                    b.Property<bool>("IsCorrect")
                         .HasColumnType("bit");
 
-                    b.Property<int>("Question_Id")
+                    b.Property<string>("OptionLabel")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
+                    b.Property<int>("QuestionId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Question_Id");
+                    b.HasIndex("QuestionId")
+                        .HasDatabaseName("IX_Answers_QuestionId");
 
-                    b.ToTable("Answers");
-                });
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("QuestionId"), new[] { "OptionLabel", "IsCorrect" });
 
-            modelBuilder.Entity("FluentStep.DAL.Models.CardPayment", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Amount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("CVV")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("CardHolder")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("CardNumber")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Expire")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("OTP")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("OrderId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("OrderId");
-
-                    b.ToTable("CardPayments");
+                    b.ToTable("Answers", (string)null);
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.Course", b =>
@@ -97,24 +64,55 @@ namespace FluentStep.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("Created_At")
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
-                    b.Property<string>("Thumbnail")
+                    b.Property<int>("ExamType")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Slug")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ThumbnailUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Courses");
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Courses_Slug_Active")
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("ExamType", "IsPublished")
+                        .HasDatabaseName("IX_Courses_ExamType_Published")
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("Courses", (string)null);
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.Lesson", b =>
@@ -125,21 +123,100 @@ namespace FluentStep.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("Level_Id")
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DayNumber")
                         .HasColumnType("int");
 
-                    b.Property<int>("Sort_Order")
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("EstimatedMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsFreePreview")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("LevelId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Skill")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
                         .HasColumnType("int");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Level_Id");
+                    b.HasIndex("LevelId", "SortOrder")
+                        .HasDatabaseName("IX_Lessons_LevelId_SortOrder")
+                        .HasFilter("[IsDeleted] = 0");
 
-                    b.ToTable("Lessons");
+                    b.ToTable("Lessons", (string)null);
+                });
+
+            modelBuilder.Entity("FluentStep.DAL.Models.LessonVocabulary", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AudioUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ExampleSentence")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("LessonId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MeaningVi")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("PartOfSpeech")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Phonetic")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Word")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LessonId", "SortOrder")
+                        .HasDatabaseName("IX_LessonVocabularies_LessonId_SortOrder");
+
+                    b.ToTable("LessonVocabularies", (string)null);
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.Level", b =>
@@ -150,109 +227,50 @@ namespace FluentStep.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("Course_Id")
+                    b.Property<int>("CourseId")
                         .HasColumnType("int");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("Difficulty")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("Is_Active")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("Price")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Sort_Order")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Course_Id");
-
-                    b.ToTable("Levels");
-                });
-
-            modelBuilder.Entity("FluentStep.DAL.Models.Order", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<decimal>("Amount")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("LevelId")
-                        .HasColumnType("int");
-
-                    b.Property<string>("OrderCode")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("LevelId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("Orders");
-                });
-
-            modelBuilder.Entity("FluentStep.DAL.Models.Payment", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<long>("Amount")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("BankCode")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedDate")
+                    b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("LevelId")
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Difficulty")
                         .HasColumnType("int");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
 
-                    b.Property<string>("TransactionNo")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
 
-                    b.Property<int>("UserId")
+                    b.Property<int>("SortOrder")
                         .HasColumnType("int");
+
+                    b.Property<int>("TargetScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Payments");
+                    b.HasIndex("CourseId", "SortOrder")
+                        .HasDatabaseName("IX_Levels_CourseId_SortOrder")
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("Levels", (string)null);
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.Question", b =>
@@ -263,18 +281,86 @@ namespace FluentStep.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Question_Text")
-                        .IsRequired()
+                    b.Property<string>("AudioUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Explanation")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("Test_Id")
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("QuestionGroupId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuestionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("QuestionText")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("QuestionType")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Test_Id");
+                    b.HasIndex("QuestionGroupId", "QuestionNumber")
+                        .HasDatabaseName("IX_Questions_GroupId_Number");
 
-                    b.ToTable("Questions");
+                    b.ToTable("Questions", (string)null);
+                });
+
+            modelBuilder.Entity("FluentStep.DAL.Models.QuestionGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AudioUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Directions")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<byte>("PartNumber")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("PassageContent")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Skill")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TestId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Transcript")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TestId", "PartNumber", "SortOrder")
+                        .HasDatabaseName("IX_QuestionGroups_TestId_Part_Sort");
+
+                    b.ToTable("QuestionGroups", (string)null);
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.Section", b =>
@@ -285,32 +371,54 @@ namespace FluentStep.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("Duration")
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DurationSeconds")
                         .HasColumnType("int");
 
-                    b.Property<int>("Lesson_Id")
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("LessonId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Sort_Order")
+                    b.Property<int?>("PracticeTestId")
                         .HasColumnType("int");
 
-                    b.Property<string>("Theory_Content")
-                        .IsRequired()
+                    b.Property<int>("SectionType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TheoryContent")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
-                    b.Property<string>("Video_Url")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VideoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Lesson_Id");
+                    b.HasIndex("PracticeTestId");
 
-                    b.ToTable("Sections");
+                    b.HasIndex("LessonId", "SortOrder")
+                        .HasDatabaseName("IX_Sections_LessonId_SortOrder")
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("Sections", (string)null);
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.Test", b =>
@@ -321,41 +429,71 @@ namespace FluentStep.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("CourseId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
 
-                    b.Property<bool>("IsActive")
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("ExamType")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
 
                     b.Property<int?>("LessonId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("Lesson_Id")
-                        .HasColumnType("int");
-
                     b.Property<int?>("LevelId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("Level_Id")
+                    b.Property<int?>("PassScore")
                         .HasColumnType("int");
 
-                    b.Property<int>("TimeLimit")
+                    b.Property<int>("TestType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TimeLimitMinutes")
                         .HasColumnType("int");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("TotalQuestions")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LessonId");
+                    b.HasIndex("CourseId");
 
-                    b.HasIndex("LevelId");
+                    b.HasIndex("LessonId")
+                        .HasDatabaseName("IX_Tests_LessonId")
+                        .HasFilter("[LessonId] IS NOT NULL AND [IsDeleted] = 0");
 
-                    b.ToTable("Tests");
+                    b.HasIndex("LevelId")
+                        .HasDatabaseName("IX_Tests_LevelId")
+                        .HasFilter("[LevelId] IS NOT NULL AND [IsDeleted] = 0");
+
+                    b.HasIndex("ExamType", "TestType", "IsPublished")
+                        .HasDatabaseName("IX_Tests_ExamType_TestType_Published")
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("Tests", (string)null);
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.TestAnswer", b =>
@@ -366,24 +504,32 @@ namespace FluentStep.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("Answer_Id")
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsFlagged")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("QuestionId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Question_Id")
+                    b.Property<int?>("SelectedAnswerId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Result_Id")
+                    b.Property<int>("TestResultId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Answer_Id");
+                    b.HasIndex("QuestionId");
 
-                    b.HasIndex("Question_Id");
+                    b.HasIndex("SelectedAnswerId");
 
-                    b.HasIndex("Result_Id");
+                    b.HasIndex("TestResultId", "QuestionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_TestAnswers_ResultId_QuestionId");
 
-                    b.ToTable("TestAnswers");
+                    b.ToTable("TestAnswers", (string)null);
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.TestResult", b =>
@@ -394,25 +540,61 @@ namespace FluentStep.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<float>("Score")
-                        .HasColumnType("real");
-
-                    b.Property<DateTime>("Submitted_At")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("Test_Id")
+                    b.Property<int>("CorrectCount")
                         .HasColumnType("int");
 
-                    b.Property<int>("User_Id")
+                    b.Property<int>("DurationSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsPassed")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ListeningCorrect")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ListeningScore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReadingCorrect")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReadingScore")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TestId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalQuestions")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalScore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Test_Id");
+                    b.HasIndex("TestId");
 
-                    b.HasIndex("User_Id");
+                    b.HasIndex("UserId", "SubmittedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_TestResults_UserId_SubmittedAt");
 
-                    b.ToTable("TestResults");
+                    b.HasIndex("UserId", "TestId", "SubmittedAt")
+                        .IsDescending(false, false, true)
+                        .HasDatabaseName("IX_TestResults_UserId_TestId_SubmittedAt");
+
+                    b.ToTable("TestResults", (string)null);
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.User", b =>
@@ -423,28 +605,66 @@ namespace FluentStep.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("Created_At")
+                    b.Property<string>("AuthProvider")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("AvatarUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
-                    b.Property<string>("Full_Name")
+                    b.Property<string>("FullName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
-                    b.Property<string>("Password_Hash")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<string>("GoogleId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PasswordHash")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<string>("Role")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("TargetScore")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Users");
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Users_Email_Active")
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("GoogleId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Users_GoogleId_NotNull")
+                        .HasFilter("[GoogleId] IS NOT NULL AND [IsDeleted] = 0");
+
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.UserLevel", b =>
@@ -455,133 +675,118 @@ namespace FluentStep.DAL.Migrations
                     b.Property<int>("LevelId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("EnrolledAt")
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UnlockedAt")
                         .HasColumnType("datetime2");
 
                     b.HasKey("UserId", "LevelId");
 
                     b.HasIndex("LevelId");
 
-                    b.ToTable("UserLevels");
+                    b.ToTable("UserLevels", (string)null);
                 });
 
-            modelBuilder.Entity("UserProgress", b =>
+            modelBuilder.Entity("FluentStep.DAL.Models.UserSectionProgress", b =>
                 {
-                    b.Property<int>("User_Id")
+                    b.Property<int>("UserId")
                         .HasColumnType("int");
 
-                    b.Property<int>("Section_Id")
+                    b.Property<int>("SectionId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime?>("Completed_At")
+                    b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("Course_Id")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Id")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("Is_Completed")
+                    b.Property<bool>("IsCompleted")
                         .HasColumnType("bit");
 
-                    b.Property<DateTime>("Last_Updated")
+                    b.Property<DateTime>("LastAccessedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("Lesson_Id")
+                    b.Property<int>("PlaybackPositionSeconds")
                         .HasColumnType("int");
 
-                    b.Property<int?>("Level_Id")
-                        .HasColumnType("int");
+                    b.Property<decimal>("ProgressPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
-                    b.Property<TimeSpan?>("Playback_Position")
-                        .HasColumnType("time");
+                    b.HasKey("UserId", "SectionId");
 
-                    b.Property<double?>("Progress_Percent")
-                        .HasColumnType("float");
+                    b.HasIndex("SectionId");
 
-                    b.Property<DateTime>("Started_At")
-                        .HasColumnType("datetime2");
+                    b.HasIndex("UserId", "IsCompleted")
+                        .HasDatabaseName("IX_UserSectionProgresses_UserId_Completed");
 
-                    b.HasKey("User_Id", "Section_Id");
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("UserId", "IsCompleted"), new[] { "SectionId", "CompletedAt" });
 
-                    b.HasIndex("Course_Id");
-
-                    b.HasIndex("Lesson_Id");
-
-                    b.HasIndex("Level_Id");
-
-                    b.HasIndex("Section_Id");
-
-                    b.ToTable("UserProgresses");
+                    b.ToTable("UserSectionProgresses", (string)null);
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.Answer", b =>
                 {
                     b.HasOne("FluentStep.DAL.Models.Question", "Question")
                         .WithMany("Answers")
-                        .HasForeignKey("Question_Id")
+                        .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Question");
                 });
 
-            modelBuilder.Entity("FluentStep.DAL.Models.CardPayment", b =>
-                {
-                    b.HasOne("FluentStep.DAL.Models.Order", "Order")
-                        .WithMany()
-                        .HasForeignKey("OrderId");
-
-                    b.Navigation("Order");
-                });
-
             modelBuilder.Entity("FluentStep.DAL.Models.Lesson", b =>
                 {
                     b.HasOne("FluentStep.DAL.Models.Level", "Level")
                         .WithMany("Lessons")
-                        .HasForeignKey("Level_Id")
+                        .HasForeignKey("LevelId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Level");
+                });
+
+            modelBuilder.Entity("FluentStep.DAL.Models.LessonVocabulary", b =>
+                {
+                    b.HasOne("FluentStep.DAL.Models.Lesson", "Lesson")
+                        .WithMany("Vocabularies")
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.Level", b =>
                 {
                     b.HasOne("FluentStep.DAL.Models.Course", "Course")
                         .WithMany("Levels")
-                        .HasForeignKey("Course_Id")
+                        .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Course");
                 });
 
-            modelBuilder.Entity("FluentStep.DAL.Models.Order", b =>
-                {
-                    b.HasOne("FluentStep.DAL.Models.Level", "Level")
-                        .WithMany()
-                        .HasForeignKey("LevelId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("FluentStep.DAL.Models.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Level");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("FluentStep.DAL.Models.Question", b =>
                 {
-                    b.HasOne("FluentStep.DAL.Models.Test", "Test")
+                    b.HasOne("FluentStep.DAL.Models.QuestionGroup", "QuestionGroup")
                         .WithMany("Questions")
-                        .HasForeignKey("Test_Id")
+                        .HasForeignKey("QuestionGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("QuestionGroup");
+                });
+
+            modelBuilder.Entity("FluentStep.DAL.Models.QuestionGroup", b =>
+                {
+                    b.HasOne("FluentStep.DAL.Models.Test", "Test")
+                        .WithMany("QuestionGroups")
+                        .HasForeignKey("TestId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -592,22 +797,38 @@ namespace FluentStep.DAL.Migrations
                 {
                     b.HasOne("FluentStep.DAL.Models.Lesson", "Lesson")
                         .WithMany("Sections")
-                        .HasForeignKey("Lesson_Id")
+                        .HasForeignKey("LessonId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("FluentStep.DAL.Models.Test", "PracticeTest")
+                        .WithMany()
+                        .HasForeignKey("PracticeTestId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Lesson");
+
+                    b.Navigation("PracticeTest");
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.Test", b =>
                 {
+                    b.HasOne("FluentStep.DAL.Models.Course", "Course")
+                        .WithMany("Tests")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("FluentStep.DAL.Models.Lesson", "Lesson")
                         .WithMany("Tests")
-                        .HasForeignKey("LessonId");
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("FluentStep.DAL.Models.Level", "Level")
                         .WithMany("Tests")
-                        .HasForeignKey("LevelId");
+                        .HasForeignKey("LevelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Course");
 
                     b.Navigation("Lesson");
 
@@ -616,27 +837,26 @@ namespace FluentStep.DAL.Migrations
 
             modelBuilder.Entity("FluentStep.DAL.Models.TestAnswer", b =>
                 {
-                    b.HasOne("FluentStep.DAL.Models.Answer", "Answer")
+                    b.HasOne("FluentStep.DAL.Models.Question", "Question")
                         .WithMany()
-                        .HasForeignKey("Answer_Id")
+                        .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("FluentStep.DAL.Models.Question", "Question")
+                    b.HasOne("FluentStep.DAL.Models.Answer", "SelectedAnswer")
                         .WithMany()
-                        .HasForeignKey("Question_Id")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .HasForeignKey("SelectedAnswerId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("FluentStep.DAL.Models.TestResult", "TestResult")
                         .WithMany("TestAnswers")
-                        .HasForeignKey("Result_Id")
+                        .HasForeignKey("TestResultId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Answer");
-
                     b.Navigation("Question");
+
+                    b.Navigation("SelectedAnswer");
 
                     b.Navigation("TestResult");
                 });
@@ -645,13 +865,13 @@ namespace FluentStep.DAL.Migrations
                 {
                     b.HasOne("FluentStep.DAL.Models.Test", "Test")
                         .WithMany("TestResults")
-                        .HasForeignKey("Test_Id")
+                        .HasForeignKey("TestId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("FluentStep.DAL.Models.User", "User")
                         .WithMany("TestResults")
-                        .HasForeignKey("User_Id")
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -679,42 +899,19 @@ namespace FluentStep.DAL.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("UserProgress", b =>
+            modelBuilder.Entity("FluentStep.DAL.Models.UserSectionProgress", b =>
                 {
-                    b.HasOne("FluentStep.DAL.Models.Course", "Course")
-                        .WithMany()
-                        .HasForeignKey("Course_Id")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("FluentStep.DAL.Models.Lesson", "Lesson")
-                        .WithMany("UserProgresses")
-                        .HasForeignKey("Lesson_Id")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("FluentStep.DAL.Models.Level", "Level")
-                        .WithMany()
-                        .HasForeignKey("Level_Id")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("FluentStep.DAL.Models.Section", "Section")
-                        .WithMany()
-                        .HasForeignKey("Section_Id")
+                        .WithMany("UserProgresses")
+                        .HasForeignKey("SectionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("FluentStep.DAL.Models.User", "User")
-                        .WithMany("UserProgresses")
-                        .HasForeignKey("User_Id")
+                        .WithMany("SectionProgresses")
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Course");
-
-                    b.Navigation("Lesson");
-
-                    b.Navigation("Level");
 
                     b.Navigation("Section");
 
@@ -724,6 +921,8 @@ namespace FluentStep.DAL.Migrations
             modelBuilder.Entity("FluentStep.DAL.Models.Course", b =>
                 {
                     b.Navigation("Levels");
+
+                    b.Navigation("Tests");
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.Lesson", b =>
@@ -732,7 +931,7 @@ namespace FluentStep.DAL.Migrations
 
                     b.Navigation("Tests");
 
-                    b.Navigation("UserProgresses");
+                    b.Navigation("Vocabularies");
                 });
 
             modelBuilder.Entity("FluentStep.DAL.Models.Level", b =>
@@ -749,9 +948,19 @@ namespace FluentStep.DAL.Migrations
                     b.Navigation("Answers");
                 });
 
-            modelBuilder.Entity("FluentStep.DAL.Models.Test", b =>
+            modelBuilder.Entity("FluentStep.DAL.Models.QuestionGroup", b =>
                 {
                     b.Navigation("Questions");
+                });
+
+            modelBuilder.Entity("FluentStep.DAL.Models.Section", b =>
+                {
+                    b.Navigation("UserProgresses");
+                });
+
+            modelBuilder.Entity("FluentStep.DAL.Models.Test", b =>
+                {
+                    b.Navigation("QuestionGroups");
 
                     b.Navigation("TestResults");
                 });
@@ -763,11 +972,11 @@ namespace FluentStep.DAL.Migrations
 
             modelBuilder.Entity("FluentStep.DAL.Models.User", b =>
                 {
+                    b.Navigation("SectionProgresses");
+
                     b.Navigation("TestResults");
 
                     b.Navigation("UserLevels");
-
-                    b.Navigation("UserProgresses");
                 });
 #pragma warning restore 612, 618
         }

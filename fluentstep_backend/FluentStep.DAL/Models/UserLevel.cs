@@ -1,18 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using FluentStep.Shared.Enums;
 
-namespace FluentStep.DAL.Models
+namespace FluentStep.DAL.Models;
+
+public class UserLevel
 {
-    public class UserLevel
-    {
-        public int UserId { get; set; }
-        public int LevelId { get; set; }
-        public DateTime EnrolledAt { get; set; } = DateTime.Now;
+    public int UserId { get; set; }
+    public int LevelId { get; set; }
+    public LevelProgressStatus Status { get; set; } = LevelProgressStatus.InProgress;
+    public DateTime UnlockedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? CompletedAt { get; set; }
 
-        public User User { get; set; }
-        public Level Level { get; set; }
-    }
+    public User User { get; set; } = null!;
+    public Level Level { get; set; } = null!;
 }

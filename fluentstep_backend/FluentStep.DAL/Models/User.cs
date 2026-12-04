@@ -1,26 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using FluentStep.DAL.Models.Common;
+using FluentStep.Shared.Constants;
 
-namespace FluentStep.DAL.Models
+namespace FluentStep.DAL.Models;
+
+public class User : SoftDeletableEntity
 {
-    public class User
-    {
-        public int Id { get; set; }
-        public string Full_Name { get; set; }
-        public string Email { get; set; }
-        public string Password_Hash { get; set; }
-        public string Role { get; set; } = "student";
-        public DateTime Created_At { get; set; } = DateTime.Now;
+    public int Id { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string? PasswordHash { get; set; }
+    public string? GoogleId { get; set; }
+    public string AuthProvider { get; set; } = "Local";
+    public string? AvatarUrl { get; set; }
+    public string Role { get; set; } = Roles.Student;
+    public int? TargetScore { get; set; }
 
-        // Navigation
-        public ICollection<UserProgress> UserProgresses { get; set; }
-        public ICollection<TestResult> TestResults { get; set; }
-        public ICollection<UserLevel> UserLevels { get; set; } = new List<UserLevel>();
-
-     
-    }
-
+    public ICollection<UserLevel> UserLevels { get; set; } = new List<UserLevel>();
+    public ICollection<UserSectionProgress> SectionProgresses { get; set; } = new List<UserSectionProgress>();
+    public ICollection<TestResult> TestResults { get; set; } = new List<TestResult>();
 }

@@ -1,164 +1,75 @@
-﻿using FluentStep.BLL.DTOs;
+using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
-using FluentStep.DAL.Data;
+using FluentStep.Shared.Common;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace FluentStep.Controllers
+namespace FluentStep.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class CourseController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class CourseController : ControllerBase
+    private readonly ICourseService _service;
+
+    public CourseController(ICourseService service)
     {
-        private readonly ICourseService _service;
-        private readonly FsaDbContext _context;
-
-        public CourseController(ICourseService service, FsaDbContext context)
-        {
-            _service = service;
-            _context = context;
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            var courses = await _service.GetAllAsync();
-            return Ok(courses);
-        }
-
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(int id)
-        {
-            var course = await _service.GetByIdAsync(id);
-            if (course == null) return NotFound();
-            return Ok(course);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CourseDTOs dto)
-        {
-            var course = await _service.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = course.Id }, course);
-        }
-
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] CourseDTOs dto)
-        {
-            var course = await _service.UpdateAsync(id, dto);
-            if (course == null) return NotFound();
-            return Ok(course);
-        }
-
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var deleted = await _service.DeleteAsync(id);
-            if (!deleted) return NotFound();
-            return NoContent();
-        }
-        [HttpGet("{id}/details")]
-        public async Task<ActionResult> GetCourseWithDetails(int id)
-        {
-            try
-            {
-                var course = await _context.Courses
-                    .Include(c => c.Levels)
-                        .ThenInclude(l => l.Lessons)
-                            .ThenInclude(les => les.Sections)
-                    .FirstOrDefaultAsync(c => c.Id == id);
-
-                if (course == null) return NotFound(new { message = $"Không tìm thấy course với ID {id}" });
-
-                return Ok(new
-                {
-                    id = course.Id,
-                    title = course.Title,
-                    description = course.Description,
-                    thumbnail = course.Thumbnail,
-                    levels = course.Levels?.OrderBy(l => l.Sort_Order).Select(l => new
-                    {
-                        id = l.Id,
-                        title = l.Title,
-                        description = l.Description,
-                        difficulty = l.Difficulty,
-                        sort_Order = l.Sort_Order,
-                        lessons = l.Lessons?.OrderBy(les => les.Sort_Order).Select(les => new
-                        {
-                            id = les.Id,
-                            title = les.Title,
-                            sort_Order = les.Sort_Order,
-                            sections = les.Sections?.OrderBy(s => s.Sort_Order).Select(s => new
-                            {
-                                id = s.Id,
-                                title = s.Title,
-                                video_Url = s.Video_Url,
-                                theory_Content = s.Theory_Content,
-                                sort_Order = s.Sort_Order,
-                                duration = s.Duration
-                            }).ToList()
-                        }).ToList()
-                    }).ToList()
-                });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { message = "Lỗi khi lấy chi tiết course", error = ex.Message });
-            }
-        }
-
-        /// <summary>
-        /// Lấy course đầu tiên với đầy đủ chi tiết (helper endpoint)
-        /// GET: api/Courses/first/details
-        /// </summary>
-        [HttpGet("first/details")]
-        public async Task<ActionResult> GetFirstCourseWithDetails()
-        {
-            try
-            {
-                var course = await _context.Courses
-                    .Include(c => c.Levels)
-                        .ThenInclude(l => l.Lessons)
-                            .ThenInclude(les => les.Sections)
-                    .FirstOrDefaultAsync();
-
-                if (course == null) return NotFound(new { message = "Không tìm thấy course nào trong database" });
-
-                return Ok(new
-                {
-                    id = course.Id,
-                    title = course.Title,
-                    description = course.Description,
-                    thumbnail = course.Thumbnail,
-                    levels = course.Levels?.OrderBy(l => l.Sort_Order).Select(l => new
-                    {
-                        id = l.Id,
-                        title = l.Title,
-                        description = l.Description,
-                        difficulty = l.Difficulty,
-                        sort_Order = l.Sort_Order,
-                        lessons = l.Lessons?.OrderBy(les => les.Sort_Order).Select(les => new
-                        {
-                            id = les.Id,
-                            title = les.Title,
-                            sort_Order = les.Sort_Order,
-                            sections = les.Sections?.OrderBy(s => s.Sort_Order).Select(s => new
-                            {
-                                id = s.Id,
-                                title = s.Title,
-                                video_Url = s.Video_Url,
-                                theory_Content = s.Theory_Content,
-                                sort_Order = s.Sort_Order,
-                                duration = s.Duration
-                            }).ToList()
-                        }).ToList()
-                    }).ToList()
-                });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { message = "Lỗi khi lấy course đầu tiên", error = ex.Message });
-            }
-        }
+        _service = service;
     }
 
+    [HttpGet]
+    public async Task<ActionResult<ApiResponse<IEnumerable<CourseResponseDto>>>> GetAll(CancellationToken ct)
+    {
+        var courses = await _service.GetAllAsync(ct);
+        return Ok(ApiResponse<IEnumerable<CourseResponseDto>>.Ok(courses));
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ApiResponse<CourseResponseDto>>> GetById(int id, CancellationToken ct)
+    {
+        var course = await _service.GetByIdAsync(id, ct);
+        return Ok(ApiResponse<CourseResponseDto>.Ok(course));
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<ApiResponse<CourseResponseDto>>> Create(
+        [FromBody] CourseDTOs dto,
+        CancellationToken ct)
+    {
+        var course = await _service.CreateAsync(dto, ct);
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = course.Id },
+            ApiResponse<CourseResponseDto>.Ok(course, "Course created successfully"));
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<ApiResponse<CourseResponseDto>>> Update(
+        int id,
+        [FromBody] CourseDTOs dto,
+        CancellationToken ct)
+    {
+        var course = await _service.UpdateAsync(id, dto, ct);
+        return Ok(ApiResponse<CourseResponseDto>.Ok(course, "Course updated successfully"));
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await _service.DeleteAsync(id, ct);
+        return NoContent();
+    }
+
+    [HttpGet("{id:int}/details")]
+    public async Task<ActionResult<ApiResponse<CourseDetailsDto>>> GetCourseWithDetails(int id, CancellationToken ct)
+    {
+        var details = await _service.GetCourseDetailsAsync(id, ct);
+        return Ok(ApiResponse<CourseDetailsDto>.Ok(details));
+    }
+
+    [HttpGet("first/details")]
+    public async Task<ActionResult<ApiResponse<CourseDetailsDto>>> GetFirstCourseWithDetails(CancellationToken ct)
+    {
+        var details = await _service.GetFirstCourseDetailsAsync(ct);
+        return Ok(ApiResponse<CourseDetailsDto>.Ok(details));
+    }
 }

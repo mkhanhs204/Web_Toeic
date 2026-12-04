@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.12.35527.113
@@ -8,6 +8,12 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FluentStep.DAL", "FluentStep.DAL\FluentStep.DAL.csproj", "{2D3183D9-DE90-42C5-94CA-F69879D5D500}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FluentStep.BLL", "FluentStep.BLL\FluentStep.BLL.csproj", "{229FB8BB-1103-4D8E-B5E1-1C0B91030981}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FluentStep.Shared", "FluentStep.Shared\FluentStep.Shared.csproj", "{8F3A2B1C-4D5E-4F6A-9B8C-7D6E5F4A3B2C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FluentStep.UnitTests", "FluentStep.UnitTests\FluentStep.UnitTests.csproj", "{A1B2C3D4-E5F6-4789-ABCD-111122223333}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FluentStep.IntegrationTests", "FluentStep.IntegrationTests\FluentStep.IntegrationTests.csproj", "{B2C3D4E5-F6A7-4890-BCDE-222233334444}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -27,6 +33,18 @@ Global
 		{229FB8BB-1103-4D8E-B5E1-1C0B91030981}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{229FB8BB-1103-4D8E-B5E1-1C0B91030981}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{229FB8BB-1103-4D8E-B5E1-1C0B91030981}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8F3A2B1C-4D5E-4F6A-9B8C-7D6E5F4A3B2C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8F3A2B1C-4D5E-4F6A-9B8C-7D6E5F4A3B2C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8F3A2B1C-4D5E-4F6A-9B8C-7D6E5F4A3B2C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8F3A2B1C-4D5E-4F6A-9B8C-7D6E5F4A3B2C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1B2C3D4-E5F6-4789-ABCD-111122223333}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1B2C3D4-E5F6-4789-ABCD-111122223333}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1B2C3D4-E5F6-4789-ABCD-111122223333}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1B2C3D4-E5F6-4789-ABCD-111122223333}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B2C3D4E5-F6A7-4890-BCDE-222233334444}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B2C3D4E5-F6A7-4890-BCDE-222233334444}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B2C3D4E5-F6A7-4890-BCDE-222233334444}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B2C3D4E5-F6A7-4890-BCDE-222233334444}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

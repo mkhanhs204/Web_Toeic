@@ -1,40 +1,31 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
-using FluentStep.DAL.Data;
-using Microsoft.EntityFrameworkCore;
+using FluentStep.DAL.Repositories.Interfaces;
 
-namespace FluentStep.BLL.Service
+namespace FluentStep.BLL.Service;
+
+public class StatsService : IStatsService
 {
-    public class StatsService : IStatsService
+    private readonly IUnitOfWork _unitOfWork;
+
+    public StatsService(IUnitOfWork unitOfWork)
     {
-        private readonly FsaDbContext _context;
+        _unitOfWork = unitOfWork;
+    }
 
-        public StatsService(FsaDbContext context)
+    public async Task<DashboardStatsDto> GetDashboardStatsAsync(CancellationToken ct = default)
+    {
+        var totalCourses = await _unitOfWork.Courses.CountAsync(ct);
+        var totalLessons = await _unitOfWork.Lessons.CountAsync(ct);
+        var totalUsers = await _unitOfWork.Users.CountNonAdminUsersAsync(ct);
+        var totalTests = await _unitOfWork.Tests.CountAsync(ct);
+
+        return new DashboardStatsDto
         {
-            _context = context;
-        }
-
-        public async Task<DashboardStatsDto> GetDashboardStatsAsync()
-        {
-            var totalCourses = await _context.Courses.CountAsync();
-            var totalLessons = await _context.Lessons.CountAsync();
-            var totalUsers = await _context.Users
-                                    .Where(u => u.Role != "admin")
-                                    .CountAsync();
-            var totalTests = await _context.Tests.CountAsync();
-
-            return new DashboardStatsDto
-            {
-                TotalCourses = totalCourses,
-                TotalLessons = totalLessons,
-                TotalUsers = totalUsers,
-                TotalTest = totalTests
-            };
-        }
+            TotalCourses = totalCourses,
+            TotalLessons = totalLessons,
+            TotalUsers = totalUsers,
+            TotalTest = totalTests
+        };
     }
 }

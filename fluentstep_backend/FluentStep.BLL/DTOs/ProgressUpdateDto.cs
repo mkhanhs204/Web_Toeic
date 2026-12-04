@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -21,16 +21,18 @@ namespace FluentStep.BLL.DTOs
         // Helper method to convert string to TimeSpan
         public TimeSpan? GetPlaybackPositionAsTimeSpan()
         {
-            if (string.IsNullOrEmpty(PlaybackPosition))
+            if (string.IsNullOrWhiteSpace(PlaybackPosition))
                 return null;
 
-            // Try parsing as "hh:mm:ss" or "mm:ss"
-            if (TimeSpan.TryParse(PlaybackPosition, out TimeSpan result))
-                return result;
+            var trimmed = PlaybackPosition.Trim();
 
-            // Try parsing as seconds (if sent as number string)
-            if (double.TryParse(PlaybackPosition, out double seconds))
+            // Check numeric seconds BEFORE TimeSpan.TryParse, because TimeSpan.TryParse("95") parses "95" as 95 days.
+            if (!trimmed.Contains(':') && double.TryParse(trimmed, out double seconds))
                 return TimeSpan.FromSeconds(seconds);
+
+            // Try parsing as "hh:mm:ss" or "mm:ss"
+            if (TimeSpan.TryParse(trimmed, out TimeSpan result))
+                return result;
 
             return null;
         }

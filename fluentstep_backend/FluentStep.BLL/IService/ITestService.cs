@@ -1,27 +1,17 @@
-﻿using FluentStep.BLL.DTOs;
-using System.Collections.Generic;
-using System.Threading.Tasks;
+using FluentStep.BLL.DTOs;
 
-namespace FluentStep.BLL.IService
+namespace FluentStep.BLL.IService;
+
+public interface ITestService
 {
-    public interface ITestService
-    {
-        Task<TestDetailDto?> GetByIdAsync(int id);
-        Task<List<TestDetailDto>> GetByLessonAsync(int lessonId);
-        Task<List<TestDetailDto>> GetByLevelAsync(int levelId);
-        Task<TestDetailDto> UpdateAsync(int id, TestUploadDto dto);
-        Task DeleteAsync(int id); // hoặc soft delete => set IsActive = false
-
-        // Phân tích kết quả 1 bài test
-        
-        Task<List<TestDetailDto>> GetAllAsync();
-
-        // Lấy tất cả bài kiểm tra
-        Task<List<TestDetailDto>> GetByCourseAsync(int courseId);
-
-        // API mới để upload bài kiểm tra kèm theo câu hỏi và câu trả lời
-        Task<TestDetailDto> UploadTestAsync(TestUploadDto testUploadDto, int courseId, int levelId, int lessonId);
-    }
-
-
+    Task<TestDetailDto> GetByIdAsync(int id, CancellationToken ct = default);
+    Task<TestUploadDto> GetDetailsForEditAsync(int id, CancellationToken ct = default);
+    Task<ToeicTestViewDto> GetToeicViewAsync(int id, CancellationToken ct = default);
+    Task<List<TestDetailDto>> GetByLessonAsync(int lessonId, CancellationToken ct = default);
+    Task<List<TestDetailDto>> GetByLevelAsync(int levelId, CancellationToken ct = default);
+    Task<TestDetailDto> UpdateAsync(int id, TestUploadDto dto, CancellationToken ct = default);
+    Task DeleteAsync(int id, CancellationToken ct = default);
+    Task<List<TestDetailDto>> GetAllAsync(CancellationToken ct = default);
+    Task<List<TestDetailDto>> GetByCourseAsync(int courseId, CancellationToken ct = default);
+    Task<TestDetailDto> UploadTestAsync(TestUploadDto testUploadDto, int courseId, int levelId, int lessonId, CancellationToken ct = default);
 }

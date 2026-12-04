@@ -1,20 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using FluentStep.Shared.Enums;
 
-namespace FluentStep.DAL.Models
+namespace FluentStep.DAL.Models;
+
+public class Question
 {
-    public class Question
-    {
-        public int Id { get; set; }
-        public int Test_Id { get; set; }
-        public string Question_Text { get; set; }
+    public int Id { get; set; }
+    public int QuestionGroupId { get; set; }
+    public int QuestionNumber { get; set; }
+    public QuestionType QuestionType { get; set; } = QuestionType.SingleChoice;
+    public string? QuestionText { get; set; }
+    public string? AudioUrl { get; set; }
+    public string? ImageUrl { get; set; }
+    public string? Explanation { get; set; }
 
-        // Navigation
-        public Test Test { get; set; }
-        public ICollection<Answer> Answers { get; set; }
-    }
-
+    public QuestionGroup QuestionGroup { get; set; } = null!;
+    public ICollection<Answer> Answers { get; set; } = new List<Answer>();
 }

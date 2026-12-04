@@ -1,126 +1,205 @@
-﻿using FluentStep.BLL.IService;
-using FluentStep.DAL.Data;
-using FluentStep.DAL.Models;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
-using BCrypt.Net;
-using Microsoft.Extensions.Configuration;
+using FluentStep.BLL.IService;
+using FluentStep.BLL.Options;
+using FluentStep.DAL.Caching;
+using FluentStep.DAL.Models;
+using FluentStep.DAL.Repositories.Interfaces;
+using FluentStep.Shared.Constants;
+using FluentStep.Shared.Exceptions;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using static FluentStep.BLL.DTOs.AuthRequest;
 
-namespace FluentStep.BLL.Service
+namespace FluentStep.BLL.Service;
+
+public class AuthService : IAuthService
 {
-    public class AuthService : IAuthService
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICacheService _cacheService;
+    private readonly IGoogleTokenVerifier _googleTokenVerifier;
+    private readonly JwtOptions _jwtOptions;
+
+    public AuthService(
+        IUnitOfWork unitOfWork,
+        ICacheService cacheService,
+        IGoogleTokenVerifier googleTokenVerifier,
+        IOptions<JwtOptions> jwtOptions)
     {
-        private readonly FsaDbContext _context;
-        private readonly IConfiguration _configuration;
+        _unitOfWork = unitOfWork;
+        _cacheService = cacheService;
+        _googleTokenVerifier = googleTokenVerifier;
+        _jwtOptions = jwtOptions.Value;
+    }
 
-        public AuthService(FsaDbContext context, IConfiguration configuration)
+    public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken ct = default)
+    {
+        var normalizedEmail = request.Email.Trim();
+
+        if (await _unitOfWork.Users.ExistsByEmailAsync(normalizedEmail, ct: ct))
         {
-            _context = context;
-            _configuration = configuration;
+            throw new ConflictException("Email already exists");
         }
 
-        public async Task<AuthResponse> RegisterAsync(RegisterRequest request)
+        var user = new User
         {
-            // Check if user already exists
-            var existingUser = await _context.Users
-                .FirstOrDefaultAsync(u => u.Email == request.Email);
+            FullName = request.Full_Name.Trim(),
+            Email = normalizedEmail,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
+            AuthProvider = "Local",
+            Role = Roles.Student
+        };
 
-            if (existingUser != null)
+        await _unitOfWork.Users.AddAsync(user, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+
+        return await IssueAuthTokensAsync(user, ct);
+    }
+
+    public async Task<AuthResponse> LoginAsync(LoginRequest request, CancellationToken ct = default)
+    {
+        var normalizedEmail = request.Email.Trim();
+        var user = await _unitOfWork.Users.GetByEmailAsync(normalizedEmail, ct);
+
+        if (user == null || string.IsNullOrEmpty(user.PasswordHash) || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+        {
+            throw new UnauthorizedException("Invalid email or password");
+        }
+
+        return await IssueAuthTokensAsync(user, ct);
+    }
+
+    public async Task<AuthResponse> GoogleLoginAsync(GoogleLoginRequest request, CancellationToken ct = default)
+    {
+        var payload = await _googleTokenVerifier.VerifyIdTokenAsync(request.IdToken, ct);
+
+        var user = await _unitOfWork.Users.GetByGoogleIdAsync(payload.GoogleId, ct);
+
+        if (user is null)
+        {
+            var existingByEmail = await _unitOfWork.Users.GetByEmailAsync(payload.Email, ct);
+            if (existingByEmail is not null)
             {
-                throw new InvalidOperationException("Email already exists");
+                var trackedUser = await _unitOfWork.Users.GetByIdAsync(existingByEmail.Id, asNoTracking: false, ct: ct)
+                    ?? existingByEmail;
+
+                trackedUser.GoogleId = payload.GoogleId;
+                trackedUser.AvatarUrl ??= payload.AvatarUrl;
+                await _unitOfWork.SaveChangesAsync(ct);
+                user = trackedUser;
             }
-
-            // Hash password
-            var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
-
-            // Create new user
-            var user = new User
+            else
             {
-                Full_Name = request.Full_Name,
-                Email = request.Email,
-                Password_Hash = passwordHash,
-                Role = "student",
-                Created_At = DateTime.Now
-            };
+                user = new User
+                {
+                    FullName = payload.FullName,
+                    Email = payload.Email,
+                    PasswordHash = null,
+                    GoogleId = payload.GoogleId,
+                    AuthProvider = "Google",
+                    AvatarUrl = payload.AvatarUrl,
+                    Role = Roles.Student
+                };
 
-            _context.Users.Add(user);
-            await _context.SaveChangesAsync();
-
-            // Generate token
-            var token = GenerateJwtToken(user);
-
-            return new AuthResponse
-            {
-                Id = user.Id,
-                Full_Name = user.Full_Name,
-                Email = user.Email,
-                Role = user.Role,
-                Token = token
-            };
-        }
-
-        public async Task<AuthResponse?> LoginAsync(LoginRequest request)
-        {
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Email == request.Email);
-
-            if (user == null)
-            {
-                return null;
+                await _unitOfWork.Users.AddAsync(user, ct);
+                await _unitOfWork.SaveChangesAsync(ct);
             }
-
-            // Verify password
-            if (!BCrypt.Net.BCrypt.Verify(request.Password, user.Password_Hash))
-            {
-                return null;
-            }
-
-            // Generate token
-            var token = GenerateJwtToken(user);
-
-            return new AuthResponse
-            {
-                Id = user.Id,
-                Full_Name = user.Full_Name,
-                Email = user.Email,
-                Role = user.Role,
-                Token = token
-            };
         }
 
-        private string GenerateJwtToken(User user)
+        return await IssueAuthTokensAsync(user, ct);
+    }
+
+    public async Task<AuthResponse> RefreshTokenAsync(RefreshTokenRequest request, CancellationToken ct = default)
+    {
+        var tokenHash = HashToken(request.RefreshToken);
+        var cacheKey = CacheKeys.RefreshToken(tokenHash);
+
+        var userIdText = await _cacheService.GetStringAsync(cacheKey, ct);
+        if (!int.TryParse(userIdText, out var userId))
         {
-            var jwtSettings = _configuration.GetSection("JwtSettings");
-            var secretKey = jwtSettings["SecretKey"] ?? "You2rSuper2SecretKeyThatShou3ldBeAtvdsast34csChbctersLong!";
-            var issuer = jwtSettings["Issuer"] ?? "FluentStep";
-            var audience = jwtSettings["Audience"] ?? "FluentStepUsers";
-            var expirationMinutes = int.Parse(jwtSettings["ExpirationMinutes"] ?? "60");
-
-            var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
-            var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
-
-            var claims = new[]
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.Full_Name),
-                new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Role, user.Role)
-            };
-
-            var token = new JwtSecurityToken(
-                issuer: issuer,
-                audience: audience,
-                claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(expirationMinutes),
-                signingCredentials: credentials
-            );
-
-            return new JwtSecurityTokenHandler().WriteToken(token);
+            throw new UnauthorizedException("Invalid or expired refresh token.");
         }
+
+        // Refresh Token Rotation: thu hồi ngay token cũ trước khi cấp cặp mới
+        await _cacheService.RemoveAsync(cacheKey, ct);
+
+        var user = await _unitOfWork.Users.GetByIdAsync(userId, asNoTracking: true, ct: ct)
+            ?? throw new UnauthorizedException("User no longer exists.");
+
+        return await IssueAuthTokensAsync(user, ct);
+    }
+
+    public async Task LogoutAsync(LogoutRequest request, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+            return;
+
+        var tokenHash = HashToken(request.RefreshToken);
+        await _cacheService.RemoveAsync(CacheKeys.RefreshToken(tokenHash), ct);
+    }
+
+    private async Task<AuthResponse> IssueAuthTokensAsync(User user, CancellationToken ct)
+    {
+        var accessToken = GenerateJwtToken(user);
+        var refreshToken = GenerateSecureRefreshToken();
+        var refreshTokenHash = HashToken(refreshToken);
+
+        await _cacheService.SetStringAsync(
+            CacheKeys.RefreshToken(refreshTokenHash),
+            user.Id.ToString(),
+            TimeSpan.FromDays(_jwtOptions.RefreshTokenExpirationDays),
+            ct);
+
+        return new AuthResponse
+        {
+            Id = user.Id,
+            Full_Name = user.FullName,
+            Email = user.Email,
+            Role = user.Role,
+            AvatarUrl = user.AvatarUrl,
+            Token = accessToken,
+            RefreshToken = refreshToken
+        };
+    }
+
+    private string GenerateJwtToken(User user)
+    {
+        var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtOptions.Key));
+        var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
+
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+            new Claim(ClaimTypes.Name, user.FullName),
+            new Claim(ClaimTypes.Email, user.Email),
+            new Claim(ClaimTypes.Role, user.Role)
+        };
+
+        var token = new JwtSecurityToken(
+            issuer: _jwtOptions.Issuer,
+            audience: _jwtOptions.Audience,
+            claims: claims,
+            expires: DateTime.UtcNow.AddMinutes(_jwtOptions.ExpireMinutes),
+            signingCredentials: credentials
+        );
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    private static string GenerateSecureRefreshToken()
+    {
+        var bytes = RandomNumberGenerator.GetBytes(64);
+        return Convert.ToBase64String(bytes)
+            .Replace('+', '-')
+            .Replace('/', '_')
+            .TrimEnd('=');
+    }
+
+    private static string HashToken(string token)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(token));
+        return Convert.ToHexString(bytes);
     }
 }
-

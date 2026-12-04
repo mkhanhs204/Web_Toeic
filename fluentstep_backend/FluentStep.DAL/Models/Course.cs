@@ -1,22 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection.Emit;
-using System.Text;
-using System.Threading.Tasks;
+using FluentStep.DAL.Models.Common;
+using FluentStep.Shared.Enums;
 
-namespace FluentStep.DAL.Models
+namespace FluentStep.DAL.Models;
+
+public class Course : SoftDeletableEntity
 {
-    public class Course
-    {
-        public int Id { get; set; }
-        public string Title { get; set; }
-        public string Description { get; set; }
-        public string Thumbnail { get; set; }
+    public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Slug { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string? ThumbnailUrl { get; set; }
+    public ExamType ExamType { get; set; } = ExamType.Toeic;
+    public bool IsPublished { get; set; } = true;
 
-        public DateTime Created_At { get; set; } = DateTime.Now;
-
-        // Navigation
-        public ICollection<Level> Levels { get; set; }
-    }
+    public ICollection<Level> Levels { get; set; } = new List<Level>();
+    public ICollection<Test> Tests { get; set; } = new List<Test>();
 }

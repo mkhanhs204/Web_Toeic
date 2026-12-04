@@ -1,17 +1,11 @@
-﻿using FluentStep.BLL.DTOs;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using FluentStep.BLL.DTOs;
 
-namespace FluentStep.BLL.IService
+namespace FluentStep.BLL.IService;
+
+public interface ITestResultService
 {
-    public interface ITestResultService
-    {
-        Task<int> SaveTestResultAsync(TestResultDTO testResultDTO);
-        Task<TestResultDTO> GetTestResultByIdAsync(int testResultId);
-        Task<TestResultDTO?> GetByUserAndTestAsync(int userId, int testId);
-        Task<bool> UpdateTestResultAsync(TestResultDTO dto);
-    }
+    Task<int> SaveTestResultAsync(TestResultDTO testResultDTO, CancellationToken ct = default);
+    Task<TestResultDTO> GetTestResultByIdAsync(int testResultId, CancellationToken ct = default);
+    Task<TestResultDTO> GetByUserAndTestAsync(int userId, int testId, CancellationToken ct = default);
+    Task UpdateTestResultAsync(TestResultDTO dto, CancellationToken ct = default);
 }

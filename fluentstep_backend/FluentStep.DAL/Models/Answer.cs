@@ -1,20 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+namespace FluentStep.DAL.Models;
 
-namespace FluentStep.DAL.Models
+public class Answer
 {
-    public class Answer
-    {
-        public int Id { get; set; }
-        public int Question_Id { get; set; }
-        public string Answer_Text { get; set; }
-        public bool Is_Correct { get; set; }
+    public int Id { get; set; }
+    public int QuestionId { get; set; }
+    public string OptionLabel { get; set; } = "A";
+    public string AnswerText { get; set; } = string.Empty;
+    public bool IsCorrect { get; set; }
 
-        // Navigation
-        public Question Question { get; set; }
-    }
-
+    public Question Question { get; set; } = null!;
 }

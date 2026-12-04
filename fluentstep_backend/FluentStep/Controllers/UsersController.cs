@@ -1,59 +1,61 @@
-﻿using FluentStep.BLL.DTOs;
+using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
-using FluentStep.DAL.Models;
+using FluentStep.Shared.Common;
 using Microsoft.AspNetCore.Mvc;
 
-namespace FluentStep.Controllers
+namespace FluentStep.Controllers;
+
+[Route("api/[controller]")]
+[ApiController]
+public class UsersController : ControllerBase
 {
-    namespace FluentStep.Controllers
+    private readonly IUserService _userService;
+
+    public UsersController(IUserService userService)
     {
-        [Route("api/[controller]")]
-        [ApiController]
-        public class UsersController : ControllerBase
-        {
-            private readonly IUserService _userService;
+        _userService = userService;
+    }
 
-            public UsersController(IUserService userService)
-            {
-                _userService = userService;
-            }
+    [HttpGet]
+    public async Task<ActionResult<ApiResponse<List<UserResponseDto>>>> GetAll(CancellationToken ct)
+    {
+        var users = await _userService.GetAllAsync(ct);
+        return Ok(ApiResponse<List<UserResponseDto>>.Ok(users));
+    }
 
-            [HttpGet]
-            public async Task<ActionResult<List<User>>> GetAll()
-            {
-                return Ok(await _userService.GetAllAsync());
-            }
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ApiResponse<UserResponseDto>>> GetById(int id, CancellationToken ct)
+    {
+        var user = await _userService.GetByIdAsync(id, ct);
+        return Ok(ApiResponse<UserResponseDto>.Ok(user));
+    }
 
-            [HttpGet("{id}")]
-            public async Task<ActionResult<User>> GetById(int id)
-            {
-                var user = await _userService.GetByIdAsync(id);
-                if (user == null) return NotFound();
-                return Ok(user);
-            }
+    [HttpPost]
+    public async Task<ActionResult<ApiResponse<UserResponseDto>>> Create(
+        [FromBody] UserCreateDto dto,
+        CancellationToken ct)
+    {
+        var created = await _userService.CreateAsync(dto, ct);
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = created.Id },
+            ApiResponse<UserResponseDto>.Ok(created, "User created successfully"));
+    }
 
-            [HttpPost]
-            public async Task<ActionResult<User>> Create(User user)
-            {
-                var created = await _userService.CreateAsync(user);
-                return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
-            }
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<ApiResponse<UserResponseDto>>> Update(
+        int id,
+        [FromBody] UserUpdate dto,
+        CancellationToken ct)
+    {
+        var updated = await _userService.UpdateAsync(id, dto, ct);
+        return Ok(ApiResponse<UserResponseDto>.Ok(updated, "User updated successfully"));
+    }
 
-            [HttpPut("{id}")]
-            public async Task<ActionResult<User>> Update(int id, UserUpdate user)
-            {
-                var updated = await _userService.UpdateAsync(id, user);
-                if (updated == null) return NotFound();
-                return Ok(updated);
-            }
-
-            [HttpDelete("{id}")]
-            public async Task<ActionResult> Delete(int id)
-            {
-                var result = await _userService.DeleteAsync(id);
-                if (!result) return NotFound();
-                return NoContent();
-            }
-        }
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await _userService.DeleteAsync(id, ct);
+        return NoContent();
     }
 }

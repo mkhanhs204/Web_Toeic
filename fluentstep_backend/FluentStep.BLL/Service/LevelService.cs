@@ -1,146 +1,148 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
-using FluentStep.DAL.Data;
+using FluentStep.BLL.Mappings;
+using FluentStep.DAL.Caching;
 using FluentStep.DAL.Models;
-using Microsoft.EntityFrameworkCore;
+using FluentStep.DAL.Repositories.Interfaces;
+using FluentStep.Shared.Constants;
+using FluentStep.Shared.Exceptions;
 
-namespace FluentStep.BLL.Service
+namespace FluentStep.BLL.Service;
+
+public class LevelService : ILevelService
 {
-    public class LevelService : ILevelService
+    private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(15);
+
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICacheService _cacheService;
+
+    public LevelService(IUnitOfWork unitOfWork, ICacheService cacheService)
     {
-        private readonly FsaDbContext _context;
+        _unitOfWork = unitOfWork;
+        _cacheService = cacheService;
+    }
 
-        public LevelService(FsaDbContext context)
+    public async Task<IEnumerable<LevelResponseDto>> GetAllAsync(CancellationToken ct = default)
+    {
+        var cached = await _cacheService.GetAsync<List<LevelResponseDto>>(CacheKeys.LevelsAll, ct);
+        if (cached is not null)
+            return cached;
+
+        var levels = await _unitOfWork.Levels.GetAllAsync(ct);
+        var result = levels.Select(l => l.ToResponseDto()).ToList();
+
+        await _cacheService.SetAsync(CacheKeys.LevelsAll, result, CacheTtl, ct);
+        return result;
+    }
+
+    public async Task<LevelResponseDto> GetByIdAsync(int id, CancellationToken ct = default)
+    {
+        var level = await _unitOfWork.Levels.GetByIdAsync(id, asNoTracking: true, ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy Level với ID {id}.");
+
+        return level.ToResponseDto();
+    }
+
+    public async Task<LevelResponseDto> CreateAsync(LevelCreateDto dto, CancellationToken ct = default)
+    {
+        var maxSortOrder = await _unitOfWork.Levels.GetMaxSortOrderByCourseAsync(dto.Course_Id, ct);
+
+        var level = new Level
         {
-            _context = context;
+            CourseId = dto.Course_Id,
+            Title = dto.Title.Trim(),
+            Description = dto.Description,
+            Difficulty = dto.Difficulty,
+            TargetScore = dto.Difficulty switch { 1 => 300, 2 => 600, _ => 800 },
+            SortOrder = maxSortOrder + 1,
+            IsActive = true
+        };
+
+        await _unitOfWork.Levels.AddAsync(level, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+        await InvalidateLevelAndCourseCachesAsync(ct);
+
+        return level.ToResponseDto();
+    }
+
+    public async Task<LevelResponseDto> UpdateAsync(int id, LevelUpdateDto dto, CancellationToken ct = default)
+    {
+        var level = await _unitOfWork.Levels.GetByIdAsync(id, asNoTracking: false, ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy Level với ID {id}.");
+
+        var levelsInCourse = await _unitOfWork.Levels.GetOthersByCourseOrderedAsync(level.CourseId, id, ct);
+
+        int maxSortOrder = levelsInCourse.Count + 1;
+        if (dto.Sort_Order < 1 || dto.Sort_Order > maxSortOrder)
+        {
+            throw new BadRequestException($"Sort_Order phải nằm trong khoảng 1 đến {maxSortOrder}.");
         }
 
-        public async Task<IEnumerable<Level>> GetAllAsync()
+        int newSortOrder = dto.Sort_Order;
+        if (newSortOrder < level.SortOrder)
         {
-            return await _context.Levels.ToListAsync();
+            foreach (var item in levelsInCourse.Where(l => l.SortOrder >= newSortOrder && l.SortOrder < level.SortOrder))
+                item.SortOrder++;
+        }
+        else if (newSortOrder > level.SortOrder)
+        {
+            foreach (var item in levelsInCourse.Where(l => l.SortOrder <= newSortOrder && l.SortOrder > level.SortOrder))
+                item.SortOrder--;
         }
 
-        public async Task<Level> GetByIdAsync(int id)
+        level.Title = dto.Title.Trim();
+        level.Description = dto.Description;
+        level.Difficulty = dto.Difficulty;
+        level.SortOrder = newSortOrder;
+
+        await _unitOfWork.SaveChangesAsync(ct);
+        await InvalidateLevelAndCourseCachesAsync(ct);
+
+        return level.ToResponseDto();
+    }
+
+    public async Task DeleteAsync(int id, CancellationToken ct = default)
+    {
+        var level = await _unitOfWork.Levels.GetByIdAsync(id, asNoTracking: false, ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy Level với ID {id}.");
+
+        if (level.SortOrder <= 3)
         {
-            return await _context.Levels.FindAsync(id);
+            throw new BadRequestException("Không thể ẩn Level mặc định (Sort_Order 1, 2, 3)!");
         }
 
-        public async Task<Level> CreateAsync(LevelCreateDto dto)
-        {
-            // Lấy giá trị Sort_Order lớn nhất hiện tại của course
-            var maxSortOrder = await _context.Levels
-                .Where(l => l.Course_Id == dto.Course_Id)
-                .MaxAsync(l => (int?)l.Sort_Order) ?? 0;
+        level.IsActive = false;
+        await _unitOfWork.SaveChangesAsync(ct);
+        await InvalidateLevelAndCourseCachesAsync(ct);
+    }
 
-            var level = new Level
-            {
-                Course_Id = dto.Course_Id,
-                Title = dto.Title,
-                Description = dto.Description,
-                Difficulty = dto.Difficulty,
-                Price = dto.Price,
-                Sort_Order = maxSortOrder + 1, // tự động tăng
-                Is_Active = true
-            };
+    public async Task<IEnumerable<LevelResponseDto>> GetByCourseAsync(int courseId, CancellationToken ct = default)
+    {
+        var cacheKey = CacheKeys.LevelsByCourse(courseId);
+        var cached = await _cacheService.GetAsync<List<LevelResponseDto>>(cacheKey, ct);
+        if (cached is not null)
+            return cached;
 
-            _context.Levels.Add(level);
-            await _context.SaveChangesAsync();
-            return level;
-        }
+        var levels = await _unitOfWork.Levels.GetByCourseAsync(courseId, ct);
+        var result = levels.Select(l => l.ToResponseDto()).ToList();
 
-        public async Task<Level> UpdateAsync(int id, LevelUpdateDto dto)
-        {
-            var level = await _context.Levels.FindAsync(id);
-            if (level == null) throw new Exception("Level không tồn tại");
+        await _cacheService.SetAsync(cacheKey, result, CacheTtl, ct);
+        return result;
+    }
 
-            // Lấy tất cả level cùng course, sắp xếp theo Sort_Order, trừ level hiện tại
-            var levelsInCourse = await _context.Levels
-                .Where(l => l.Course_Id == level.Course_Id && l.Id != id)
-                .OrderBy(l => l.Sort_Order)
-                .ToListAsync();
+    public async Task RestoreAsync(int id, CancellationToken ct = default)
+    {
+        var level = await _unitOfWork.Levels.GetByIdAsync(id, asNoTracking: false, ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy Level với ID {id}.");
 
-            int maxSortOrder = levelsInCourse.Count + 1;
-            int minSortOrder = 1;
+        level.IsActive = true;
+        await _unitOfWork.SaveChangesAsync(ct);
+        await InvalidateLevelAndCourseCachesAsync(ct);
+    }
 
-            // Kiểm tra hợp lệ
-            if (dto.Sort_Order < minSortOrder || dto.Sort_Order > maxSortOrder)
-                throw new Exception($"Sort_Order phải nằm trong khoảng {minSortOrder} đến {maxSortOrder}");
-
-            int newSortOrder = dto.Sort_Order;
-
-            // Dịch các level để chèn level hiện tại
-            if (newSortOrder < level.Sort_Order)
-            {
-                // Di chuyển lên
-                foreach (var l in levelsInCourse)
-                {
-                    if (l.Sort_Order >= newSortOrder && l.Sort_Order < level.Sort_Order)
-                    {
-                        l.Sort_Order++;
-                    }
-                }
-            }
-            else if (newSortOrder > level.Sort_Order)
-            {
-                // Di chuyển xuống
-                foreach (var l in levelsInCourse)
-                {
-                    if (l.Sort_Order <= newSortOrder && l.Sort_Order > level.Sort_Order)
-                    {
-                        l.Sort_Order--;
-                    }
-                }
-            }
-
-            // Cập nhật level hiện tại
-            level.Title = dto.Title;
-            level.Description = dto.Description;
-            level.Difficulty = dto.Difficulty;
-            level.Price = dto.Price;
-            level.Sort_Order = newSortOrder;
-
-            await _context.SaveChangesAsync();
-            return level;
-        }
-
-
-
-        public async Task<bool> DeleteAsync(int id)
-        {
-            var level = await _context.Levels.FindAsync(id);
-            if (level == null) return false;
-
-            if (level.Sort_Order <= 3)
-                throw new Exception("Không thể ẩn Level mặc định (Sort_Order 1, 2, 3)!");
-
-            // Thay vì xóa, set Is_Active = false
-            level.Is_Active = false;
-            _context.Levels.Update(level);
-            await _context.SaveChangesAsync();
-
-            return true;
-        }
-
-        public async Task<IEnumerable<Level>> GetByCourseAsync(int courseId)
-        {
-            return await _context.Levels
-                                 .Where(l => l.Course_Id == courseId)
-                                 .ToListAsync();
-        }
-
-        public async Task<bool> RestoreAsync(int id)
-        {
-            var level = await _context.Levels.FindAsync(id);
-            if (level == null) return false;
-
-            level.Is_Active = true;
-            await _context.SaveChangesAsync();
-            return true;
-        }
+    private async Task InvalidateLevelAndCourseCachesAsync(CancellationToken ct)
+    {
+        await _cacheService.RemoveByPrefixAsync("levels:", ct);
+        await _cacheService.RemoveByPrefixAsync("courses:", ct);
     }
 }

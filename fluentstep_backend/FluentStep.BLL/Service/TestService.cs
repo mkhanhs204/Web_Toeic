@@ -1,229 +1,236 @@
-﻿using FluentStep.BLL.DTOs;
+using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
-using FluentStep.DAL.Data;
+using FluentStep.BLL.Mappings;
+using FluentStep.DAL.Caching;
 using FluentStep.DAL.Models;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using FluentStep.DAL.Repositories.Interfaces;
+using FluentStep.Shared.Constants;
+using FluentStep.Shared.Enums;
+using FluentStep.Shared.Exceptions;
 
-namespace FluentStep.BLL.Service
+namespace FluentStep.BLL.Service;
+
+public class TestService : ITestService
 {
-    public class TestService : ITestService
+    private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(10);
+    private static readonly string[] OptionLabels = ["A", "B", "C", "D", "E", "F"];
+
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ICacheService _cacheService;
+
+    public TestService(IUnitOfWork unitOfWork, ICacheService cacheService)
     {
-        private readonly FsaDbContext _context;
+        _unitOfWork = unitOfWork;
+        _cacheService = cacheService;
+    }
 
-        public TestService(FsaDbContext context)
+    public async Task<TestDetailDto> UploadTestAsync(
+        TestUploadDto testUploadDto,
+        int courseId,
+        int levelId,
+        int lessonId,
+        CancellationToken ct = default)
+    {
+        var questions = testUploadDto.Questions.Select((questionDto, qIndex) => new Question
         {
-            _context = context;
-        }
+            QuestionNumber = qIndex + 1,
+            QuestionType = QuestionType.SingleChoice,
+            QuestionText = questionDto.QuestionText,
+            Answers = questionDto.Answers.Select((answerDto, aIndex) => new Answer
+            {
+                OptionLabel = aIndex < OptionLabels.Length ? OptionLabels[aIndex] : (aIndex + 1).ToString(),
+                AnswerText = answerDto.AnswerText,
+                IsCorrect = answerDto.IsCorrect
+            }).ToList()
+        }).ToList();
 
-        // Upload new test with questions and answers
-        public async Task<TestDetailDto> UploadTestAsync(TestUploadDto testUploadDto, int courseId, int levelId, int lessonId)
+        var test = new Test
         {
-            // Create a new test
-            var test = new Test
+            CourseId = courseId > 0 ? courseId : null,
+            LevelId = levelId > 0 ? levelId : null,
+            LessonId = lessonId > 0 ? lessonId : null,
+            Title = testUploadDto.Title.Trim(),
+            Description = testUploadDto.Description,
+            ExamType = ExamType.Toeic,
+            TestType = lessonId > 0 ? TestType.LessonPractice : TestType.LevelCheckpoint,
+            TimeLimitMinutes = testUploadDto.TimeLimit,
+            TotalQuestions = questions.Count,
+            IsPublished = true,
+            QuestionGroups = new List<QuestionGroup>
             {
-                Title = testUploadDto.Title,
-                TimeLimit = testUploadDto.TimeLimit,
-                Description = testUploadDto.Description,
-                Level_Id = levelId,
-                Lesson_Id = lessonId,
-                Questions = new List<Question>()
-            };
-
-            // Iterate through the questions and create corresponding question and answers
-            foreach (var questionDto in testUploadDto.Questions)
-            {
-                var question = new Question
+                new()
                 {
-                    Question_Text = questionDto.QuestionText,
-                    Answers = new List<Answer>()
-                };
-
-                // Iterate through answers for each question
-                foreach (var answerDto in questionDto.Answers)
-                {
-                    var answer = new Answer
-                    {
-                        Answer_Text = answerDto.AnswerText,
-                        Is_Correct = answerDto.IsCorrect
-                    };
-
-                    question.Answers.Add(answer);
+                    PartNumber = 5,
+                    Skill = SkillType.Reading,
+                    Title = testUploadDto.Title.Trim(),
+                    SortOrder = 1,
+                    Questions = questions
                 }
-
-                test.Questions.Add(question);
             }
+        };
 
-            // Save the test to the database
-            _context.Tests.Add(test);
-            await _context.SaveChangesAsync();
+        await _unitOfWork.Tests.AddAsync(test, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+        await _cacheService.RemoveByPrefixAsync("tests:", ct);
 
-            return await BuildDetailDtoAsync(test.Id);
+        return test.ToDetailDto();
+    }
+
+    public async Task<List<TestDetailDto>> GetAllAsync(CancellationToken ct = default)
+    {
+        var cached = await _cacheService.GetAsync<List<TestDetailDto>>(CacheKeys.TestsAll, ct);
+        if (cached is not null)
+            return cached;
+
+        var tests = await _unitOfWork.Tests.GetAllActiveAsync(ct);
+        var result = await MapTestsWithStatsAsync(tests, ct);
+
+        await _cacheService.SetAsync(CacheKeys.TestsAll, result, CacheTtl, ct);
+        return result;
+    }
+
+    public async Task<List<TestDetailDto>> GetByCourseAsync(int courseId, CancellationToken ct = default)
+    {
+        var tests = await _unitOfWork.Tests.GetActiveByCourseAsync(courseId, ct);
+        return await MapTestsWithStatsAsync(tests, ct);
+    }
+
+    public async Task<TestDetailDto> GetByIdAsync(int id, CancellationToken ct = default)
+    {
+        var cacheKey = CacheKeys.TestDetail(id);
+        var cached = await _cacheService.GetAsync<TestDetailDto>(cacheKey, ct);
+        if (cached is not null)
+            return cached;
+
+        var test = await _unitOfWork.Tests.GetByIdAsync(id, activeOnly: true, asNoTracking: true, ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy bài test với ID {id}.");
+
+        var statsMap = await _unitOfWork.TestResults.GetAttemptStatsByTestIdsAsync(new[] { id }, ct);
+        statsMap.TryGetValue(id, out var stats);
+        var result = test.ToDetailDto(stats);
+
+        await _cacheService.SetAsync(cacheKey, result, CacheTtl, ct);
+        return result;
+    }
+
+    public async Task<TestUploadDto> GetDetailsForEditAsync(int id, CancellationToken ct = default)
+    {
+        var test = await _unitOfWork.Tests.GetWithQuestionsAndAnswersAsync(
+                id,
+                activeOnly: false,
+                asNoTracking: true,
+                ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy bài test với ID {id}.");
+
+        return test.ToUploadDto();
+    }
+
+    public async Task<ToeicTestViewDto> GetToeicViewAsync(int id, CancellationToken ct = default)
+    {
+        var cacheKey = CacheKeys.ToeicTestView(id);
+        var cached = await _cacheService.GetAsync<ToeicTestViewDto>(cacheKey, ct);
+        if (cached is not null)
+            return cached;
+
+        var test = await _unitOfWork.Tests.GetWithQuestionsAndAnswersAsync(
+                id,
+                activeOnly: true,
+                asNoTracking: true,
+                ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy bài test với ID {id}.");
+
+        var result = test.ToToeicViewDto();
+        await _cacheService.SetAsync(cacheKey, result, TimeSpan.FromMinutes(15), ct);
+        return result;
+    }
+
+    public async Task<List<TestDetailDto>> GetByLessonAsync(int lessonId, CancellationToken ct = default)
+    {
+        var tests = await _unitOfWork.Tests.GetActiveByLessonAsync(lessonId, ct);
+        return await MapTestsWithStatsAsync(tests, ct);
+    }
+
+    public async Task<List<TestDetailDto>> GetByLevelAsync(int levelId, CancellationToken ct = default)
+    {
+        var tests = await _unitOfWork.Tests.GetActiveByLevelAsync(levelId, ct);
+        return await MapTestsWithStatsAsync(tests, ct);
+    }
+
+    public async Task<TestDetailDto> UpdateAsync(int id, TestUploadDto dto, CancellationToken ct = default)
+    {
+        var test = await _unitOfWork.Tests.GetWithQuestionsAndAnswersAsync(
+                id,
+                activeOnly: true,
+                asNoTracking: false,
+                ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy bài test với ID {id}.");
+
+        test.LessonId = dto.Lesson_Id > 0 ? dto.Lesson_Id : null;
+        test.LevelId = dto.Level_Id > 0 ? dto.Level_Id : null;
+        test.Title = dto.Title.Trim();
+        test.Description = dto.Description;
+        test.TimeLimitMinutes = dto.TimeLimit;
+        test.TotalQuestions = dto.Questions.Count;
+
+        if (test.QuestionGroups.Count > 0)
+        {
+            _unitOfWork.Tests.RemoveQuestionGroupsAndChildren(test.QuestionGroups);
         }
 
-        // Get all active tests
-        public async Task<List<TestDetailDto>> GetAllAsync()
+        test.QuestionGroups = new List<QuestionGroup>
         {
-            var tests = await _context.Tests
-                .Where(t => t.IsActive)  // Only get active tests
-                .ToListAsync();
-
-            var result = new List<TestDetailDto>();
-            foreach (var t in tests)
+            new()
             {
-                result.Add(await BuildDetailDtoAsync(t.Id));
-            }
-
-            return result;
-        }
-
-        // Get tests by course ID
-        public async Task<List<TestDetailDto>> GetByCourseAsync(int courseId)
-        {
-            var tests = await _context.Tests
-                .Where(t => t.Level.Course_Id == courseId && t.IsActive) // Filter tests by Course_Id
-                .ToListAsync();
-
-            var result = new List<TestDetailDto>();
-            foreach (var t in tests)
-            {
-                result.Add(await BuildDetailDtoAsync(t.Id));
-            }
-
-            return result;
-        }
-
-        // Get test by ID
-        public async Task<TestDetailDto?> GetByIdAsync(int id)
-        {
-            var test = await _context.Tests
-                .AsNoTracking()
-                .FirstOrDefaultAsync(t => t.Id == id && t.IsActive);
-
-            if (test == null) return null;
-
-            return await BuildDetailDtoAsync(id);
-        }
-
-        // Get all tests by lesson ID
-        public async Task<List<TestDetailDto>> GetByLessonAsync(int lessonId)
-        {
-            var tests = await _context.Tests
-                .Where(t => t.Lesson_Id == lessonId && t.IsActive)
-                .ToListAsync();
-
-            var result = new List<TestDetailDto>();
-            foreach (var t in tests)
-            {
-                result.Add(await BuildDetailDtoAsync(t.Id));
-            }
-
-            return result;
-        }
-
-        // Get all tests by level ID
-        public async Task<List<TestDetailDto>> GetByLevelAsync(int levelId)
-        {
-            var tests = await _context.Tests
-                 .Where(t => t.Level_Id == levelId
-                 && t.IsActive
-                 && t.Lesson_Id == 0)
-                .ToListAsync();
-
-            var result = new List<TestDetailDto>();
-            foreach (var t in tests)
-            {
-                result.Add(await BuildDetailDtoAsync(t.Id));
-            }
-
-            return result;
-        }
-
-        // Update an existing test
-        public async Task<TestDetailDto> UpdateAsync(int id, TestUploadDto dto)
-        {
-            // Get test with questions and answers
-            var test = await _context.Tests
-                .Include(t => t.Questions)
-                    .ThenInclude(q => q.Answers)
-                .FirstOrDefaultAsync(t => t.Id == id && t.IsActive);
-
-            if (test == null) throw new KeyNotFoundException("Test not found.");
-
-            // Update test details
-            test.Lesson_Id = dto.Lesson_Id;
-            test.Level_Id = dto.Level_Id;
-            test.Title = dto.Title;
-            test.Description = dto.Description;
-            test.TimeLimit = dto.TimeLimit;
-
-            // Remove old questions and answers
-            if (test.Questions != null && test.Questions.Any())
-            {
-                _context.Answers.RemoveRange(test.Questions.SelectMany(q => q.Answers));
-                _context.Questions.RemoveRange(test.Questions);
-            }
-
-            // Add new questions and answers
-            if (dto.Questions != null && dto.Questions.Any())
-            {
-                test.Questions = dto.Questions.Select(q => new Question
-                {
-                    Question_Text = q.QuestionText,
-                    Answers = q.Answers.Select(a => new Answer
-                    {
-                        Answer_Text = a.AnswerText,
-                        Is_Correct = a.IsCorrect
-                    }).ToList()
-                }).ToList();
-            }
-
-            await _context.SaveChangesAsync();
-
-            // Return updated test details
-            return await BuildDetailDtoAsync(id);
-        }
-
-        // Soft delete a test
-        public async Task DeleteAsync(int id)
-        {
-            var test = await _context.Tests.FirstOrDefaultAsync(t => t.Id == id);
-            if (test == null) return;
-
-            test.IsActive = false;
-
-            await _context.SaveChangesAsync();
-        }
-
-        // Build detailed DTO for a test
-        private async Task<TestDetailDto> BuildDetailDtoAsync(int testId)
-        {
-            var test = await _context.Tests
-                .AsNoTracking()
-                .FirstAsync(t => t.Id == testId);
-
-            var results = await _context.TestResults
-                .Where(r => r.Test_Id == testId)
-                .ToListAsync();
-
-            var detail = new TestDetailDto
-            {
-                Id = test.Id,
-                Lesson_Id = test.Lesson_Id,
-                Level_Id = test.Level_Id,
+                PartNumber = 5,
+                Skill = SkillType.Reading,
                 Title = test.Title,
-                Description = test.Description,
-                TimeLimit = test.TimeLimit,
-                IsActive = test.IsActive,
-                CreatedAt = test.CreatedAt,
-                TotalAttempts = results.Count,
-                AverageScore = results.Any() ? results.Average(r => r.Score) : 0
-            };
+                SortOrder = 1,
+                Questions = dto.Questions.Select((q, qIndex) => new Question
+                {
+                    QuestionNumber = qIndex + 1,
+                    QuestionType = QuestionType.SingleChoice,
+                    QuestionText = q.QuestionText,
+                    Answers = q.Answers.Select((a, aIndex) => new Answer
+                    {
+                        OptionLabel = aIndex < OptionLabels.Length ? OptionLabels[aIndex] : (aIndex + 1).ToString(),
+                        AnswerText = a.AnswerText,
+                        IsCorrect = a.IsCorrect
+                    }).ToList()
+                }).ToList()
+            }
+        };
 
-            return detail;
-        }
+        await _unitOfWork.SaveChangesAsync(ct);
+        await _cacheService.RemoveByPrefixAsync("tests:", ct);
+
+        var statsMap = await _unitOfWork.TestResults.GetAttemptStatsByTestIdsAsync(new[] { id }, ct);
+        statsMap.TryGetValue(id, out var stats);
+        return test.ToDetailDto(stats);
+    }
+
+    public async Task DeleteAsync(int id, CancellationToken ct = default)
+    {
+        var test = await _unitOfWork.Tests.GetByIdAsync(id, activeOnly: false, asNoTracking: false, ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy bài test với ID {id}.");
+
+        test.IsPublished = false;
+        await _unitOfWork.SaveChangesAsync(ct);
+        await _cacheService.RemoveByPrefixAsync("tests:", ct);
+    }
+
+    private async Task<List<TestDetailDto>> MapTestsWithStatsAsync(List<Test> tests, CancellationToken ct)
+    {
+        if (tests.Count == 0)
+            return new List<TestDetailDto>();
+
+        var statsMap = await _unitOfWork.TestResults.GetAttemptStatsByTestIdsAsync(
+            tests.Select(t => t.Id),
+            ct);
+
+        return tests.Select(t =>
+        {
+            statsMap.TryGetValue(t.Id, out var stats);
+            return t.ToDetailDto(stats);
+        }).ToList();
     }
 }

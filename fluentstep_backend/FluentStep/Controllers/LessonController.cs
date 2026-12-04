@@ -1,68 +1,79 @@
-﻿using FluentStep.BLL.DTOs;
+using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
-using FluentStep.DAL.Models;
+using FluentStep.Shared.Common;
 using Microsoft.AspNetCore.Mvc;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
-namespace FluentStep.Controllers
+namespace FluentStep.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class LessonController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class LessonController : ControllerBase
+    private readonly ILessonService _service;
+
+    public LessonController(ILessonService service)
     {
-        private readonly ILessonService _service;
+        _service = service;
+    }
 
-        public LessonController(ILessonService service)
-        {
-            _service = service;
-        }
+    [HttpGet]
+    public async Task<ActionResult<ApiResponse<IEnumerable<LessonResponseDto>>>> GetAll(CancellationToken ct)
+    {
+        var lessons = await _service.GetAllAsync(ct);
+        return Ok(ApiResponse<IEnumerable<LessonResponseDto>>.Ok(lessons));
+    }
 
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            return Ok(await _service.GetAllAsync());
-        }
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ApiResponse<LessonResponseDto>>> GetById(int id, CancellationToken ct)
+    {
+        var lesson = await _service.GetByIdAsync(id, ct);
+        return Ok(ApiResponse<LessonResponseDto>.Ok(lesson));
+    }
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(int id)
-        {
-            var lesson = await _service.GetByIdAsync(id);
-            if (lesson == null) return NotFound();
-            return Ok(lesson);
-        }
+    [HttpPost]
+    public async Task<ActionResult<ApiResponse<LessonResponseDto>>> Create(
+        [FromBody] LessonDtos dto,
+        CancellationToken ct)
+    {
+        var result = await _service.CreateAsync(dto, ct);
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = result.Id },
+            ApiResponse<LessonResponseDto>.Ok(result, "Lesson created successfully"));
+    }
 
-        [HttpPost]
-        public async Task<IActionResult> Create(LessonDtos dto)
-        {
-            var result = await _service.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
-        }
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<ApiResponse<LessonResponseDto>>> Update(
+        int id,
+        [FromBody] LessonDtos dto,
+        CancellationToken ct)
+    {
+        var updated = await _service.UpdateAsync(id, dto, ct);
+        return Ok(ApiResponse<LessonResponseDto>.Ok(updated, "Lesson updated successfully"));
+    }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, LessonDtos dto)
-        {
-            var updated = await _service.UpdateAsync(id, dto);
-            if (updated == null) return NotFound();
-            return Ok(updated);
-        }
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await _service.DeleteAsync(id, ct);
+        return NoContent();
+    }
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var deleted = await _service.DeleteAsync(id);
-            if (!deleted) return NotFound();
-            return NoContent();
-        }
+    [HttpGet("ByLevel/{levelId:int}")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<LessonResponseDto>>>> GetByLevel(
+        int levelId,
+        CancellationToken ct)
+    {
+        var lessons = await _service.GetByLevelAsync(levelId, ct);
+        return Ok(ApiResponse<IEnumerable<LessonResponseDto>>.Ok(lessons));
+    }
 
-        // Nếu muốn filter lessons theo Level
-        [HttpGet("ByLevel/{levelId}")]
-        public async Task<ActionResult<IEnumerable<Lesson>>> GetByLevel(int levelId)
-        {
-            var lessons = await _service.GetByLevelAsync(levelId);
-            return Ok(lessons);
-        }
-
-        
+    [HttpGet("{lessonId:int}/vocabularies")]
+    public async Task<ActionResult<ApiResponse<IEnumerable<LessonVocabularyDto>>>> GetVocabularies(
+        int lessonId,
+        CancellationToken ct)
+    {
+        var items = await _service.GetVocabulariesAsync(lessonId, ct);
+        return Ok(ApiResponse<IEnumerable<LessonVocabularyDto>>.Ok(items));
     }
 }

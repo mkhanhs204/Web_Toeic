@@ -1,30 +1,27 @@
-﻿namespace FluentStep.DAL.Models
+using FluentStep.DAL.Models.Common;
+using FluentStep.Shared.Enums;
+
+namespace FluentStep.DAL.Models;
+
+public class Test : SoftDeletableEntity
 {
-    using FluentStep.DAL.Models;
+    public int Id { get; set; }
+    public int? CourseId { get; set; }
+    public int? LevelId { get; set; }
+    public int? LessonId { get; set; }
 
-    public class Test
-    {
-        public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public ExamType ExamType { get; set; } = ExamType.Toeic;
+    public TestType TestType { get; set; } = TestType.LessonPractice;
+    public int TimeLimitMinutes { get; set; }
+    public int TotalQuestions { get; set; }
+    public int? PassScore { get; set; }
+    public bool IsPublished { get; set; } = true;
 
-        // Quan hệ tới Lesson / Level (tùy loại test)
-        public int? Lesson_Id { get; set; }
-        public int? Level_Id { get; set; }
-
-        // Thông tin hiển thị
-        public string Title { get; set; } = null!;
-        public string? Description { get; set; }
-
-        // Cấu hình bài test
-        public int TimeLimit { get; set; }       // phút
-        public bool IsActive { get; set; } = true;
-
-        // Audit
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-
-        // Navigation
-        public Lesson? Lesson { get; set; }
-        public Level? Level { get; set; }
-        public ICollection<Question> Questions { get; set; } = new List<Question>();
-        public ICollection<TestResult> TestResults { get; set; } = new List<TestResult>();
-    }
+    public Course? Course { get; set; }
+    public Level? Level { get; set; }
+    public Lesson? Lesson { get; set; }
+    public ICollection<QuestionGroup> QuestionGroups { get; set; } = new List<QuestionGroup>();
+    public ICollection<TestResult> TestResults { get; set; } = new List<TestResult>();
 }
