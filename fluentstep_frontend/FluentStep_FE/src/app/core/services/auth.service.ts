@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap, catchError, throwError } from 'rxjs';
+import { Observable, tap, catchError, throwError, finalize, shareReplay } from 'rxjs';
 import { Router } from '@angular/router';
+import { API_CONFIG } from '../config/api.config';
 
 export interface RegisterRequest {
   Full_Name: string;
@@ -19,16 +20,20 @@ export interface AuthResponse {
   full_Name: string;
   email: string;
   role: string;
+  avatarUrl?: string;
   token: string;
+  refreshToken?: string;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private apiUrl = 'http://localhost:5275/api/auth';
+  private apiUrl = `${API_CONFIG.baseUrl}/auth`;
   private readonly TOKEN_KEY = 'auth_token';
+  private readonly REFRESH_TOKEN_KEY = 'refresh_token';
   private readonly USER_KEY = 'currentUser';
+  private refreshInFlight$: Observable<AuthResponse> | null = null;
 
   constructor(
     private http: HttpClient,
@@ -51,26 +56,66 @@ export class AuthService {
     return this.http.post<AuthResponse>(`${this.apiUrl}/login`, request)
       .pipe(
         tap(res => {
-          console.log('Login response:', res);
           this.setAuthData(res);
-          console.log('Auth data saved. Current user:', this.getCurrentUser());
-          console.log('Is Admin:', this.isAdmin());
         }),
         catchError(error => {
-          console.error('Login error:', error);
           return throwError(() => error);
         })
       );
   }
 
+  loginWithGoogle(idToken: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/google`, { idToken })
+      .pipe(
+        tap(res => {
+          this.setAuthData(res);
+        }),
+        catchError(error => {
+          return throwError(() => error);
+        })
+      );
+  }
+
+  refreshToken(): Observable<AuthResponse> {
+    const currentRefreshToken = this.getRefreshToken();
+    if (!currentRefreshToken) {
+      return throwError(() => new Error('No refresh token available'));
+    }
+
+    if (!this.refreshInFlight$) {
+      this.refreshInFlight$ = this.http
+        .post<AuthResponse>(`${this.apiUrl}/refresh`, { refreshToken: currentRefreshToken })
+        .pipe(
+          tap(res => this.setAuthData(res)),
+          shareReplay(1),
+          finalize(() => {
+            this.refreshInFlight$ = null;
+          })
+        );
+    }
+
+    return this.refreshInFlight$;
+  }
+
   logout(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.USER_KEY);
+    const refreshToken = this.getRefreshToken();
+    this.clearAuthData();
+
+    if (refreshToken) {
+      this.http.post(`${this.apiUrl}/logout`, { refreshToken }).subscribe({
+        error: () => {}
+      });
+    }
+
     this.router.navigate(['']);
   }
 
   getToken(): string | null {
     return localStorage.getItem(this.TOKEN_KEY);
+  }
+
+  getRefreshToken(): string | null {
+    return localStorage.getItem(this.REFRESH_TOKEN_KEY);
   }
 
   getCurrentUser(): AuthResponse | null {
@@ -93,18 +138,20 @@ export class AuthService {
   }
 
   private setAuthData(response: AuthResponse): void {
-
-    // Lưu token
     localStorage.setItem(this.TOKEN_KEY, response.token);
-
-    // Lưu user
+    if (response.refreshToken) {
+      localStorage.setItem(this.REFRESH_TOKEN_KEY, response.refreshToken);
+    }
     localStorage.setItem(this.USER_KEY, JSON.stringify(response));
+    localStorage.setItem('userId', response.id.toString());
+    localStorage.setItem('user', JSON.stringify({ id: response.id }));
+  }
 
-    // ⭐⭐ QUAN TRỌNG ⭐⭐
-    // Thêm đúng format FE đang dùng
-    localStorage.setItem("userId", response.id.toString());
-    localStorage.setItem("user", JSON.stringify({ id: response.id }));
-
-    console.log("Saved userId:", response.id);
+  private clearAuthData(): void {
+    localStorage.removeItem(this.TOKEN_KEY);
+    localStorage.removeItem(this.REFRESH_TOKEN_KEY);
+    localStorage.removeItem(this.USER_KEY);
+    localStorage.removeItem('userId');
+    localStorage.removeItem('user');
   }
 }

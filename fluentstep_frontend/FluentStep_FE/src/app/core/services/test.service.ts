@@ -3,12 +3,13 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { TestDto, TestUploadDto } from '../models/test.model';  // Chú ý import TestUploadDto ở đây
+import { API_CONFIG } from '../config/api.config';
 
 @Injectable({
   providedIn: 'root'
 })
 export class TestService {
-  private readonly baseUrl = 'http://localhost:5275/api/test'; // URL gốc của API
+  private readonly baseUrl = `${API_CONFIG.baseUrl}/test`; // URL gốc của API
 
   constructor(private http: HttpClient) {}
 

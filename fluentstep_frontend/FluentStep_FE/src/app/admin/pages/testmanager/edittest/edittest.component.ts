@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { TestService } from '../../../../core/services/test.service';
+import { API_CONFIG } from '../../../../core/config/api.config';
 import { TestUploadDto, TestDto, QuestionDto, AnswerDto } from '../../../../core/models/test.model';
 import { Level } from '../../../../core/models/level.model';
 import { Lesson } from '../../../../core/models/lesson.model';
@@ -37,7 +38,7 @@ export class EditTestComponent implements OnInit {
 
   questions: QuestionForm[] = [];
 
-  private baseApi = 'http://localhost:5275/api'; // đổi theo API của bạn
+  private baseApi = API_CONFIG.baseUrl; // đổi theo API của bạn
 
   constructor(
     private route: ActivatedRoute,

@@ -2,13 +2,14 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Section } from '../models/section.model';
+import { API_CONFIG } from '../config/api.config';
 
 @Injectable({
   providedIn: 'root'
 })
 export class SectionService {
 
-  private baseUrl = 'http://localhost:5275/api/Section';
+  private baseUrl = `${API_CONFIG.baseUrl}/Section`;
 
   constructor(private http: HttpClient) { }
 

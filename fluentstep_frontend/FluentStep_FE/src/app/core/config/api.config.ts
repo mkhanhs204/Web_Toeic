@@ -10,6 +10,9 @@ export const API_CONFIG = {
    //baseUrl: 'http://localhost:5275/api',
   
   // Timeout cho các requests (milliseconds)
-  timeout: 30000
+  timeout: 30000,
+
+  // Google OAuth 2.0 Client ID (khớp với GoogleAuth__ClientId bên Backend)
+  googleClientId: ''
 };
 

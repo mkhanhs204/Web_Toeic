@@ -8,6 +8,7 @@ import { Lesson } from '../../../../core/models/lesson.model';
 
 import { TestUploadDto, QuestionDto, AnswerDto } from '../../../../core/models/test.model';
 import { TestService } from '../../../../core/services/test.service';
+import { API_CONFIG } from '../../../../core/config/api.config';
 
 @Component({
   standalone: true,
@@ -34,7 +35,7 @@ export class UploadTestLessonComponent implements OnInit {
   file: File | null = null;
   uploading = false;
 
-  private baseApi = 'http://localhost:5275/api';
+  private baseApi = API_CONFIG.baseUrl;
 
   constructor(private http: HttpClient, private router: Router, private testService: TestService) {}
 

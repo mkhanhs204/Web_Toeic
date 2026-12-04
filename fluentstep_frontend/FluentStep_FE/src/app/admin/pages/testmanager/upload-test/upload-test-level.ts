@@ -8,6 +8,7 @@ import { FormsModule } from '@angular/forms';
 import { TestUploadDto, QuestionDto } from '../../../../core/models/test.model';
 import { Level } from '../../../../core/models/level.model';
 import { TestService } from '../../../../core/services/test.service';
+import { API_CONFIG } from '../../../../core/config/api.config';
 
 
 @Component({
@@ -33,7 +34,7 @@ export class UploadTestLevelComponent implements OnInit {
 
   uploading = false;
 
-  private baseApi = 'http://localhost:5275/api';
+  private baseApi = API_CONFIG.baseUrl;
 
   constructor(
     private http: HttpClient,

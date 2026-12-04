@@ -2,12 +2,13 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { Course } from '../models/course.model';
+import { API_CONFIG } from '../config/api.config';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CourseService {
-  private apiUrl = 'http://localhost:5275/api/Course'; // URL backend của course
+  private apiUrl = `${API_CONFIG.baseUrl}/Course`; // URL backend của course
 
   constructor(private http: HttpClient) {}
 

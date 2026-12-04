@@ -74,7 +74,7 @@ export class Addlesson implements OnInit {
         this.addSection();
       },
       error: err => {
-        this.errorMessage = err?.error?.error || 'Có lỗi xảy ra';
+        this.errorMessage = err?.error?.message || err?.error?.error || 'Có lỗi xảy ra';
         this.successMessage = '';
       }
     });

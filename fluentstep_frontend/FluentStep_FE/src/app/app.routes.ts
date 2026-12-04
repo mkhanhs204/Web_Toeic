@@ -17,7 +17,7 @@ import { Addlevel } from './admin/pages/levelmanager/addlevel/addlevel';
 import { Leveldetail } from './admin/pages/levelmanager/leveldetail/leveldetail';
 import { Login } from './components/login/login';
 import { Register } from './components/register/register';
-import { adminGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard } from './core/guards/auth.guard';
 import { CourseviewLevel } from './users/courseview-level/courseview-level';
 import { Commingsoon } from './components/commingsoon/commingsoon';
 import { Lessonpage } from './users/lessonpage/lessonpage';
@@ -55,6 +55,7 @@ export const routes: Routes = [
   //USER LAYOUT
   {
     path: 'users',
+    canActivate: [authGuard],
     children: [
       {
         path: '',

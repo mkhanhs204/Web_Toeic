@@ -2,13 +2,14 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Level } from '../models/level.model'; 
+import { API_CONFIG } from '../config/api.config';
 
 @Injectable({
   providedIn: 'root'
 })
 export class LevelService {
 
-  private baseUrl = 'http://localhost:5275/api/Level';
+  private baseUrl = `${API_CONFIG.baseUrl}/Level`;
 
   constructor(private http: HttpClient) { }
 
