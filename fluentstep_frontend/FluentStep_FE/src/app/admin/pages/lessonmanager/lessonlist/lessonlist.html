@@ -16,23 +16,31 @@
 
             <!-- Lesson Header -->
             <div class="lesson-header" (click)="toggleLesson(lesson.id!)">
-              <h4 *ngIf="editingLessonId !== lesson.id">{{ lesson.title }}</h4>
-                           
+              <h4 *ngIf="editingLessonId !== lesson.id">
+                <span *ngIf="lesson.dayNumber" style="color:#42a1ff; margin-right:6px;">[Day {{ lesson.dayNumber }}]</span>
+                {{ lesson.title }}
+                <small *ngIf="lesson.skill" style="color:#666; margin-left:6px;">({{ lesson.skill }} • {{ lesson.estimatedMinutes || 25 }}m)</small>
+              </h4>
+
               <div *ngIf="editingLessonId === lesson.id" class="inline-edit">
                 <input type="text" [(ngModel)]="lesson.title" placeholder="Lesson title" />
-                <input type="number" [(ngModel)]="lesson.sort_Order" placeholder="Sort Order" />
-            </div>
+                <input type="number" [(ngModel)]="lesson.sort_Order" placeholder="Sort Order" style="width:80px;" />
+                <input type="number" [(ngModel)]="lesson.dayNumber" placeholder="Day" style="width:70px;" />
+                <select [(ngModel)]="lesson.skill">
+                  <option *ngFor="let s of skillOptions" [value]="s">{{ s }}</option>
+                </select>
+                <input type="number" [(ngModel)]="lesson.estimatedMinutes" placeholder="Mins" style="width:75px;" />
+              </div>
 
               <!-- Lesson Actions -->
               <div class="lesson-actions" (click)="$event.stopPropagation()">
-                <!-- Nếu đang edit, hiển thị Save + Cancel -->
                 <ng-container *ngIf="editingLessonId === lesson.id; else editDeleteLesson">
                   <button class="btn btn-save btn-sm" (click)="saveLesson(lesson)">Save</button>
                   <button class="btn btn-cancel btn-sm" (click)="cancelEditLesson()">Cancel</button>
                 </ng-container>
 
-                <!-- Nếu không edit, hiển thị Edit + Delete -->
                 <ng-template #editDeleteLesson>
+                  <button class="btn btn-secondary btn-sm" (click)="openVocabModal(lesson)">Flashcards</button>
                   <button class="btn btn-primary btn-sm" (click)="editLesson(lesson)">Edit</button>
                   <button class="btn btn-delete btn-sm" (click)="deleteLesson(lesson.id!)">Delete</button>
                 </ng-template>
@@ -47,6 +55,7 @@
                     <th>#</th>
                     <th>Section Title</th>
                     <th>Video URL</th>
+                    <th>PDF Tài liệu</th>
                     <th>Duration</th>
                     <th>Sort_Order</th>
                     <th>Theory_Content</th>
@@ -64,6 +73,17 @@
                     <td>
                       <input *ngIf="editingSectionId === section.id" [(ngModel)]="section.video_Url" />
                       <span *ngIf="editingSectionId !== section.id">{{ section.video_Url }}</span>
+                    </td>
+                    <td>
+                      <div *ngIf="editingSectionId === section.id" style="display:flex; gap:4px; align-items:center;">
+                        <input [(ngModel)]="section.document_Url" placeholder="Link Drive / PDF" />
+                        <label class="btn btn-secondary btn-sm" style="margin:0; cursor:pointer; white-space:nowrap;">
+                          PDF
+                          <input type="file" accept=".pdf,application/pdf" (change)="uploadPdfForSection($event, section)" style="display:none;" />
+                        </label>
+                      </div>
+                      <a *ngIf="editingSectionId !== section.id && section.document_Url" [href]="section.document_Url" target="_blank" style="color:#0071F9; text-decoration:underline;">Xem PDF</a>
+                      <span *ngIf="editingSectionId !== section.id && !section.document_Url" style="color:#94a3b8;">—</span>
                     </td>
                     <td>
                       <input *ngIf="editingSectionId === section.id" type="number" [(ngModel)]="section.duration" />
@@ -95,6 +115,7 @@
                   <!-- Add Section Row -->
                   <tr class="add-section-row">
                     <td>#</td>
+                    <td>...</td>
                     <td>...</td>
                     <td>...</td>
                     <td>...</td>
@@ -132,8 +153,18 @@
       <input type="text" [(ngModel)]="newSectionData.title" />
     </label>
     <label>
-      Video URL:
-      <input type="text" [(ngModel)]="newSectionData.video_Url" />
+      Video URL (Drive / YouTube):
+      <input type="text" [(ngModel)]="newSectionData.video_Url" placeholder="https://drive.google.com/file/d/.../view" />
+    </label>
+    <label>
+      PDF Tài liệu / Slide Lý thuyết:
+      <div style="display:flex; gap:8px; align-items:center;">
+        <input type="text" [(ngModel)]="newSectionData.document_Url" placeholder="Dán link Google Drive PDF hoặc tải từ máy" style="flex:1;" />
+        <label class="btn btn-secondary btn-sm" style="margin:0; cursor:pointer; white-space:nowrap;">
+          {{ uploadingPdf ? 'Đang tải...' : 'Upload PDF' }}
+          <input type="file" accept=".pdf,application/pdf" (change)="uploadPdfForSection($event, newSectionData)" style="display:none;" />
+        </label>
+      </div>
     </label>
     <label>
       Theory Content:
@@ -150,6 +181,62 @@
     <div class="modal-actions">
       <button class="btn btn-primary" (click)="confirmAddSection()">Add</button>
       <button class="btn btn-cancel" (click)="closeAddSectionModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Manage Flashcards (LessonVocabularies) -->
+<div class="modal" *ngIf="showVocabModal">
+  <div class="modal-content" style="max-width: 720px; width: 95%; max-height: 85vh; overflow-y: auto;">
+    <h3>Flashcards Từ vựng — {{ currentLessonForVocab?.title }}</h3>
+
+    <div style="border: 1px solid #e5e7eb; padding: 12px; border-radius: 8px; margin-bottom: 14px;">
+      <h4>{{ editingVocabId ? 'Sửa từ vựng' : 'Thêm từ vựng mới' }}</h4>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+        <label>Word * <input type="text" [(ngModel)]="vocabForm.word" /></label>
+        <label>Phonetic <input type="text" [(ngModel)]="vocabForm.phonetic" /></label>
+        <label>Loại từ <input type="text" [(ngModel)]="vocabForm.partOfSpeech" /></label>
+      </div>
+      <label>Nghĩa tiếng Việt * <input type="text" [(ngModel)]="vocabForm.meaningVi" /></label>
+      <label>Câu ví dụ <input type="text" [(ngModel)]="vocabForm.exampleSentence" /></label>
+      <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px;">
+        <label>Audio URL <input type="text" [(ngModel)]="vocabForm.audioUrl" /></label>
+        <label>Thứ tự <input type="number" [(ngModel)]="vocabForm.sortOrder" min="1" /></label>
+      </div>
+      <div class="modal-actions" style="margin-top: 8px;">
+        <button class="btn btn-save btn-sm" (click)="saveVocab()">{{ editingVocabId ? 'Cập nhật' : 'Thêm từ' }}</button>
+        <button *ngIf="editingVocabId" class="btn btn-cancel btn-sm" (click)="resetVocabForm()">Hủy sửa</button>
+      </div>
+    </div>
+
+    <div *ngIf="vocabLoading">Đang tải từ vựng...</div>
+    <table *ngIf="!vocabLoading && lessonVocabularies.length > 0" class="levels-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Word</th>
+          <th>Nghĩa</th>
+          <th>Ví dụ</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let v of lessonVocabularies">
+          <td>{{ v.sortOrder }}</td>
+          <td><strong>{{ v.word }}</strong> <small>{{ v.phonetic }}</small></td>
+          <td>{{ v.meaningVi }}</td>
+          <td>{{ v.exampleSentence }}</td>
+          <td class="actions">
+            <button class="btn btn-primary btn-sm" (click)="editVocab(v)">Sửa</button>
+            <button class="btn btn-delete btn-sm" (click)="deleteVocab(v.id)">Xóa</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p *ngIf="!vocabLoading && lessonVocabularies.length === 0">Chưa có từ vựng nào cho bài học này.</p>
+
+    <div class="modal-actions" style="margin-top: 12px;">
+      <button class="btn btn-cancel btn-sm" (click)="closeVocabModal()">Đóng</button>
     </div>
   </div>
 </div>

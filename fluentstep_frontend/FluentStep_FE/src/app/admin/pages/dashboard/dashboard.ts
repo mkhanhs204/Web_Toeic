@@ -2,10 +2,11 @@ import { Component } from '@angular/core';
 import { StatsService } from '../../../core/services/stats.service';
 import { DashboardStats } from '../../../core/models/DashboardStats.model';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })

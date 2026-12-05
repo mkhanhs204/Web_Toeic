@@ -1,0 +1,244 @@
+<div class="p-4 sm:p-6 max-w-screen-2xl mx-auto space-y-5">
+
+  <app-upload-workflow-nav
+    pageTitle="Bước 3: Upload Video bài giảng"
+    pageSubtitle="Màn hình chuyên biệt để dán link Video (Google Drive / YouTube / MP4) cho từng phần học và xem trước trực tiếp ngay trên trang."
+    [previewCourseId]="selectedCourseId">
+  </app-upload-workflow-nav>
+
+  <!-- Notice -->
+  <div *ngIf="notice"
+       [ngClass]="noticeType === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'"
+       class="rounded-xl border px-4 py-3 text-sm font-semibold flex items-center justify-between">
+    <span>{{ notice }}</span>
+    <button type="button" (click)="notice = ''" class="text-xs font-bold underline cursor-pointer">Đóng</button>
+  </div>
+
+  <!-- Progress + Quick Missing Video Jump Bar -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-extrabold text-[#0071F9]">
+          <i class="fas fa-video"></i>
+          <span>Tiến độ Video toàn khóa: {{ sectionsWithVideoCount }} / {{ totalSectionsCount }} phần</span>
+        </span>
+
+        <label class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 cursor-pointer">
+          <input type="checkbox"
+                 [(ngModel)]="onlyMissingVideo"
+                 (ngModelChange)="onToggleMissingFilter()"
+                 class="rounded border-amber-400 text-amber-600" />
+          <span>Chỉ lọc bài còn thiếu Video</span>
+        </label>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button"
+                (click)="jumpToNextMissingVideoLesson()"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-[#0071F9] hover:bg-[#0058CC] px-3.5 py-2 text-xs font-extrabold text-white cursor-pointer">
+          <span>Bài thiếu Video tiếp theo</span>
+          <i class="fas fa-arrow-right"></i>
+        </button>
+
+        <button *ngIf="selectedLessonId > 0"
+                type="button"
+                (click)="goUploadPdfForCurrentLesson()"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-xs font-extrabold text-emerald-700 hover:bg-emerald-100 cursor-pointer">
+          <i class="fas fa-file-pdf"></i>
+          <span>Gắn PDF cho bài này →</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cascading 4-Step Selectors -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
+      <div class="space-y-1">
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500">1. Khóa học</label>
+        <select [(ngModel)]="selectedCourseId" (ngModelChange)="onCourseChange()"
+                class="w-full rounded-xl border-slate-300 text-xs sm:text-sm font-bold text-[#0A2540]">
+          <option *ngFor="let c of courses" [ngValue]="c.id">{{ c.title }}</option>
+        </select>
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500">2. Chặng</label>
+        <select [(ngModel)]="selectedStageKey" (ngModelChange)="onStageChange()"
+                class="w-full rounded-xl border-slate-300 text-xs sm:text-sm font-bold text-[#0A2540]">
+          <option *ngFor="let st of stageGroups" [value]="st.key">{{ st.badge }} — {{ st.title }}</option>
+        </select>
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500">3. Học phần (Level)</label>
+        <select [(ngModel)]="selectedLevelId" (ngModelChange)="onLevelChange()"
+                class="w-full rounded-xl border-slate-300 text-xs sm:text-sm font-bold text-[#0071F9]">
+          <option *ngFor="let m of currentStageModules" [ngValue]="m.level.id">
+            {{ m.trackLabel }} — {{ m.shortTitle }}
+          </option>
+        </select>
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500">4. Bài học (Lesson)</label>
+        <select [(ngModel)]="selectedLessonId" (ngModelChange)="onLessonChange()"
+                class="w-full rounded-xl border-slate-300 text-xs sm:text-sm font-bold text-[#0A2540]">
+          <option *ngFor="let ls of filteredLessonsInLevel" [ngValue]="ls.id">
+            {{ getLessonVideoLabel(ls) }}
+          </option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace: Left Video Slots | Right Live Video Preview -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT: SECTIONS VIDEO LIST + ADD NEW VIDEO SECTION -->
+    <section class="lg:col-span-7 space-y-4">
+      <div *ngIf="loading" class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+        Đang tải danh sách phần học...
+      </div>
+
+      <div *ngIf="!loading && currentSections.length === 0"
+           class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+        Bài học này chưa có phần Video nào. Bạn có thể tạo mới ở khung bên dưới.
+      </div>
+
+      <!-- Existing Video Slots -->
+      <div *ngFor="let sec of currentSections; index as idx"
+           class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="rounded-lg bg-slate-100 px-2 py-0.5 font-mono text-xs font-extrabold text-slate-600">
+              #{{ sec.sort_Order || (idx + 1) }}
+            </span>
+            <span [ngClass]="sec.video_Url.trim() ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'"
+                  class="rounded-md border px-2 py-0.5 text-[11px] font-extrabold">
+              {{ sec.video_Url.trim() ? '✓ Đã có Video' : 'Chưa gắn Video' }}
+            </span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button type="button"
+                    (click)="previewVideo(sec.title, sec.video_Url)"
+                    class="rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1 text-xs font-extrabold text-sky-700 hover:bg-sky-600 hover:text-white transition cursor-pointer">
+              <i class="fas fa-play"></i> Xem thử
+            </button>
+            <button type="button"
+                    (click)="saveSectionVideo(sec)"
+                    [disabled]="savingSectionId === sec.id"
+                    class="rounded-lg bg-[#0071F9] hover:bg-[#0058CC] px-3 py-1 text-xs font-extrabold text-white disabled:opacity-50 cursor-pointer">
+              {{ savingSectionId === sec.id ? 'Đang lưu...' : 'Lưu Video' }}
+            </button>
+            <button type="button"
+                    (click)="deleteSection(sec)"
+                    class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-600 hover:text-white transition cursor-pointer">
+              Xóa
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-9 space-y-1">
+            <label class="block text-[11px] font-bold text-slate-500">Tên phần học</label>
+            <input type="text" [(ngModel)]="sec.title" class="w-full rounded-xl border-slate-300 text-sm font-bold text-[#0A2540]" />
+          </div>
+          <div class="sm:col-span-3 space-y-1">
+            <label class="block text-[11px] font-bold text-slate-500">Thời lượng (giây)</label>
+            <input type="number" [(ngModel)]="sec.duration" min="0" class="w-full rounded-xl border-slate-300 text-sm" />
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label class="block text-[11px] font-bold text-slate-600">
+            Link Video (Google Drive share link / YouTube / MP4)
+          </label>
+          <input type="url"
+                 [(ngModel)]="sec.video_Url"
+                 placeholder="https://drive.google.com/file/d/.../view hoặc https://www.youtube.com/watch?v=..."
+                 class="w-full rounded-xl border-slate-300 text-xs sm:text-sm font-mono text-[#0A2540]" />
+        </div>
+      </div>
+
+      <!-- Add New Video Section Card -->
+      <div class="rounded-2xl border border-dashed border-[#0071F9] bg-blue-50/40 p-4 space-y-3">
+        <h3 class="text-sm font-black text-[#0A2540]">+ Thêm phần Video mới vào bài học này</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input type="text"
+                 [(ngModel)]="newSection.title"
+                 placeholder="Tên phần Video (VD: Section 3: Luyện tập thêm)"
+                 class="sm:col-span-8 rounded-xl border-slate-300 text-sm bg-white" />
+          <input type="number"
+                 [(ngModel)]="newSection.duration"
+                 min="0"
+                 placeholder="Giây"
+                 class="sm:col-span-2 rounded-xl border-slate-300 text-sm bg-white" />
+          <input type="number"
+                 [(ngModel)]="newSection.sort_Order"
+                 min="1"
+                 placeholder="Thứ tự"
+                 class="sm:col-span-2 rounded-xl border-slate-300 text-sm bg-white" />
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="url"
+                 [(ngModel)]="newSection.video_Url"
+                 placeholder="Dán link Video (Google Drive / YouTube / MP4)..."
+                 class="flex-1 rounded-xl border-slate-300 text-xs sm:text-sm font-mono bg-white" />
+          <button type="button"
+                  (click)="addVideoSection()"
+                  [disabled]="savingSectionId === 'new' || !selectedLessonId"
+                  class="rounded-xl bg-[#0071F9] hover:bg-[#0058CC] px-4 py-2 text-xs sm:text-sm font-extrabold text-white disabled:opacity-50 cursor-pointer shrink-0">
+            {{ savingSectionId === 'new' ? 'Đang thêm...' : '+ Thêm Video' }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: LIVE VIDEO PREVIEW PANEL -->
+    <aside class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3 lg:sticky lg:top-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">Kiểm tra trực tiếp</span>
+          <h2 class="text-base font-black text-[#0A2540]">Khung xem trước Video</h2>
+        </div>
+        <a *ngIf="previewRawUrl"
+           [href]="previewRawUrl"
+           target="_blank"
+           rel="noopener"
+           class="text-xs font-bold text-[#0071F9] hover:underline">
+          Mở tab mới ↗
+        </a>
+      </div>
+
+      <p *ngIf="previewTitle" class="text-xs font-bold text-slate-600 truncate">{{ previewTitle }}</p>
+
+      <div class="aspect-video w-full rounded-xl overflow-hidden bg-slate-950 border border-slate-200 flex items-center justify-center">
+        <video *ngIf="previewIsDirectVideo && previewRawUrl"
+               [src]="previewRawUrl"
+               controls
+               class="w-full h-full">
+        </video>
+
+        <iframe *ngIf="!previewIsDirectVideo && previewSafeUrl"
+                [src]="previewSafeUrl"
+                class="w-full h-full"
+                frameborder="0"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowfullscreen>
+        </iframe>
+
+        <div *ngIf="!previewSafeUrl && !previewIsDirectVideo" class="p-6 text-center space-y-2 text-slate-400">
+          <i class="fas fa-film text-3xl text-slate-600"></i>
+          <p class="text-xs font-semibold">Dán link Video vào một phần bên trái và bấm <strong>Xem thử</strong> để kiểm tra phát ngay tại đây.</p>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-[11px] text-slate-600 space-y-1">
+        <p class="font-bold text-[#0A2540]">Mẹo dán link Google Drive mượt nhất:</p>
+        <p>• Bật quyền chia sẻ file trên Drive: <em>Bất kỳ ai có đường liên kết (Người xem)</em>.</p>
+        <p>• Dán nguyên link dạng <code>drive.google.com/file/d/.../view</code> — hệ thống tự chuyển sang trình phát nhúng phía học viên.</p>
+      </div>
+    </aside>
+
+  </div>
+</div>

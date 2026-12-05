@@ -1,0 +1,313 @@
+<div class="p-4 sm:p-6 max-w-screen-2xl mx-auto space-y-5">
+
+  <app-upload-workflow-nav
+    pageTitle="Bước 4: Upload Tài liệu (PDF)"
+    pageSubtitle="Màn hình chuyên biệt để tải file PDF trực tiếp từ máy lên server hoặc dán link PDF Google Drive cho từng Bài học và Đề kiểm tra."
+    [previewCourseId]="selectedCourseId">
+  </app-upload-workflow-nav>
+
+  <!-- Notice -->
+  <div *ngIf="notice"
+       [ngClass]="noticeType === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'"
+       class="rounded-xl border px-4 py-3 text-sm font-semibold flex items-center justify-between">
+    <span>{{ notice }}</span>
+    <button type="button" (click)="notice = ''" class="text-xs font-bold underline cursor-pointer">Đóng</button>
+  </div>
+
+  <!-- Target Mode Switch: Lesson PDFs vs Test PDFs -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button"
+                (click)="docTargetMode = 'lessons'"
+                [ngClass]="docTargetMode === 'lessons'
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300'"
+                class="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          <i class="fas fa-book-open"></i>
+          <span>Tài liệu PDF của Bài học ({{ sectionsWithPdfCount }}/{{ totalSectionsCount }})</span>
+        </button>
+
+        <button type="button"
+                (click)="docTargetMode = 'tests'"
+                [ngClass]="docTargetMode === 'tests'
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'"
+                class="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          <i class="fas fa-file-alt"></i>
+          <span>Tài liệu PDF của Đề kiểm tra ({{ filteredTests.length }} đề)</span>
+        </button>
+      </div>
+
+      <div *ngIf="docTargetMode === 'lessons'" class="flex flex-wrap items-center gap-3">
+        <label class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 cursor-pointer">
+          <input type="checkbox"
+                 [(ngModel)]="onlyMissingPdf"
+                 (ngModelChange)="onToggleMissingPdfFilter()"
+                 class="rounded border-amber-400 text-amber-600" />
+          <span>Chỉ lọc bài chưa có PDF</span>
+        </label>
+
+        <button type="button"
+                (click)="jumpToNextMissingPdfLesson()"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-extrabold text-white cursor-pointer">
+          <span>Bài thiếu PDF tiếp theo</span>
+          <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cascading Selectors for Lesson PDFs -->
+    <div *ngIf="docTargetMode === 'lessons'"
+         class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
+      <div class="space-y-1">
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500">1. Khóa học</label>
+        <select [(ngModel)]="selectedCourseId" (ngModelChange)="onCourseChange()"
+                class="w-full rounded-xl border-slate-300 text-xs sm:text-sm font-bold text-[#0A2540]">
+          <option *ngFor="let c of courses" [ngValue]="c.id">{{ c.title }}</option>
+        </select>
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500">2. Chặng</label>
+        <select [(ngModel)]="selectedStageKey" (ngModelChange)="onStageChange()"
+                class="w-full rounded-xl border-slate-300 text-xs sm:text-sm font-bold text-[#0A2540]">
+          <option *ngFor="let st of stageGroups" [value]="st.key">{{ st.badge }} — {{ st.title }}</option>
+        </select>
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500">3. Học phần (Level)</label>
+        <select [(ngModel)]="selectedLevelId" (ngModelChange)="onLevelChange()"
+                class="w-full rounded-xl border-slate-300 text-xs sm:text-sm font-bold text-[#0071F9]">
+          <option *ngFor="let m of currentStageModules" [ngValue]="m.level.id">
+            {{ m.trackLabel }} — {{ m.shortTitle }}
+          </option>
+        </select>
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-[11px] font-extrabold uppercase text-slate-500">4. Bài học (Lesson)</label>
+        <select [(ngModel)]="selectedLessonId" (ngModelChange)="onLessonChange()"
+                class="w-full rounded-xl border-slate-300 text-xs sm:text-sm font-bold text-[#0A2540]">
+          <option *ngFor="let ls of filteredLessonsInLevel" [ngValue]="ls.id">
+            {{ getLessonPdfLabel(ls) }}
+          </option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Filter for Test PDFs -->
+    <div *ngIf="docTargetMode === 'tests'"
+         class="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100">
+      <span class="text-xs font-extrabold uppercase text-slate-500">Lọc theo Chặng:</span>
+      <button type="button"
+              (click)="testStageFilter = 'ALL'"
+              [ngClass]="testStageFilter === 'ALL' ? 'bg-[#0A2540] text-white border-[#0A2540]' : 'bg-slate-50 text-slate-600 border-slate-200'"
+              class="rounded-full border px-3 py-1 text-xs font-bold cursor-pointer">
+        Tất cả chặng
+      </button>
+      <button *ngFor="let st of stageGroups"
+              type="button"
+              (click)="testStageFilter = st.key"
+              [ngClass]="testStageFilter === st.key ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-600 border-slate-200'"
+              class="rounded-full border px-3 py-1 text-xs font-bold cursor-pointer">
+        {{ st.badge }} ({{ st.targetScore }}+)
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Workspace: Left Upload List | Right Live PDF Preview -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT COLUMN -->
+    <section class="lg:col-span-7 space-y-4">
+
+      <!-- MODE A: LESSON / SECTION PDFs -->
+      <ng-container *ngIf="docTargetMode === 'lessons'">
+        <div *ngIf="loading" class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+          Đang tải danh sách phần học...
+        </div>
+
+        <div *ngIf="!loading && currentSections.length === 0"
+             class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+          Bài học này chưa có phần học nào. Hãy thêm mới một phần tài liệu PDF ở khung bên dưới.
+        </div>
+
+        <div *ngFor="let sec of currentSections; index as idx"
+             class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="rounded-lg bg-slate-100 px-2 py-0.5 font-mono text-xs font-extrabold text-slate-600">
+                #{{ sec.sort_Order || (idx + 1) }}
+              </span>
+              <h3 class="text-sm font-extrabold text-[#0A2540] truncate">{{ sec.title }}</h3>
+              <span [ngClass]="sec.document_Url?.trim() ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-500 border-slate-200'"
+                    class="rounded-md border px-2 py-0.5 text-[10px] font-extrabold shrink-0">
+                {{ sec.document_Url?.trim() ? '✓ Có PDF' : 'Chưa có PDF' }}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button"
+                      (click)="previewPdf(sec.title, sec.document_Url)"
+                      class="rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-extrabold text-[#0071F9] hover:bg-[#0071F9] hover:text-white transition cursor-pointer">
+                <i class="fas fa-eye"></i> Xem PDF
+              </button>
+              <button type="button"
+                      (click)="saveSectionDocument(sec)"
+                      [disabled]="busyKey === 'sec-save-' + sec.id"
+                      class="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3 py-1 text-xs font-extrabold text-white disabled:opacity-50 cursor-pointer">
+                {{ busyKey === 'sec-save-' + sec.id ? 'Đang lưu...' : 'Lưu PDF' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url"
+                   [(ngModel)]="sec.document_Url"
+                   placeholder="Dán link PDF Google Drive hoặc bấm Upload file .pdf bên phải..."
+                   class="flex-1 rounded-xl border-slate-300 text-xs sm:text-sm font-mono text-[#0A2540]" />
+
+            <label class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-300 px-3.5 py-2 text-xs font-extrabold text-emerald-700 hover:bg-emerald-600 hover:text-white transition cursor-pointer shrink-0">
+              <i class="fas fa-cloud-upload-alt"></i>
+              <span>{{ busyKey === 'sec-upload-' + sec.id ? 'Đang tải...' : 'Upload file .pdf' }}</span>
+              <input type="file"
+                     accept=".pdf,application/pdf"
+                     (change)="onUploadSectionPdfFile($event, sec)"
+                     class="hidden" />
+            </label>
+          </div>
+
+          <div class="space-y-1">
+            <label class="block text-[11px] font-bold text-slate-500">Ghi chú / Lý thuyết tóm tắt đi kèm (tùy chọn)</label>
+            <textarea [(ngModel)]="sec.theory_Content"
+                      rows="2"
+                      placeholder="Ghi chú ngắn gọn về tài liệu, công thức hoặc từ khóa quan trọng..."
+                      class="w-full rounded-xl border-slate-200 text-xs"></textarea>
+          </div>
+        </div>
+
+        <!-- Add Dedicated PDF Section Card -->
+        <div class="rounded-2xl border border-dashed border-emerald-500 bg-emerald-50/40 p-4 space-y-3">
+          <h3 class="text-sm font-black text-[#0A2540]">+ Tạo thêm phần Tài liệu PDF riêng cho bài học này</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <input type="text"
+                   [(ngModel)]="newDocSection.title"
+                   placeholder="Tên tài liệu (VD: Slide Lý thuyết & Bài tập PDF)"
+                   class="sm:col-span-9 rounded-xl border-slate-300 text-sm bg-white" />
+            <input type="number"
+                   [(ngModel)]="newDocSection.sort_Order"
+                   min="1"
+                   placeholder="Thứ tự"
+                   class="sm:col-span-3 rounded-xl border-slate-300 text-sm bg-white" />
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url"
+                   [(ngModel)]="newDocSection.document_Url"
+                   placeholder="Dán link PDF hoặc bấm Upload file .pdf..."
+                   class="flex-1 rounded-xl border-slate-300 text-xs sm:text-sm font-mono bg-white" />
+
+            <label class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-emerald-300 px-3 py-2 text-xs font-extrabold text-emerald-700 hover:bg-emerald-600 hover:text-white transition cursor-pointer shrink-0">
+              <i class="fas fa-upload"></i>
+              <span>{{ busyKey === 'new-doc-upload' ? 'Đang tải...' : 'Chọn .pdf' }}</span>
+              <input type="file" accept=".pdf,application/pdf" (change)="onUploadNewDocSectionFile($event)" class="hidden" />
+            </label>
+
+            <button type="button"
+                    (click)="addDocumentSection()"
+                    [disabled]="busyKey === 'new-doc-save' || !selectedLessonId"
+                    class="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs sm:text-sm font-extrabold text-white disabled:opacity-50 cursor-pointer shrink-0">
+              + Tạo phần Tài liệu
+            </button>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- MODE B: TEST PDFs -->
+      <ng-container *ngIf="docTargetMode === 'tests'">
+        <div *ngIf="filteredTests.length === 0"
+             class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+          Chưa có đề kiểm tra nào trong phạm vi đã chọn.
+        </div>
+
+        <div *ngFor="let t of filteredTests"
+             class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-[11px] font-bold text-indigo-600">{{ getLevelTitle(t.level_Id) }}</span>
+              <h3 class="text-sm font-extrabold text-[#0A2540]">{{ t.title }}</h3>
+              <p class="text-[11px] text-slate-500">{{ t.timeLimit || 15 }} phút • {{ t.totalQuestions || 0 }} câu hỏi</p>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button"
+                      (click)="previewPdf(t.title, t.documentUrl)"
+                      class="rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-extrabold text-[#0071F9] hover:bg-[#0071F9] hover:text-white transition cursor-pointer">
+                <i class="fas fa-eye"></i> Xem PDF
+              </button>
+              <button type="button"
+                      (click)="saveTestDocument(t)"
+                      [disabled]="busyKey === 'test-save-' + t.id"
+                      class="rounded-lg bg-indigo-600 hover:bg-indigo-700 px-3 py-1 text-xs font-extrabold text-white disabled:opacity-50 cursor-pointer">
+                {{ busyKey === 'test-save-' + t.id ? 'Đang lưu...' : 'Lưu PDF Đề' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url"
+                   [(ngModel)]="t.documentUrl"
+                   placeholder="Dán link PDF đề thi hoặc bấm Upload file .pdf..."
+                   class="flex-1 rounded-xl border-slate-300 text-xs sm:text-sm font-mono text-[#0A2540]" />
+
+            <label class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-300 px-3.5 py-2 text-xs font-extrabold text-indigo-700 hover:bg-indigo-600 hover:text-white transition cursor-pointer shrink-0">
+              <i class="fas fa-cloud-upload-alt"></i>
+              <span>{{ busyKey === 'test-upload-' + t.id ? 'Đang tải...' : 'Upload file .pdf' }}</span>
+              <input type="file"
+                     accept=".pdf,application/pdf"
+                     (change)="onUploadTestPdfFile($event, t)"
+                     class="hidden" />
+            </label>
+          </div>
+        </div>
+      </ng-container>
+    </section>
+
+    <!-- RIGHT COLUMN: LIVE PDF PREVIEW IFRAME -->
+    <aside class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3 lg:sticky lg:top-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600">Kiểm tra hiển thị</span>
+          <h2 class="text-base font-black text-[#0A2540]">Khung xem trước Tài liệu PDF</h2>
+        </div>
+        <a *ngIf="previewRawUrl"
+           [href]="previewRawUrl"
+           target="_blank"
+           rel="noopener"
+           class="text-xs font-bold text-[#0071F9] hover:underline">
+          Mở toàn màn hình ↗
+        </a>
+      </div>
+
+      <p *ngIf="previewTitle" class="text-xs font-bold text-slate-600 truncate">{{ previewTitle }}</p>
+
+      <div class="h-[520px] w-full rounded-xl overflow-hidden bg-slate-50 border border-slate-200 flex items-center justify-center">
+        <iframe *ngIf="previewSafeUrl"
+                [src]="previewSafeUrl"
+                class="w-full h-full"
+                frameborder="0">
+        </iframe>
+
+        <div *ngIf="!previewSafeUrl" class="p-6 text-center space-y-2 text-slate-400">
+          <i class="fas fa-file-pdf text-4xl text-slate-300"></i>
+          <p class="text-xs font-semibold">
+            Upload một file <strong>.pdf</strong> từ máy (lưu bền vững trong Docker volume <code>uploads_data</code>) hoặc dán link Google Drive rồi bấm <strong>Xem PDF</strong>.
+          </p>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+</div>

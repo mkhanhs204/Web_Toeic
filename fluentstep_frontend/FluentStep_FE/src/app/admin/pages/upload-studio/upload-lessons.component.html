@@ -1,0 +1,194 @@
+<div class="p-4 sm:p-6 max-w-screen-2xl mx-auto space-y-5">
+
+  <app-upload-workflow-nav
+    pageTitle="Bước 2: Thêm & Quản lý Lesson (Bài học)"
+    pageSubtitle="Chọn đúng Chặng và Học phần (Level), sau đó thêm mới hoặc sắp xếp lại thứ tự, ngày học (Day) và kỹ năng của từng bài."
+    [previewCourseId]="selectedCourseId">
+  </app-upload-workflow-nav>
+
+  <!-- Notice -->
+  <div *ngIf="notice"
+       [ngClass]="noticeType === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'"
+       class="rounded-xl border px-4 py-3 text-sm font-semibold flex items-center justify-between">
+    <span>{{ notice }}</span>
+    <button type="button" (click)="notice = ''" class="text-xs font-bold underline cursor-pointer">Đóng</button>
+  </div>
+
+  <!-- Cascading Selector Bar: Course -> Stage -> Level -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs grid grid-cols-1 md:grid-cols-3 gap-3">
+    <div class="space-y-1">
+      <label class="block text-[11px] font-extrabold uppercase text-slate-500">1. Khóa học</label>
+      <select [(ngModel)]="selectedCourseId" (ngModelChange)="onCourseChange()"
+              class="w-full rounded-xl border-slate-300 text-sm font-bold text-[#0A2540]">
+        <option *ngFor="let c of courses" [ngValue]="c.id">{{ c.title }}</option>
+      </select>
+    </div>
+
+    <div class="space-y-1">
+      <label class="block text-[11px] font-extrabold uppercase text-slate-500">2. Chặng mục tiêu</label>
+      <select [(ngModel)]="selectedStageKey" (ngModelChange)="onStageChange()"
+              class="w-full rounded-xl border-slate-300 text-sm font-bold text-[#0A2540]">
+        <option *ngFor="let st of stageGroups" [value]="st.key">{{ st.badge }} — {{ st.title }}</option>
+      </select>
+    </div>
+
+    <div class="space-y-1">
+      <label class="block text-[11px] font-extrabold uppercase text-slate-500">3. Học phần (Level)</label>
+      <select [(ngModel)]="selectedLevelId" (ngModelChange)="onLevelChange()"
+              class="w-full rounded-xl border-slate-300 text-sm font-bold text-[#0071F9]">
+        <option *ngFor="let m of currentStageModules" [ngValue]="m.level.id">
+          {{ m.trackLabel }} — {{ m.shortTitle }} ({{ (lessonsByLevel[m.level.id!] || []).length }} bài)
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Main 2-Column Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT: DEDICATED ADD / EDIT LESSON FORM -->
+    <section class="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4 lg:sticky lg:top-6">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-base font-black text-[#0A2540]">
+            {{ editingLessonId ? 'Chỉnh sửa Bài học' : 'Thêm Bài học mới' }}
+          </h2>
+          <p class="text-xs text-slate-500 truncate max-w-[260px]">
+            {{ currentLevel?.title || 'Chọn học phần ở trên' }}
+          </p>
+        </div>
+        <button *ngIf="editingLessonId"
+                type="button"
+                (click)="resetForm()"
+                class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-600 cursor-pointer">
+          + Tạo mới
+        </button>
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-700">Tên Bài học *</label>
+        <input type="text"
+               [(ngModel)]="form.title"
+               placeholder="VD: Lesson 8: Câu điều kiện (Conditionals)"
+               class="w-full rounded-xl border-slate-300 text-sm font-semibold text-[#0A2540]" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1">
+          <label class="block text-xs font-bold text-slate-700">Ngày học (Day)</label>
+          <input type="number" [(ngModel)]="form.dayNumber" min="1" class="w-full rounded-xl border-slate-300 text-sm" />
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-bold text-slate-700">Kỹ năng (Skill)</label>
+          <select [(ngModel)]="form.skill" class="w-full rounded-xl border-slate-300 text-sm font-semibold">
+            <option *ngFor="let s of skillOptions" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="space-y-1">
+          <label class="block text-xs font-bold text-slate-700">Thời lượng (phút)</label>
+          <input type="number" [(ngModel)]="form.estimatedMinutes" min="1" class="w-full rounded-xl border-slate-300 text-sm" />
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-bold text-slate-700">Thứ tự trong Level</label>
+          <input type="number" [(ngModel)]="form.sort_Order" min="1" class="w-full rounded-xl border-slate-300 text-sm" />
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-2">
+        <button type="button"
+                (click)="saveLesson()"
+                [disabled]="saving || !selectedLevelId"
+                class="flex-1 rounded-xl bg-[#0071F9] hover:bg-[#0058CC] px-4 py-2.5 text-sm font-extrabold text-white shadow-xs disabled:opacity-50 cursor-pointer">
+          <i class="fas" [ngClass]="editingLessonId ? 'fa-save' : 'fa-plus-circle'"></i>
+          <span class="ml-1.5">{{ saving ? 'Đang lưu...' : (editingLessonId ? 'Cập nhật Lesson' : 'Thêm Lesson mới') }}</span>
+        </button>
+        <button *ngIf="editingLessonId"
+                type="button"
+                (click)="resetForm()"
+                class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 cursor-pointer">
+          Hủy
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT: LESSONS TABLE IN SELECTED LEVEL -->
+    <section class="lg:col-span-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-black text-[#0A2540]">
+            Danh sách Bài học ({{ currentLessons.length }} bài)
+          </h2>
+          <p class="text-xs text-slate-500">Bấm nút Gắn Video hoặc Gắn PDF ở từng dòng để chuyển nhanh sang màn hình upload tương ứng.</p>
+        </div>
+
+        <input type="search"
+               [(ngModel)]="searchQuery"
+               placeholder="Tìm theo tên bài, Day..."
+               class="w-full sm:w-64 rounded-xl border-slate-300 text-xs py-2" />
+      </div>
+
+      <div *ngIf="loading" class="py-10 text-center text-sm text-slate-500">Đang tải bài học...</div>
+
+      <div *ngIf="!loading && currentLessons.length === 0"
+           class="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
+        Học phần này chưa có bài học nào (hoặc không khớp bộ lọc). Hãy thêm bài ở form bên trái.
+      </div>
+
+      <div *ngIf="!loading && currentLessons.length > 0" class="space-y-2.5">
+        <div *ngFor="let ls of currentLessons; index as idx"
+             class="rounded-xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-blue-300 hover:bg-slate-50/60 transition">
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600">
+                #{{ ls.sort_Order || (idx + 1) }}
+              </span>
+              <span class="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#0071F9]">
+                Day {{ ls.dayNumber || 1 }}
+              </span>
+              <span class="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                {{ ls.skill || 'Grammar' }}
+              </span>
+              <span class="text-[11px] text-slate-400">• {{ ls.estimatedMinutes || 30 }}p</span>
+              <span [ngClass]="getMediaStats(ls.id).videos > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'"
+                    class="rounded border px-1.5 py-0.5 text-[10px] font-bold">
+                🎬 {{ getMediaStats(ls.id).videos }}/{{ getMediaStats(ls.id).total }}
+              </span>
+              <span [ngClass]="getMediaStats(ls.id).pdfs > 0 ? 'bg-blue-50 text-[#0071F9] border-blue-200' : 'bg-slate-50 text-slate-500 border-slate-200'"
+                    class="rounded border px-1.5 py-0.5 text-[10px] font-bold">
+                📄 {{ getMediaStats(ls.id).pdfs }}/{{ getMediaStats(ls.id).total }}
+              </span>
+            </div>
+            <p class="text-sm font-extrabold text-[#0A2540]">{{ ls.title }}</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button"
+                    (click)="goUploadVideo(ls.id)"
+                    class="rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-600 hover:text-white transition cursor-pointer">
+              🎬 Video
+            </button>
+            <button type="button"
+                    (click)="goUploadDocument(ls.id)"
+                    class="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-xs font-extrabold text-emerald-700 hover:bg-emerald-600 hover:text-white transition cursor-pointer">
+              📄 PDF
+            </button>
+            <button type="button"
+                    (click)="editLesson(ls)"
+                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">
+              Sửa
+            </button>
+            <button type="button"
+                    (click)="deleteLesson(ls)"
+                    class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-600 hover:text-white transition cursor-pointer">
+              Xóa
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>

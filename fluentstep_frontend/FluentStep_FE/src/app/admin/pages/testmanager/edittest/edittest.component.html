@@ -2,260 +2,100 @@
   <div class="min-h-screen p-4 sm:p-6 lg:p-8">
     <div class="w-full max-w-7xl mx-auto">
       <form class="space-y-8" (ngSubmit)="onSave()">
-        <!-- Header -->
-        <div class="mb-8">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 class="text-3xl font-bold text-gray-800 dark:text-white tracking-tight">
-                Edit Test
-              </h1>
-              <p class="mt-2 text-gray-600 dark:text-gray-400">
-                Modify test details and manage questions directly.
-              </p>
+        <div class="mb-6">
+          <h1 class="text-3xl font-bold text-gray-800 dark:text-white tracking-tight">
+            Edit TOEIC Test
+          </h1>
+          <p class="mt-2 text-gray-600 dark:text-gray-400">
+            Chỉnh sửa thông tin bài thi, Part 1–7, Audio, Đoạn văn, Transcript và Giải thích đáp án.
+          </p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow-lg p-6 space-y-6">
+          <h2 class="text-xl font-bold text-gray-800 dark:text-white">Test Details</h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-6">
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Test Title</label>
+              <input type="text" [(ngModel)]="title" name="title"
+                     class="mt-1 block w-full rounded-md border-gray-300 dark:bg-slate-700 dark:border-slate-600 sm:text-sm" />
+            </div>
+
+            <div class="lg:col-span-3">
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Test Type</label>
+              <select [(ngModel)]="testType" name="testType"
+                      class="mt-1 block w-full rounded-md border-gray-300 dark:bg-slate-700 dark:border-slate-600 sm:text-sm">
+                <option value="LessonPractice">LessonPractice</option>
+                <option value="LevelCheckpoint">LevelCheckpoint</option>
+                <option value="MiniTest">MiniTest</option>
+                <option value="FullTest">FullTest</option>
+              </select>
+            </div>
+
+            <div class="lg:col-span-3">
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Pass Score (0–990)</label>
+              <input type="number" [(ngModel)]="passScore" name="passScore" min="0" max="990"
+                     class="mt-1 block w-full rounded-md border-gray-300 dark:bg-slate-700 dark:border-slate-600 sm:text-sm" />
+            </div>
+
+            <div class="lg:col-span-4">
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Level</label>
+              <select [(ngModel)]="levelId" name="levelId" (ngModelChange)="loadLessons($event)"
+                      class="mt-1 block w-full rounded-md border-gray-300 dark:bg-slate-700 dark:border-slate-600 sm:text-sm">
+                <option [ngValue]="null">None</option>
+                <option *ngFor="let l of levels" [ngValue]="l.id">{{ l.id }} - {{ l.title }}</option>
+              </select>
+            </div>
+
+            <div class="lg:col-span-4">
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Lesson</label>
+              <select [(ngModel)]="lessonId" name="lessonId"
+                      class="mt-1 block w-full rounded-md border-gray-300 dark:bg-slate-700 dark:border-slate-600 sm:text-sm">
+                <option [ngValue]="null">None (Level/Full Test)</option>
+                <option *ngFor="let ls of lessons" [ngValue]="ls.id">{{ ls.id }} - {{ ls.title }}</option>
+              </select>
+            </div>
+
+            <div class="lg:col-span-4">
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">TimeLimit (min)</label>
+              <input type="number" [(ngModel)]="timeLimitMinutes" name="timeLimitMinutes" min="1"
+                     class="mt-1 block w-full rounded-md border-gray-300 dark:bg-slate-700 dark:border-slate-600 sm:text-sm" />
+            </div>
+
+            <div class="lg:col-span-12">
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Description</label>
+              <textarea [(ngModel)]="description" name="description" rows="2"
+                        class="mt-1 block w-full rounded-md border-gray-300 dark:bg-slate-700 dark:border-slate-600 sm:text-sm"></textarea>
+            </div>
+
+            <div class="lg:col-span-12">
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">PDF Đề thi / Tài liệu đính kèm</label>
+              <div class="mt-1 flex gap-2">
+                <input type="text" [(ngModel)]="documentUrl" name="documentUrl" placeholder="https://drive.google.com/file/d/.../view"
+                       class="flex-1 rounded-md border-gray-300 dark:bg-slate-700 dark:border-slate-600 sm:text-sm" />
+                <label class="px-4 py-2 rounded-md bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold cursor-pointer flex items-center whitespace-nowrap">
+                  {{ uploadingPdf ? 'Đang tải...' : 'Upload PDF' }}
+                  <input type="file" accept=".pdf,application/pdf" (change)="uploadPdf($event)" class="hidden" />
+                </label>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="space-y-8">
-          <!-- Test details -->
-          <div class="bg-white dark:bg-slate-800 rounded-lg shadow-lg p-6">
-            <h2 class="text-xl font-bold text-gray-800 dark:text-white mb-6">
-              Test Details
-            </h2>
+        <!-- TOEIC Question Groups Builder -->
+        <div class="bg-white dark:bg-slate-800 rounded-lg shadow-lg p-6">
+          <app-toeic-group-builder [(groups)]="questionGroups"></app-toeic-group-builder>
+        </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-x-6 gap-y-6">
-              <!-- Title -->
-              <div class="lg:col-span-12">
-                <label for="test-title" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Test Title
-                </label>
-                <input
-                  id="test-title"
-                  type="text"
-                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-slate-700 dark:border-slate-600 dark:placeholder-gray-400 sm:text-sm"
-                  [(ngModel)]="test.title"
-                  name="title"
-                />
-              </div>
-
-              <!-- Course dropdown -->
-              <div class="lg:col-span-4">
-                <label
-                  for="course-id"
-                  class="block text-sm font-medium text-gray-700 dark:text-gray-300"
-                >
-                  Course
-                </label>
-                <select
-                  id="course-id"
-                  name="courseId"
-                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-slate-700 dark:border-slate-600 dark:placeholder-gray-400 sm:text-sm"
-                  [(ngModel)]="test.course_Id"
-                  [disabled]="true"
-                >
-                  <option [value]="1">1 - Toeic</option>
-                </select>
-              </div>
-
-              <!-- Level dropdown -->
-              <div class="lg:col-span-3">
-                <label for="level-id" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Level
-                </label>
-                <select
-                  id="level-id"
-                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-slate-700 dark:border-slate-600 dark:placeholder-gray-400 sm:text-sm"
-                  [(ngModel)]="test.level_Id"
-                  name="levelId"
-                  (change)="loadLessons(test.level_Id)"
-                >
-                  <option [ngValue]="null" disabled>Select level</option>
-                  <option *ngFor="let l of levels" [value]="l.id">
-                    {{ l.id }} - {{ l.title }}
-                  </option>
-                </select>
-              </div>
-
-              <!-- Lesson dropdown -->
-              <div class="lg:col-span-3">
-                <label for="lesson-id" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  Lesson
-                </label>
-                <select
-                  id="lesson-id"
-                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-slate-700 dark:border-slate-600 dark:placeholder-gray-400 sm:text-sm"
-                  [(ngModel)]="test.lesson_Id"
-                  name="lessonId"
-                  [disabled]="test.lesson_Id === 0"
-                >
-                  <option [ngValue]="null" disabled>Select lesson</option>
-                  <option *ngFor="let ls of lessons" [value]="ls.id">
-                    {{ ls.id }} - {{ ls.title }}
-                  </option>
-                </select>
-              </div>
-
-              <!-- Duration -->
-              <div class="lg:col-span-2">
-                <label for="timeLimit" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  TimeLimit (min)
-                </label>
-                <input
-                  id="timeLimit"
-                  type="number"
-                  class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-slate-700 dark:border-slate-600 dark:placeholder-gray-400 sm:text-sm"
-                  [(ngModel)]="test.timeLimit"
-                  name="timeLimit"
-                  min="1"
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- Questions -->
-          <div class="bg-white dark:bg-slate-800 rounded-lg shadow-lg">
-            <div class="p-6 border-b border-gray-200 dark:border-slate-700 flex items-center justify-between">
-              <h2 class="text-xl font-bold text-gray-800 dark:text-white">Questions</h2>
-              <!-- Nút Add New Question đã được bỏ -->
-            </div>
-
-            <div class="space-y-4 p-6">
-              <div
-                *ngFor="let q of questions; let i = index"
-                class="p-4 border rounded-md border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50"
-              >
-                <div class="flex items-center justify-between mb-4">
-                  <p class="font-semibold text-gray-700 dark:text-gray-300">Question {{ i + 1 }}</p>
-                  <button
-                    type="button"
-                    class="p-2 text-red-500 hover:bg-red-100 dark:hover:bg-red-900/50 rounded-full transition-colors"
-                    (click)="removeQuestion(i)"
-                  >
-                    <span class="material-symbols-outlined text-xl">delete</span>
-                  </button>
-                </div>
-
-                <div class="space-y-4">
-                  <div>
-                    <label
-                      for="q-text-{{ i }}"
-                      class="block text-sm font-medium text-gray-700 dark:text-gray-300"
-                    >
-                      Question Text
-                    </label>
-                    <input
-                      id="q-text-{{ i }}"
-                      type="text"
-                      class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-slate-700 dark:border-slate-600 sm:text-sm"
-                      [(ngModel)]="q.text"
-                      name="questionText{{ i }}"
-                    />
-                  </div>
-
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label
-                        for="q-optA-{{ i }}"
-                        class="block text-sm font-medium text-gray-700 dark:text-gray-300"
-                      >
-                        Option A
-                      </label>
-                      <input
-                        id="q-optA-{{ i }}"
-                        type="text"
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-slate-700 dark:border-slate-600 sm:text-sm"
-                        [(ngModel)]="q.optionA"
-                        name="optionA{{ i }}"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        for="q-optB-{{ i }}"
-                        class="block text-sm font-medium text-gray-700 dark:text-gray-300"
-                      >
-                        Option B
-                      </label>
-                      <input
-                        id="q-optB-{{ i }}"
-                        type="text"
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-slate-700 dark:border-slate-600 sm:text-sm"
-                        [(ngModel)]="q.optionB"
-                        name="optionB{{ i }}"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        for="q-optC-{{ i }}"
-                        class="block text-sm font-medium text-gray-700 dark:text-gray-300"
-                      >
-                        Option C
-                      </label>
-                      <input
-                        id="q-optC-{{ i }}"
-                        type="text"
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-slate-700 dark:border-slate-600 sm:text-sm"
-                        [(ngModel)]="q.optionC"
-                        name="optionC{{ i }}"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        for="q-optD-{{ i }}"
-                        class="block text-sm font-medium text-gray-700 dark:text-gray-300"
-                      >
-                        Option D
-                      </label>
-                      <input
-                        id="q-optD-{{ i }}"
-                        type="text"
-                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-slate-700 dark:border-slate-600 sm:text-sm"
-                        [(ngModel)]="q.optionD"
-                        name="optionD{{ i }}"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      for="q-correct-{{ i }}"
-                      class="block text-sm font-medium text-gray-700 dark:text-gray-300"
-                    >
-                      Correct Answer
-                    </label>
-                    <select
-                      id="q-correct-{{ i }}"
-                      class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-slate-700 dark:border-slate-600 sm:text-sm"
-                      [(ngModel)]="q.correctOption"
-                      name="correctOption{{ i }}"
-                    >
-                      <option value="A">A</option>
-                      <option value="B">B</option>
-                      <option value="C">C</option>
-                      <option value="D">D</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Action buttons at bottom -->
-          <div class="pt-4 flex items-center justify-end gap-2">
-            <button
-              type="button"
-              class="px-4 py-2 rounded-md text-sm font-semibold text-gray-700 bg-white dark:bg-slate-700 dark:text-gray-300 border border-gray-300 dark:border-slate-600 hover:bg-gray-50 dark:hover:bg-slate-600 transition-colors"
-              (click)="onCancel()"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 rounded-md text-sm font-semibold text-white bg-primary hover:bg-indigo-700 transition-colors disabled:opacity-60"
-              [disabled]="saving"
-            >
-              {{ saving ? 'Saving…' : 'Save Changes' }}
-            </button>
-          </div>
+        <div class="pt-4 flex items-center justify-end gap-2">
+          <button type="button" (click)="onCancel()"
+                  class="px-4 py-2 rounded-md text-sm font-semibold text-gray-700 bg-white dark:bg-slate-700 dark:text-gray-300 border border-gray-300 dark:border-slate-600 hover:bg-gray-50">
+            Cancel
+          </button>
+          <button type="submit" [disabled]="saving"
+                  class="px-5 py-2 rounded-md text-sm font-semibold text-white bg-primary hover:bg-indigo-700 disabled:opacity-60">
+            {{ saving ? 'Saving…' : 'Save TOEIC Test' }}
+          </button>
         </div>
       </form>
     </div>

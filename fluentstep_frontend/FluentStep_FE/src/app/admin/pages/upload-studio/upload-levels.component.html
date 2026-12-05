@@ -1,0 +1,197 @@
+<div class="p-4 sm:p-6 max-w-screen-2xl mx-auto space-y-5">
+
+  <app-upload-workflow-nav
+    pageTitle="Bước 1: Thêm & Quản lý Level (Học phần)"
+    pageSubtitle="Tách rõ các Học phần (Ngữ pháp, Từ vựng, Listening, Reading) theo từng Chặng mục tiêu của khóa học."
+    [previewCourseId]="selectedCourseId">
+  </app-upload-workflow-nav>
+
+  <!-- Notice Banner -->
+  <div *ngIf="notice"
+       [ngClass]="noticeType === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'"
+       class="rounded-xl border px-4 py-3 text-sm font-semibold flex items-center justify-between">
+    <span>{{ notice }}</span>
+    <button type="button" (click)="notice = ''" class="text-xs font-bold underline cursor-pointer">Đóng</button>
+  </div>
+
+  <!-- Course Bar -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3 flex-1 min-w-[260px]">
+      <label class="text-xs font-extrabold text-slate-600 uppercase whitespace-nowrap">Khóa học:</label>
+      <select [(ngModel)]="selectedCourseId"
+              (ngModelChange)="onCourseChange()"
+              class="flex-1 max-w-md rounded-xl border-slate-300 text-sm font-bold text-[#0A2540]">
+        <option *ngFor="let c of courses" [ngValue]="c.id">{{ c.title }}</option>
+      </select>
+      <span class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-600">
+        {{ stageGroups.length }} chặng • {{ levels.length }} Level
+      </span>
+    </div>
+
+    <button type="button"
+            (click)="seedDriveOutline()"
+            [disabled]="seeding"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 px-3.5 py-2 text-xs font-extrabold text-[#0071F9] hover:bg-blue-100 disabled:opacity-50 cursor-pointer">
+      <i class="fas fa-magic"></i>
+      <span>{{ seeding ? 'Đang đồng bộ...' : 'Đồng bộ khung 8 Học phần TOEIC (Drive)' }}</span>
+    </button>
+  </div>
+
+  <!-- 2-Column Clean Layout: Left Form (Add/Edit Level) | Right Grouped List -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT: DEDICATED ADD / EDIT LEVEL FORM -->
+    <section class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4 lg:sticky lg:top-6">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h2 class="text-base font-black text-[#0A2540]">
+            {{ editingLevelId ? 'Chỉnh sửa Level / Học phần' : 'Thêm Level / Học phần mới' }}
+          </h2>
+          <p class="text-xs text-slate-500">Điền thông tin học phần rồi lưu trực tiếp vào SQL Server.</p>
+        </div>
+        <button *ngIf="editingLevelId"
+                type="button"
+                (click)="resetForm()"
+                class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer">
+          + Tạo mới
+        </button>
+      </div>
+
+      <!-- Choose Stage Preset -->
+      <div class="space-y-1.5">
+        <label class="block text-xs font-bold text-slate-700">Thuộc Chặng mục tiêu</label>
+        <select [ngModel]="form.stageNumber"
+                (ngModelChange)="onStagePresetChange($event)"
+                class="w-full rounded-xl border-slate-300 text-sm font-semibold text-[#0A2540]">
+          <option *ngFor="let p of stagePresets" [ngValue]="p.stageNumber">{{ p.label }}</option>
+        </select>
+      </div>
+
+      <!-- Quick Prefix Buttons -->
+      <div class="space-y-1.5">
+        <span class="block text-[11px] font-bold text-slate-500">Gợi ý nhanh tên học phần chuẩn:</span>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" (click)="applyTitleTemplate('Ngữ pháp')" class="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] font-bold text-amber-700 hover:bg-amber-100 cursor-pointer">+ Ngữ pháp</button>
+          <button type="button" (click)="applyTitleTemplate('Từ vựng')" class="rounded-lg bg-indigo-50 border border-indigo-200 px-2.5 py-1 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer">+ Từ vựng</button>
+          <button type="button" (click)="applyTitleTemplate('Luyện nghe Listening')" class="rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1 text-[11px] font-bold text-sky-700 hover:bg-sky-100 cursor-pointer">+ Listening</button>
+          <button type="button" (click)="applyTitleTemplate('Ngữ pháp & Đọc hiểu Reading')" class="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer">+ Reading</button>
+        </div>
+      </div>
+
+      <!-- Title -->
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-700">Tên Level / Học phần *</label>
+        <input type="text"
+               [(ngModel)]="form.title"
+               placeholder="VD: Chặng 1 • Ngữ pháp Nền tảng (Ngữ pháp Plus)"
+               class="w-full rounded-xl border-slate-300 text-sm font-semibold text-[#0A2540]" />
+      </div>
+
+      <!-- Description -->
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-700">Mô tả nội dung học phần</label>
+        <textarea [(ngModel)]="form.description"
+                  rows="3"
+                  placeholder="Mô tả mục tiêu và những kỹ năng học viên sẽ học trong học phần này..."
+                  class="w-full rounded-xl border-slate-300 text-sm"></textarea>
+      </div>
+
+      <!-- Numeric Fields -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="space-y-1">
+          <label class="block text-xs font-bold text-slate-700">Target Score</label>
+          <input type="number" [(ngModel)]="form.targetScore" min="0" step="50" class="w-full rounded-xl border-slate-300 text-sm" />
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-bold text-slate-700">Độ khó (Chặng)</label>
+          <input type="number" [(ngModel)]="form.difficulty" min="1" max="5" class="w-full rounded-xl border-slate-300 text-sm" />
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs font-bold text-slate-700">Thứ tự hiển thị</label>
+          <input type="number" [(ngModel)]="form.sort_Order" min="1" class="w-full rounded-xl border-slate-300 text-sm" />
+        </div>
+      </div>
+
+      <!-- Save Actions -->
+      <div class="flex items-center gap-2 pt-2">
+        <button type="button"
+                (click)="saveLevel()"
+                [disabled]="saving"
+                class="flex-1 rounded-xl bg-[#0071F9] hover:bg-[#0058CC] px-4 py-2.5 text-sm font-extrabold text-white shadow-xs disabled:opacity-50 cursor-pointer">
+          <i class="fas" [ngClass]="editingLevelId ? 'fa-save' : 'fa-plus-circle'"></i>
+          <span class="ml-1.5">{{ saving ? 'Đang lưu...' : (editingLevelId ? 'Cập nhật Level' : 'Thêm Level mới') }}</span>
+        </button>
+        <button *ngIf="editingLevelId"
+                type="button"
+                (click)="resetForm()"
+                class="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 cursor-pointer">
+          Hủy
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT: EXISTING LEVELS GROUPED BY 3 STAGES -->
+    <section class="lg:col-span-7 space-y-4">
+      <div *ngIf="loading" class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+        Đang tải danh sách Level...
+      </div>
+
+      <div *ngIf="!loading && stageGroups.length === 0"
+           class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+        Khóa học này chưa có Level nào. Hãy tạo mới ở form bên trái hoặc bấm nút đồng bộ khung TOEIC ở trên.
+      </div>
+
+      <div *ngFor="let stage of stageGroups" class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+        <div class="bg-[#0A2540] px-5 py-3.5 text-white flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="rounded bg-white/15 px-2 py-0.5 text-[10px] font-extrabold uppercase">{{ stage.badge }}</span>
+            <h3 class="text-sm sm:text-base font-extrabold mt-1">{{ stage.title }}</h3>
+          </div>
+          <span class="rounded-lg bg-sky-400/20 px-2.5 py-1 text-xs font-bold text-sky-100">
+            Target {{ stage.targetScore }}+ • {{ stage.modules.length }} Học phần
+          </span>
+        </div>
+
+        <div class="divide-y divide-slate-100">
+          <div *ngFor="let mod of stage.modules; index as mi"
+               class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-500">
+                  #{{ mod.level.sort_Order }}
+                </span>
+                <span [ngClass]="mod.badgeClass" class="rounded-md border px-2 py-0.5 text-[10px] font-extrabold">
+                  {{ stage.stageNumber }}.{{ mi + 1 }} • {{ mod.trackLabel }}
+                </span>
+                <span class="text-[11px] font-bold text-slate-500">
+                  • {{ lessonCountByLevel[mod.level.id!] || 0 }} bài học
+                </span>
+              </div>
+              <p class="text-sm font-extrabold text-[#0A2540]">{{ mod.shortTitle }}</p>
+              <p *ngIf="mod.level.description" class="text-xs text-slate-500 line-clamp-2">{{ mod.level.description }}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button type="button"
+                      (click)="goToLessons(mod.level.id)"
+                      class="rounded-lg bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-extrabold text-[#0071F9] hover:bg-[#0071F9] hover:text-white transition cursor-pointer">
+                Thêm Lesson →
+              </button>
+              <button type="button"
+                      (click)="editLevel(mod.level)"
+                      class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">
+                Sửa
+              </button>
+              <button type="button"
+                      (click)="deleteLevel(mod.level)"
+                      class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-600 hover:text-white transition cursor-pointer">
+                Xóa
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>

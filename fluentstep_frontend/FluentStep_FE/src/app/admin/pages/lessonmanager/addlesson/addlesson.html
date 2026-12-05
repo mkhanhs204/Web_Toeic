@@ -1,22 +1,41 @@
 <div id="lesson-addSection" class="page-section">
-  <h2 class="page-title">Tạo Lesson + Sections</h2>
+  <h2 class="page-title">Tạo Lesson + Sections + Flashcards</h2>
 
   <form (ngSubmit)="onSubmit()">
 
     <!-- Level ID -->
     <div class="form-group">
-        <label>Level</label>
-        <select [(ngModel)]="levelId" name="levelId" required>
-        <option value="" disabled>-- Chọn Level --</option>
+      <label>Level</label>
+      <select [(ngModel)]="levelId" name="levelId" required>
+        <option [value]="0" disabled>-- Chọn Level --</option>
         <option *ngFor="let level of levels" [value]="level.id">{{ level.title }}</option>
-        </select>
+      </select>
     </div>
-
 
     <!-- Lesson Title -->
     <div class="form-group">
       <label>Lesson Title</label>
-      <input type="text" [(ngModel)]="title" name="title" required />
+      <input type="text" [(ngModel)]="title" name="title" placeholder="VD: Day 1: Present Simple & Part 1" required />
+    </div>
+
+    <!-- Lesson Metadata matching User Sidebar -->
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;">
+      <div class="form-group">
+        <label>Day Number</label>
+        <input type="number" [(ngModel)]="dayNumber" name="dayNumber" min="1" required />
+      </div>
+
+      <div class="form-group">
+        <label>Skill</label>
+        <select [(ngModel)]="skill" name="skill">
+          <option *ngFor="let s of skillOptions" [value]="s">{{ s }}</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Estimated Minutes</label>
+        <input type="number" [(ngModel)]="estimatedMinutes" name="estimatedMinutes" min="1" />
+      </div>
     </div>
 
     <!-- Sections -->
@@ -29,30 +48,82 @@
       </div>
 
       <div class="form-group">
-        <label>Video URL</label>
-        <input type="text" [(ngModel)]="section.video_Url" name="sectionVideo{{i}}" />
+        <label>Video URL (Google Drive / YouTube / Cloudinary)</label>
+        <input type="text" [(ngModel)]="section.video_Url" name="sectionVideo{{i}}" placeholder="https://drive.google.com/file/d/.../view" />
+      </div>
+
+      <div class="form-group">
+        <label>PDF Tài liệu / Slide Lý thuyết (Link Drive hoặc Upload từ máy)</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="text" [(ngModel)]="section.document_Url" name="sectionDoc{{i}}" placeholder="https://drive.google.com/file/d/.../view hoặc upload PDF" style="flex:1;" />
+          <label class="btn btn-secondary" style="margin:0; cursor:pointer; white-space:nowrap;">
+            {{ uploadingSectionIdx === i ? 'Đang tải...' : 'Upload PDF' }}
+            <input type="file" accept=".pdf,application/pdf" (change)="onUploadSectionPdf($event, i)" style="display:none;" />
+          </label>
+        </div>
       </div>
 
       <div class="form-group">
         <label>Theory Content</label>
-        <input type="text" [(ngModel)]="section.theory_Content" name="sectionTheory{{i}}" />
+        <textarea [(ngModel)]="section.theory_Content" name="sectionTheory{{i}}" rows="3"></textarea>
       </div>
 
       <div class="form-group">
-        <label>Duration (mins)</label>
+        <label>Duration (seconds)</label>
         <input type="number" [(ngModel)]="section.duration" name="sectionDuration{{i}}" min="0" />
       </div>
 
       <button type="button" class="btn btn-remove" (click)="removeSection(i)">Xóa Section</button>
     </div>
 
-    <!-- Add Section Button -->
-    <button type="button" class="btn btn-secondary" (click)="addSection()">Thêm Section</button>
+    <button type="button" class="btn btn-secondary" (click)="addSection()">+ Thêm Section</button>
 
-    <!-- Submit Button -->
-    <button type="submit" class="btn btn-success">Tạo Lesson + Sections</button>
+    <!-- Flashcard Vocabularies -->
+    <div style="margin-top: 20px;">
+      <h3>Từ vựng Flashcards (tùy chọn)</h3>
+      <div *ngFor="let vocab of vocabularies; let vi = index" class="section-card">
+        <h4>Flashcard {{ vi + 1 }}</h4>
 
-    <!-- Messages -->
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+          <div class="form-group">
+            <label>Word *</label>
+            <input type="text" [(ngModel)]="vocab.word" name="vocabWord{{vi}}" placeholder="reimburse" />
+          </div>
+          <div class="form-group">
+            <label>Phonetic</label>
+            <input type="text" [(ngModel)]="vocab.phonetic" name="vocabPhonetic{{vi}}" placeholder="/ˌriː.ɪmˈbɜːrs/" />
+          </div>
+          <div class="form-group">
+            <label>Part of Speech</label>
+            <input type="text" [(ngModel)]="vocab.partOfSpeech" name="vocabPos{{vi}}" placeholder="verb / noun / adj" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Nghĩa tiếng Việt *</label>
+          <input type="text" [(ngModel)]="vocab.meaningVi" name="vocabMeaning{{vi}}" placeholder="Hoàn lại tiền" />
+        </div>
+
+        <div class="form-group">
+          <label>Câu ví dụ</label>
+          <input type="text" [(ngModel)]="vocab.exampleSentence" name="vocabEx{{vi}}" placeholder="The company will reimburse travel expenses." />
+        </div>
+
+        <div class="form-group">
+          <label>Audio URL (tùy chọn)</label>
+          <input type="text" [(ngModel)]="vocab.audioUrl" name="vocabAudio{{vi}}" />
+        </div>
+
+        <button type="button" class="btn btn-remove" (click)="removeVocabulary(vi)">Xóa Từ vựng</button>
+      </div>
+
+      <button type="button" class="btn btn-secondary" (click)="addVocabulary()">+ Thêm Từ vựng Flashcard</button>
+    </div>
+
+    <div style="margin-top: 16px;">
+      <button type="submit" class="btn btn-success">Tạo Lesson + Sections + Flashcards</button>
+    </div>
+
     <p *ngIf="successMessage" style="color:green">{{ successMessage }}</p>
     <p *ngIf="errorMessage" style="color:red">{{ errorMessage }}</p>
 

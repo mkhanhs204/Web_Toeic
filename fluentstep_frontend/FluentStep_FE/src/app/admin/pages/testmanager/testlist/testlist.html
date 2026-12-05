@@ -21,7 +21,8 @@
             <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-slate-700 dark:text-gray-300">
               <tr>
                 <th scope="col" class="px-6 py-3">Test Title</th>
-                <th scope="col" class="px-6 py-3">Course ID</th>
+                <th scope="col" class="px-6 py-3">Type</th>
+                <th scope="col" class="px-6 py-3">Questions</th>
                 <th scope="col" class="px-6 py-3">Level ID</th>
                 <th scope="col" class="px-6 py-3">Lesson ID</th>
                 <th scope="col" class="px-6 py-3">Duration (min)</th>
@@ -40,9 +41,11 @@
                   {{ test.title }}
                 </th>
                 <td class="px-6 py-4">
-  {{ getCourseId(test) }}
-</td>
-
+                  <span class="px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-semibold">
+                    {{ test.testType || 'LessonPractice' }}
+                  </span>
+                </td>
+                <td class="px-6 py-4">{{ test.totalQuestions || 0 }}</td>
                 <td class="px-6 py-4">{{ test.level_Id }}</td>
                 <td class="px-6 py-4">{{ test.lesson_Id }}</td>
                 <td class="px-6 py-4">{{ test.timeLimit }}</td>

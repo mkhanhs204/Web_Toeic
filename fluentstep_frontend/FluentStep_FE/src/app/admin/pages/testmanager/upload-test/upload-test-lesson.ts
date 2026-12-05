@@ -1,52 +1,81 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Level } from '../../../../core/models/level.model';
 import { Lesson } from '../../../../core/models/lesson.model';
-
-import { TestUploadDto, QuestionDto, AnswerDto } from '../../../../core/models/test.model';
+import {
+  QuestionGroupUpsertDto,
+  ToeicTestUpsertDto
+} from '../../../../core/models/test.model';
 import { TestService } from '../../../../core/services/test.service';
+import { MediaService } from '../../../../core/services/media.service';
+import { CourseService } from '../../../../core/services/course.service';
+import { Course } from '../../../../core/models/course.model';
 import { API_CONFIG } from '../../../../core/config/api.config';
+import { ToeicGroupBuilderComponent } from '../toeic-group-builder/toeic-group-builder.component';
 
 @Component({
   standalone: true,
   selector: 'app-upload-test-lesson',
   templateUrl: './upload-test-lesson.html',
   styleUrls: ['./upload-test-lesson.css'],
-  imports: [CommonModule, FormsModule]
+  imports: [CommonModule, FormsModule, ToeicGroupBuilderComponent]
 })
 export class UploadTestLessonComponent implements OnInit {
+  courses: Course[] = [];
   levels: Level[] = [];
   lessons: Lesson[] = [];
 
-  selectedCourse: number = 1;  // Cố định courseId là 1
+  selectedCourse: number = 1;
   selectedLevel: number | null = null;
   selectedLesson: number | null = null;
 
   testName = '';
-  timeLimit: number | null = null;
+  timeLimit: number | null = 15;
+  passScore: number | null = null;
+  testType: string = 'LessonPractice';
   description = '';
-  csvContent = '';
+  documentUrl = '';
+  uploadingPdf = false;
 
-  questions: QuestionDto[] = []; // Store parsed questions
+  questionGroups: QuestionGroupUpsertDto[] = [
+    ToeicGroupBuilderComponent.createEmptyGroup(1, 5)
+  ];
 
-  file: File | null = null;
   uploading = false;
-
   private baseApi = API_CONFIG.baseUrl;
 
-  constructor(private http: HttpClient, private router: Router, private testService: TestService) {}
+  constructor(
+    private http: HttpClient,
+    private router: Router,
+    private route: ActivatedRoute,
+    private testService: TestService,
+    private courseService: CourseService,
+    private mediaService: MediaService
+  ) {}
 
   ngOnInit(): void {
-    this.loadLevels();  // Chỉ load Levels khi đã có selectedCourse = 1
-  }
+    const qCourse = Number(this.route.snapshot.queryParamMap.get('courseId'));
+    const qLevel = Number(this.route.snapshot.queryParamMap.get('levelId'));
+    const qLesson = Number(this.route.snapshot.queryParamMap.get('lessonId'));
+    if (qCourse > 0) this.selectedCourse = qCourse;
+    if (qLevel > 0) this.selectedLevel = qLevel;
+    if (qLesson > 0) this.selectedLesson = qLesson;
 
-  loadLevels(): void {
-    this.http.get<Level[]>(`${this.baseApi}/level/bycourse/${this.selectedCourse}`).subscribe({
-      next: (data) => (this.levels = data),
-      error: () => console.error('Cannot load levels')
+    this.courseService.getAll().subscribe({
+      next: data => {
+        this.courses = data || [];
+        if (this.courses.length > 0 && !this.courses.some(c => c.id === this.selectedCourse)) {
+          this.selectedCourse = this.courses[0].id;
+        }
+        this.loadLevels();
+        if (this.selectedLevel) {
+          this.onLevelChange();
+        }
+      },
+      error: () => this.loadLevels()
     });
   }
 
@@ -55,6 +84,32 @@ export class UploadTestLessonComponent implements OnInit {
     this.selectedLesson = null;
     this.lessons = [];
     this.loadLevels();
+  }
+
+  uploadPdf(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.uploadingPdf = true;
+    this.mediaService.uploadFile(file, 'documents').subscribe({
+      next: res => {
+        this.documentUrl = res.url;
+        this.uploadingPdf = false;
+        input.value = '';
+      },
+      error: err => {
+        this.uploadingPdf = false;
+        alert(err?.error?.message || 'Upload PDF thất bại.');
+        input.value = '';
+      }
+    });
+  }
+
+  loadLevels(): void {
+    this.http.get<Level[]>(`${this.baseApi}/level/bycourse/${this.selectedCourse}`).subscribe({
+      next: (data) => (this.levels = data),
+      error: () => console.error('Cannot load levels')
+    });
   }
 
   onLevelChange(): void {
@@ -68,81 +123,49 @@ export class UploadTestLessonComponent implements OnInit {
     }
   }
 
-  onFileSelected(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.file = input.files && input.files[0] ? input.files[0] : null;
-  }
-
-  processCSV(): void {
-  const rows = this.csvContent
-    .split('\n')
-    .map((row) => row.trim())
-    .filter(Boolean);
-
-  // Generate unique IDs for each question and map them into QuestionDto format
-  this.questions = rows.map<QuestionDto>((row, index) => {
-    const cols = row.split(',').map((c) => c.trim());
-    const correct = cols[5]?.toUpperCase(); // 'A' | 'B' | 'C' | 'D'
-
-    return {
-      id: index + 1, // Generate a unique ID for each question (you can modify this logic if necessary)
-      questionText: cols[0],
-      answers: [
-        { answerText: cols[1], isCorrect: correct === 'A' },
-        { answerText: cols[2], isCorrect: correct === 'B' },
-        { answerText: cols[3], isCorrect: correct === 'C' },
-        { answerText: cols[4], isCorrect: correct === 'D' },
-      ],
-    };
-  });
-
-  console.log('Parsed Questions', this.questions);
-}
-
-
   upload(): void {
-    if (
-      !this.selectedCourse ||
-      !this.selectedLevel ||
-      !this.selectedLesson ||
-      !this.testName ||
-      !this.timeLimit ||
-      !this.csvContent
-    ) {
-      alert('Please fill all required fields.');
+    if (!this.selectedCourse || !this.selectedLevel || !this.selectedLesson || !this.testName.trim() || !this.timeLimit) {
+      alert('Vui lòng nhập đầy đủ Level, Lesson, Tên bài test và Thời gian.');
+      return;
+    }
+
+    const totalQuestions = this.questionGroups.reduce((sum, g) => sum + g.questions.length, 0);
+    if (totalQuestions === 0) {
+      alert('Vui lòng thêm ít nhất 1 câu hỏi.');
       return;
     }
 
     this.uploading = true;
-    this.processCSV();  // Process the CSV content
 
-    const payload: TestUploadDto = {
-      level_Id: this.selectedLevel,
-      lesson_Id: this.selectedLesson,
-      title: this.testName,
-      timeLimit: this.timeLimit,
+    const payload: ToeicTestUpsertDto = {
+      courseId: this.selectedCourse,
+      levelId: Number(this.selectedLevel),
+      lessonId: Number(this.selectedLesson),
+      title: this.testName.trim(),
       description: this.description,
-      questions: this.questions, // Send parsed questions
+      documentUrl: this.documentUrl.trim() || undefined,
+      examType: 'Toeic',
+      testType: this.testType,
+      timeLimitMinutes: Number(this.timeLimit),
+      passScore: this.passScore ? Number(this.passScore) : null,
+      isPublished: true,
+      questionGroups: this.questionGroups
     };
 
-    this.testService.uploadTest(this.selectedCourse, this.selectedLevel, this.selectedLesson, payload).subscribe({
+    this.testService.createToeicTest(payload).subscribe({
       next: () => {
         this.uploading = false;
-        alert('Upload successful');
+        alert('Upload TOEIC lesson test successful');
         this.router.navigate(['/admin/tests']);
       },
-      error: () => {
+      error: (err) => {
         this.uploading = false;
-        alert('Upload failed');
+        alert(err?.error?.message || 'Upload failed');
       }
     });
   }
 
   cancel(): void {
     this.router.navigate(['/admin/tests/addtest']);
-  }
-
-  downloadTemplate(): void {
-    window.open('/assets/templates/test-template.csv', '_blank');
   }
 }

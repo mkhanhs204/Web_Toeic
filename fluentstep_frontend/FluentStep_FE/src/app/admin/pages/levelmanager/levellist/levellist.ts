@@ -22,7 +22,7 @@ export class Levellist implements OnInit {
   editTitle: string = '';
   editDescription: string = '';
   editDifficulty!: number;
-  editPrice!: number;
+  editTargetScore: number = 0;
   editSortOrder!: number;
   originalSortOrder!: number;
   isActive = true;
@@ -70,7 +70,7 @@ export class Levellist implements OnInit {
     this.editTitle = level.title;
     this.editDescription = level.description;
     this.editDifficulty = level.difficulty;
-    this.editPrice = level.price;
+    this.editTargetScore = level.targetScore ?? 0;
     this.editSortOrder = level.sort_Order;
     this.originalSortOrder = level.sort_Order; // used to compare if user edits illegally
 
@@ -87,7 +87,7 @@ export class Levellist implements OnInit {
     this.editTitle = '';
     this.editDescription = '';
     this.editDifficulty = 0;
-    this.editPrice = 0;
+    this.editTargetScore = 0;
     this.editSortOrder = 0;
   }
 
@@ -127,7 +127,7 @@ export class Levellist implements OnInit {
       title: this.editTitle.trim(),
       description: this.editDescription,
       difficulty: this.editDifficulty,
-      price: this.editPrice,
+      targetScore: this.editTargetScore,
       sort_Order: this.editSortOrder,
       is_Active: this.isActive
     };

@@ -1,0 +1,536 @@
+<div class="p-4 sm:p-6 max-w-screen-2xl mx-auto space-y-5 font-display">
+
+  <!-- TOP COURSE BAR & DRIVE OUTLINE SEEDER -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-0.5 text-xs font-bold text-[#0071F9]">
+          Course → Chặng → Học phần (Ngữ pháp / Từ vựng / Listening) → Lesson → Video / PDF / Test
+        </span>
+        <h1 class="text-2xl font-extrabold text-[#0A2540] mt-1">
+          Trung tâm Quản lý &amp; Upload Nội dung Khóa học
+        </h1>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Sắp xếp bài giảng theo đúng cấu trúc Google Drive — mọi Video, PDF, Flashcards và Đề thi bạn lưu sẽ hiển thị ngay lên giao diện User.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button type="button"
+                (click)="seedDriveOutline()"
+                [disabled]="seeding"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-[#0071F9] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#005AD0] disabled:opacity-50 cursor-pointer">
+          <i class="fas fa-magic"></i>
+          <span>{{ seeding ? 'Đang khởi tạo...' : 'Khởi tạo đầu mục TOEIC PREP (Drive)' }}</span>
+        </button>
+
+        <button type="button"
+                (click)="showNewCourseForm = !showNewCourseForm"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#0A2540] hover:bg-slate-50 cursor-pointer">
+          <i class="fas fa-plus"></i>
+          <span>Thêm Khóa học</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Course Selector + Progress Stats -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center pt-3 border-t border-slate-100">
+      <div class="lg:col-span-5 flex items-center gap-2">
+        <label class="text-xs font-bold text-slate-600 whitespace-nowrap">Khóa học:</label>
+        <select [(ngModel)]="selectedCourseId"
+                (ngModelChange)="onCourseChange()"
+                class="flex-1 rounded-xl border-slate-300 text-sm font-bold text-[#0A2540]">
+          <option *ngFor="let c of courses" [ngValue]="c.id">{{ c.title }}</option>
+        </select>
+        <a *ngIf="selectedCourseId > 0"
+           [routerLink]="['/users/viewcourse', selectedCourseId]"
+           target="_blank"
+           class="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-[#0071F9] whitespace-nowrap hover:bg-blue-100">
+          Xem User ↗
+        </a>
+      </div>
+
+      <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+          <span class="block text-[11px] font-semibold text-slate-500">Chặng / Học phần / Bài</span>
+          <strong class="text-sm font-extrabold text-[#0A2540]">{{ stageGroups.length }} chặng • {{ levels.length }} phần • {{ totalLessonsCount }} bài</strong>
+        </div>
+        <div class="rounded-xl bg-blue-50/70 border border-blue-200 px-3 py-2">
+          <span class="block text-[11px] font-semibold text-blue-700">Đã gắn Video</span>
+          <strong class="text-sm font-extrabold text-[#0071F9]">{{ sectionsWithVideoCount }} / {{ totalSectionsCount }}</strong>
+        </div>
+        <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 px-3 py-2">
+          <span class="block text-[11px] font-semibold text-emerald-700">Đã gắn PDF</span>
+          <strong class="text-sm font-extrabold text-emerald-700">{{ sectionsWithPdfCount }} / {{ totalSectionsCount }}</strong>
+        </div>
+        <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 px-3 py-2">
+          <span class="block text-[11px] font-semibold text-indigo-700">Đề thi / Test</span>
+          <strong class="text-sm font-extrabold text-indigo-700">{{ allTests.length }} đề</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick New Course Form -->
+    <div *ngIf="showNewCourseForm" class="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
+      <h4 class="text-sm font-bold text-[#0A2540]">Tạo Khóa học mới</h4>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input type="text" [(ngModel)]="newCourseForm.title" placeholder="Tên khóa học (VD: IELTS Academic 6.5+)" class="rounded-lg border-slate-300 text-sm" />
+        <input type="text" [(ngModel)]="newCourseForm.description" placeholder="Mô tả ngắn..." class="rounded-lg border-slate-300 text-sm" />
+        <div class="flex gap-2">
+          <button type="button" (click)="createCourse()" class="rounded-lg bg-[#0071F9] px-4 py-2 text-xs font-bold text-white">Tạo</button>
+          <button type="button" (click)="showNewCourseForm = false" class="rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600">Hủy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATION BANNER -->
+  <div *ngIf="notice"
+       [ngClass]="noticeType === 'ok' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'"
+       class="rounded-xl border px-4 py-3 text-sm font-semibold flex items-center justify-between">
+    <span>{{ notice }}</span>
+    <button type="button" (click)="notice = ''" class="text-xs font-bold underline">Đóng</button>
+  </div>
+
+  <!-- MAIN 2-COLUMN WORKSPACE -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- LEFT COLUMN: COURSE -> LEVEL -> LESSON TREE -->
+    <aside class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3 lg:max-h-[calc(100vh-140px)] lg:overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-base font-extrabold text-[#0A2540]">Cây nội dung (Chặng → Học phần)</h2>
+        <button type="button" (click)="openNewLevelForm()"
+                class="rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-bold text-[#0071F9] hover:bg-blue-100 cursor-pointer">
+          + Thêm Học phần
+        </button>
+      </div>
+
+      <!-- Search + Skill Filter -->
+      <div class="space-y-2">
+        <input type="search" [(ngModel)]="searchQuery"
+               placeholder="Tìm bài học theo tên, Day 2, Từ vựng, Part 5..."
+               class="w-full rounded-xl border-slate-300 text-xs py-2" />
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button"
+                  *ngFor="let sk of ['ALL', 'Grammar', 'Vocabulary', 'Listening', 'Reading']"
+                  (click)="skillFilter = sk"
+                  [ngClass]="skillFilter === sk ? 'bg-[#0071F9] text-white border-[#0071F9]' : 'bg-slate-50 text-slate-600 border-slate-200'"
+                  class="rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer">
+            {{ sk === 'ALL' ? 'Tất cả' : sk }}
+          </button>
+          <label class="ml-auto inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 cursor-pointer">
+            <input type="checkbox" [(ngModel)]="onlyMissingMedia" class="rounded border-amber-400 text-amber-600" />
+            <span>Chưa up Video</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Quick Add Level (Module) Form -->
+      <div *ngIf="showNewLevelForm" class="rounded-xl border border-blue-200 bg-blue-50/50 p-3 space-y-2">
+        <p class="text-xs font-bold text-[#0A2540]">Thêm Học phần (Module) mới</p>
+        <input type="text" [(ngModel)]="newLevelForm.title" placeholder="VD: Chặng 1 • Luyện phát âm căn bản" class="w-full rounded-lg border-slate-300 text-xs" />
+        <div class="grid grid-cols-3 gap-2">
+          <input type="number" [(ngModel)]="newLevelForm.targetScore" placeholder="Target (300/600/800)" class="rounded-lg border-slate-300 text-xs" />
+          <input type="number" [(ngModel)]="newLevelForm.difficulty" placeholder="Chặng (1/2/3)" class="rounded-lg border-slate-300 text-xs" />
+          <input type="number" [(ngModel)]="newLevelForm.sort_Order" placeholder="Thứ tự" class="rounded-lg border-slate-300 text-xs" />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" (click)="createLevel()" class="rounded-lg bg-[#0071F9] px-3 py-1.5 text-xs font-bold text-white">Lưu Học phần</button>
+          <button type="button" (click)="showNewLevelForm = false" class="rounded-lg bg-white border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600">Hủy</button>
+        </div>
+      </div>
+
+      <div *ngIf="loading" class="py-6 text-center text-xs text-slate-500">Đang tải cây khóa học...</div>
+
+      <!-- 2-Tier Accordion: Stage -> Modules -> Lessons -->
+      <div *ngFor="let stage of stageGroups" class="rounded-2xl border border-slate-200 overflow-hidden bg-white shadow-xs">
+        <!-- Stage Header -->
+        <button type="button"
+                (click)="toggleStage(stage.key)"
+                class="w-full flex items-center justify-between gap-2 bg-gradient-to-r from-[#0A2540] to-[#123962] px-3.5 py-3 text-left text-white cursor-pointer">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase">
+                {{ stage.badge }}
+              </span>
+              <span class="rounded-md bg-sky-400/25 px-2 py-0.5 text-[10px] font-bold text-sky-100">
+                Target {{ stage.targetScore }}+
+              </span>
+              <span class="text-[11px] text-sky-100/80">
+                {{ stage.modules.length }} học phần • {{ getStageLessonCount(stage) }} bài
+              </span>
+            </div>
+            <p class="text-sm font-extrabold truncate mt-1">{{ stage.title }}</p>
+          </div>
+          <i class="fas text-sky-200 shrink-0" [ngClass]="expandedStageKey === stage.key ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+        </button>
+
+        <!-- Stage Body: List of Specialized Modules -->
+        <div *ngIf="expandedStageKey === stage.key" class="p-2.5 space-y-2.5 bg-slate-50/70">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-[11px] font-semibold text-slate-500">{{ stage.subtitle }}</span>
+            <button type="button"
+                    (click)="openNewLevelForm(stage)"
+                    class="rounded-md bg-white border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-[#0071F9] hover:bg-blue-50 shrink-0 cursor-pointer">
+              + Học phần
+            </button>
+          </div>
+
+          <div *ngFor="let mod of stage.modules; index as mi" class="rounded-xl border border-slate-200 overflow-hidden bg-white">
+            <button type="button"
+                    (click)="toggleLevel(mod.level.id)"
+                    class="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors cursor-pointer"
+                    [ngClass]="expandedLevelId === mod.level.id ? 'bg-blue-50/70' : 'bg-white hover:bg-slate-50'">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span [ngClass]="mod.badgeClass" class="rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold">
+                    {{ stage.stageNumber }}.{{ mi + 1 }} · {{ mod.trackLabel }}
+                  </span>
+                  <span class="text-[10px] font-semibold text-slate-500">
+                    {{ (lessonsByLevel[mod.level.id!] || []).length }} bài
+                  </span>
+                  <span class="text-[10px] font-bold text-slate-500">
+                    • 🎬 {{ getModuleMediaStats(mod.level.id).videos }}/{{ getModuleMediaStats(mod.level.id).total }}
+                  </span>
+                </div>
+                <p class="text-xs font-extrabold text-[#0A2540] truncate mt-1">{{ mod.shortTitle }}</p>
+              </div>
+              <i class="fas text-xs shrink-0"
+                 [ngClass]="expandedLevelId === mod.level.id ? 'fa-chevron-up text-[#0071F9]' : 'fa-chevron-down text-slate-400'"></i>
+            </button>
+
+            <div *ngIf="expandedLevelId === mod.level.id" class="p-2 space-y-1.5 bg-white border-t border-slate-100">
+              <!-- Lessons inside Module -->
+              <button *ngFor="let ls of getFilteredLessons(mod.level.id!)"
+                      type="button"
+                      (click)="selectLesson(mod.level, ls)"
+                      [ngClass]="selectedLesson?.id === ls.id
+                        ? 'border-[#0071F9] bg-blue-50/70'
+                        : 'border-slate-100 hover:border-blue-200 hover:bg-slate-50'"
+                      class="w-full rounded-xl border p-2.5 text-left transition-all cursor-pointer">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1">
+                    <span class="rounded bg-blue-100/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#005AD0]">
+                      Day {{ ls.dayNumber || 1 }}
+                    </span>
+                    <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                      {{ ls.skill || 'Grammar' }}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-1.5 text-[10px] font-bold shrink-0">
+                    <span [ngClass]="getLessonMediaStats(ls.id).videos > 0 && getLessonMediaStats(ls.id).videos === getLessonMediaStats(ls.id).total
+                      ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                      : 'text-amber-700 bg-amber-50 border-amber-200'"
+                          class="rounded border px-1.5 py-0.5">
+                      🎬 {{ getLessonMediaStats(ls.id).videos }}/{{ getLessonMediaStats(ls.id).total }}
+                    </span>
+                    <span *ngIf="getLessonMediaStats(ls.id).pdfs > 0"
+                          class="rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[#0071F9]">
+                      📄 {{ getLessonMediaStats(ls.id).pdfs }}
+                    </span>
+                  </div>
+                </div>
+                <p class="text-xs font-bold text-[#0A2540] mt-1 leading-snug">{{ ls.title }}</p>
+              </button>
+
+              <!-- Add Lesson inline -->
+              <div *ngIf="addingLessonForLevelId === mod.level.id" class="rounded-xl border border-dashed border-[#0071F9] bg-blue-50/40 p-2.5 space-y-2">
+                <input type="text" [(ngModel)]="newLessonForm.title" placeholder="Tên bài học mới..." class="w-full rounded-lg border-slate-300 text-xs" />
+                <div class="grid grid-cols-3 gap-1.5">
+                  <input type="number" [(ngModel)]="newLessonForm.dayNumber" min="1" placeholder="Day" class="rounded-lg border-slate-300 text-xs" />
+                  <select [(ngModel)]="newLessonForm.skill" class="rounded-lg border-slate-300 text-xs">
+                    <option *ngFor="let s of skillOptions" [value]="s">{{ s }}</option>
+                  </select>
+                  <input type="number" [(ngModel)]="newLessonForm.estimatedMinutes" min="1" placeholder="Phút" class="rounded-lg border-slate-300 text-xs" />
+                </div>
+                <div class="flex gap-1.5">
+                  <button type="button" (click)="createLesson(mod.level)" class="rounded-lg bg-[#0071F9] px-3 py-1 text-xs font-bold text-white">Tạo bài</button>
+                  <button type="button" (click)="addingLessonForLevelId = null" class="rounded-lg bg-white border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-600">Hủy</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                <button type="button" (click)="openAddLesson(mod.level.id!)"
+                        class="flex-1 rounded-lg border border-dashed border-slate-300 py-1.5 text-xs font-bold text-slate-600 hover:border-[#0071F9] hover:text-[#0071F9] cursor-pointer">
+                  + Thêm Bài học
+                </button>
+                <button type="button" (click)="goCreateLevelTest(mod.level.id!)"
+                        class="flex-1 rounded-lg border border-indigo-200 bg-indigo-50/70 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer">
+                  + Đề của Học phần
+                </button>
+              </div>
+
+              <!-- Module Tests (Mini Test / Progress Test / Final Test) -->
+              <div *ngIf="getLevelTests(mod.level.id).length > 0" class="mt-2 pt-2 border-t border-slate-100 space-y-1">
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">
+                  Đề kiểm tra của học phần ({{ getLevelTests(mod.level.id).length }})
+                </p>
+                <div *ngFor="let t of getLevelTests(mod.level.id)"
+                     class="flex items-center justify-between gap-2 rounded-lg bg-indigo-50/50 border border-indigo-100 px-2.5 py-2">
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-[#0A2540] truncate">{{ t.title }}</p>
+                    <span class="text-[10px] text-slate-500">
+                      {{ t.totalQuestions || 0 }} câu • {{ t.timeLimit }}p {{ t.documentUrl ? '• ✓ Có PDF' : '' }}
+                    </span>
+                  </div>
+                  <button type="button" (click)="goEditTest(t.id)"
+                          class="rounded-md bg-white border border-indigo-200 px-2.5 py-1 text-[11px] font-bold text-indigo-700 hover:bg-indigo-600 hover:text-white shrink-0 cursor-pointer">
+                    Up đề / Sửa
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT COLUMN: SELECTED LESSON UPLOAD WORKSPACE -->
+    <section class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-5">
+      <div *ngIf="!selectedLesson" class="py-16 text-center space-y-2">
+        <i class="fas fa-folder-open text-4xl text-slate-300"></i>
+        <p class="text-sm font-bold text-slate-600">Chọn một Bài học bên trái để tải lên Video, PDF, Flashcards và Đề thi.</p>
+        <p class="text-xs text-slate-400">Hoặc bấm "Khởi tạo đầu mục TOEIC PREP (Drive)" ở trên để tạo sẵn 3 chặng chuẩn.</p>
+      </div>
+
+      <ng-container *ngIf="selectedLesson as ls">
+        <!-- Lesson Header & Quick Edit -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-[#0071F9] uppercase">
+              {{ selectedLevel?.title }}
+            </span>
+            <div class="flex items-center gap-2">
+              <a [routerLink]="['/users/lessonpage']"
+                 [queryParams]="{ levelId: selectedLevel?.id, lessonId: ls.id }"
+                 target="_blank"
+                 class="rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0071F9] hover:bg-blue-50">
+                👁 Xem phía User
+              </a>
+              <button type="button" (click)="saveSelectedLesson()"
+                      class="rounded-lg bg-[#0071F9] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#005AD0] cursor-pointer">
+                Lưu Bài học
+              </button>
+              <button type="button" (click)="deleteSelectedLesson()"
+                      class="rounded-lg bg-red-50 border border-red-200 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-100 cursor-pointer">
+                Xóa
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+            <label class="md:col-span-6 text-[11px] font-bold text-slate-600">Tên bài học
+              <input type="text" [(ngModel)]="ls.title" class="mt-1 w-full rounded-lg border-slate-300 text-sm font-bold text-[#0A2540]" />
+            </label>
+            <label class="md:col-span-2 text-[11px] font-bold text-slate-600">Day
+              <input type="number" [(ngModel)]="ls.dayNumber" min="1" class="mt-1 w-full rounded-lg border-slate-300 text-sm" />
+            </label>
+            <label class="md:col-span-2 text-[11px] font-bold text-slate-600">Skill
+              <select [(ngModel)]="ls.skill" class="mt-1 w-full rounded-lg border-slate-300 text-sm">
+                <option *ngFor="let s of skillOptions" [value]="s">{{ s }}</option>
+              </select>
+            </label>
+            <label class="md:col-span-2 text-[11px] font-bold text-slate-600">Phút
+              <input type="number" [(ngModel)]="ls.estimatedMinutes" min="1" class="mt-1 w-full rounded-lg border-slate-300 text-sm" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Workspace Tabs -->
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
+          <button type="button" (click)="activeTab = 'sections'"
+                  [ngClass]="activeTab === 'sections' ? 'bg-white text-[#0071F9] shadow-sm' : 'text-slate-600'"
+                  class="rounded-lg px-4 py-2 text-xs font-extrabold cursor-pointer">
+            🎬 Video &amp; PDF ({{ selectedSections.length }})
+          </button>
+          <button type="button" (click)="activeTab = 'vocabs'"
+                  [ngClass]="activeTab === 'vocabs' ? 'bg-white text-[#0071F9] shadow-sm' : 'text-slate-600'"
+                  class="rounded-lg px-4 py-2 text-xs font-extrabold cursor-pointer">
+            🃏 Flashcards ({{ vocabularies.length }})
+          </button>
+          <button type="button" (click)="activeTab = 'tests'"
+                  [ngClass]="activeTab === 'tests' ? 'bg-white text-[#0071F9] shadow-sm' : 'text-slate-600'"
+                  class="rounded-lg px-4 py-2 text-xs font-extrabold cursor-pointer">
+            📝 Đề luyện bài học ({{ getLessonTests(ls.id).length }})
+          </button>
+        </div>
+
+        <!-- TAB 1: SECTIONS (VIDEO + PDF UPLOAD) -->
+        <div *ngIf="activeTab === 'sections'" class="space-y-4">
+          <div *ngFor="let sec of selectedSections; index as si"
+               class="rounded-xl border border-slate-200 p-4 space-y-3 hover:border-blue-300 transition-colors">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-extrabold text-[#0A2540]">#{{ si + 1 }}</span>
+                <span [ngClass]="sec.video_Url ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'"
+                      class="rounded-full border px-2 py-0.5 text-[11px] font-bold">
+                  {{ sec.video_Url ? '✓ Có Video' : 'Chưa có Video' }}
+                </span>
+                <span [ngClass]="sec.document_Url ? 'bg-blue-50 text-[#0071F9] border-blue-200' : 'bg-slate-50 text-slate-500 border-slate-200'"
+                      class="rounded-full border px-2 py-0.5 text-[11px] font-bold">
+                  {{ sec.document_Url ? '✓ Có PDF' : 'Chưa có PDF' }}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button type="button" (click)="saveSection(sec)"
+                        class="rounded-lg bg-[#0071F9] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#005AD0] cursor-pointer">
+                  Lưu Section
+                </button>
+                <button type="button" (click)="deleteSection(sec)"
+                        class="rounded-lg bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-100 cursor-pointer">
+                  Xóa
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+              <label class="md:col-span-8 text-[11px] font-bold text-slate-600">Tên phần học (Section Title)
+                <input type="text" [(ngModel)]="sec.title" class="mt-1 w-full rounded-lg border-slate-300 text-sm font-semibold" />
+              </label>
+              <label class="md:col-span-2 text-[11px] font-bold text-slate-600">Thứ tự
+                <input type="number" [(ngModel)]="sec.sort_Order" min="1" class="mt-1 w-full rounded-lg border-slate-300 text-sm" />
+              </label>
+              <label class="md:col-span-2 text-[11px] font-bold text-slate-600">Giây
+                <input type="number" [(ngModel)]="sec.duration" min="0" class="mt-1 w-full rounded-lg border-slate-300 text-sm" />
+              </label>
+            </div>
+
+            <label class="block text-[11px] font-bold text-slate-600">
+              Link Video (Google Drive `/view`, YouTube hoặc Cloudinary)
+              <div class="mt-1 flex gap-2">
+                <input type="text" [(ngModel)]="sec.video_Url"
+                       placeholder="https://drive.google.com/file/d/.../view"
+                       class="flex-1 rounded-lg border-slate-300 text-xs" />
+                <a *ngIf="sec.video_Url" [href]="sec.video_Url" target="_blank" rel="noopener"
+                   class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 whitespace-nowrap">
+                  Mở ↗
+                </a>
+              </div>
+            </label>
+
+            <div class="block text-[11px] font-bold text-slate-600">
+              Tài liệu PDF lý thuyết / slide (Dán link Google Drive PDF hoặc Upload từ máy)
+              <div class="mt-1 flex gap-2">
+                <input type="text" [(ngModel)]="sec.document_Url"
+                       placeholder="https://drive.google.com/file/d/.../view hoặc bấm Upload PDF"
+                       class="flex-1 rounded-lg border-slate-300 text-xs" />
+                <label class="rounded-lg bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-bold text-[#0071F9] cursor-pointer whitespace-nowrap">
+                  {{ uploadingKey === ('sec_' + sec.id) ? 'Đang tải...' : 'Upload PDF' }}
+                  <input type="file" accept=".pdf,application/pdf" (change)="uploadSectionPdf($event, sec, 'sec_' + sec.id)" class="hidden" />
+                </label>
+                <a *ngIf="sec.document_Url" [href]="sec.document_Url" target="_blank" rel="noopener"
+                   class="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 whitespace-nowrap">
+                  Xem ↗
+                </a>
+              </div>
+            </div>
+
+            <label class="block text-[11px] font-bold text-slate-600">Ghi chú / Tóm tắt lý thuyết (HTML hoặc text)
+              <textarea [(ngModel)]="sec.theory_Content" rows="2" class="mt-1 w-full rounded-lg border-slate-300 text-xs"></textarea>
+            </label>
+          </div>
+
+          <!-- Add New Section Card -->
+          <div class="rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/30 p-4 space-y-3">
+            <h4 class="text-xs font-extrabold text-[#0071F9] uppercase">+ Thêm Section mới vào bài học này</h4>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+              <input type="text" [(ngModel)]="newSectionForm.title" placeholder="Tiêu đề Section mới *" class="md:col-span-8 rounded-lg border-slate-300 text-xs" />
+              <input type="number" [(ngModel)]="newSectionForm.sort_Order" min="1" placeholder="Thứ tự" class="md:col-span-2 rounded-lg border-slate-300 text-xs" />
+              <input type="number" [(ngModel)]="newSectionForm.duration" min="0" placeholder="Giây" class="md:col-span-2 rounded-lg border-slate-300 text-xs" />
+            </div>
+            <input type="text" [(ngModel)]="newSectionForm.video_Url" placeholder="Video URL (Google Drive / YouTube)" class="w-full rounded-lg border-slate-300 text-xs" />
+            <div class="flex gap-2">
+              <input type="text" [(ngModel)]="newSectionForm.document_Url" placeholder="PDF Tài liệu (Link Drive hoặc Upload)" class="flex-1 rounded-lg border-slate-300 text-xs" />
+              <label class="rounded-lg bg-white border border-blue-200 px-3 py-1.5 text-xs font-bold text-[#0071F9] cursor-pointer whitespace-nowrap">
+                {{ uploadingKey === 'new_sec' ? 'Đang tải...' : 'Upload PDF' }}
+                <input type="file" accept=".pdf,application/pdf" (change)="uploadSectionPdf($event, newSectionForm, 'new_sec')" class="hidden" />
+              </label>
+            </div>
+            <button type="button" (click)="addSectionToSelectedLesson()"
+                    class="rounded-lg bg-[#0071F9] px-4 py-2 text-xs font-bold text-white hover:bg-[#005AD0] cursor-pointer">
+              + Thêm Section
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 2: FLASHCARDS -->
+        <div *ngIf="activeTab === 'vocabs'" class="space-y-4">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+            <h4 class="text-xs font-extrabold text-[#0A2540]">
+              {{ editingVocabId ? 'Chỉnh sửa Flashcard' : '+ Thêm từ vựng Flashcard mới' }}
+            </h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <input type="text" [(ngModel)]="vocabForm.word" placeholder="Từ vựng * (VD: reimburse)" class="rounded-lg border-slate-300 text-xs" />
+              <input type="text" [(ngModel)]="vocabForm.phonetic" placeholder="Phiên âm (/ˌriːɪmˈbɜːrs/)" class="rounded-lg border-slate-300 text-xs" />
+              <input type="text" [(ngModel)]="vocabForm.partOfSpeech" placeholder="Loại từ (noun/verb/adj)" class="rounded-lg border-slate-300 text-xs" />
+            </div>
+            <input type="text" [(ngModel)]="vocabForm.meaningVi" placeholder="Nghĩa tiếng Việt *" class="w-full rounded-lg border-slate-300 text-xs" />
+            <input type="text" [(ngModel)]="vocabForm.exampleSentence" placeholder="Câu ví dụ tiếng Anh" class="w-full rounded-lg border-slate-300 text-xs" />
+            <div class="flex gap-2">
+              <input type="text" [(ngModel)]="vocabForm.audioUrl" placeholder="Audio URL (tùy chọn — Upload MP3)" class="flex-1 rounded-lg border-slate-300 text-xs" />
+              <label class="rounded-lg bg-white border border-blue-200 px-3 py-1.5 text-xs font-bold text-[#0071F9] cursor-pointer whitespace-nowrap">
+                {{ uploadingKey === 'vocab_audio' ? '...' : 'Upload MP3' }}
+                <input type="file" accept=".mp3,.wav,.m4a,audio/*" (change)="uploadVocabAudio($event)" class="hidden" />
+              </label>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" (click)="saveVocab()" class="rounded-lg bg-[#0071F9] px-4 py-1.5 text-xs font-bold text-white cursor-pointer">
+                {{ editingVocabId ? 'Cập nhật' : 'Thêm Flashcard' }}
+              </button>
+              <button *ngIf="editingVocabId" type="button" (click)="editingVocabId = null; vocabForm = { word: '', meaningVi: '', partOfSpeech: 'noun', sortOrder: vocabularies.length + 1 }"
+                      class="rounded-lg bg-white border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-600 cursor-pointer">
+                Hủy sửa
+              </button>
+            </div>
+          </div>
+
+          <div *ngIf="vocabLoading" class="text-xs text-slate-500">Đang tải từ vựng...</div>
+          <div *ngIf="!vocabLoading && vocabularies.length === 0" class="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+            Bài học này chưa có thẻ Flashcard nào.
+          </div>
+          <div *ngFor="let v of vocabularies" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3">
+            <div>
+              <p class="text-sm font-bold text-[#0A2540]">
+                {{ v.word }} <span class="font-normal text-xs text-slate-500">{{ v.phonetic }} ({{ v.partOfSpeech }})</span>
+              </p>
+              <p class="text-xs text-slate-600">{{ v.meaningVi }}</p>
+              <p *ngIf="v.exampleSentence" class="text-[11px] italic text-slate-400">"{{ v.exampleSentence }}"</p>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" (click)="editVocab(v)" class="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#0071F9] cursor-pointer">Sửa</button>
+              <button type="button" (click)="deleteVocab(v.id)" class="rounded-lg bg-red-50 px-2.5 py-1 text-xs font-bold text-red-600 cursor-pointer">Xóa</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: LESSON TESTS -->
+        <div *ngIf="activeTab === 'tests'" class="space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-slate-500">Các đề luyện nhanh / bài tập trắc nghiệm gắn trực tiếp với bài học này.</p>
+            <button type="button" (click)="goCreateLessonTest(selectedLevel!.id!, ls.id!)"
+                    class="rounded-lg bg-[#0071F9] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#005AD0] cursor-pointer">
+              + Tạo Đề cho Bài học này
+            </button>
+          </div>
+
+          <div *ngIf="getLessonTests(ls.id).length === 0" class="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
+            Chưa có bài test riêng cho bài học này.
+          </div>
+
+          <div *ngFor="let t of getLessonTests(ls.id)" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5">
+            <div>
+              <p class="text-sm font-bold text-[#0A2540]">{{ t.title }}</p>
+              <p class="text-xs text-slate-500">{{ t.totalQuestions || 0 }} câu • {{ t.timeLimit }} phút {{ t.documentUrl ? '• ✓ Có PDF' : '' }}</p>
+            </div>
+            <button type="button" (click)="goEditTest(t.id)"
+                    class="rounded-lg bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-bold text-[#0071F9] hover:bg-[#0071F9] hover:text-white cursor-pointer">
+              Biên tập / Up PDF &amp; MP3
+            </button>
+          </div>
+        </div>
+      </ng-container>
+    </section>
+
+  </div>
+</div>

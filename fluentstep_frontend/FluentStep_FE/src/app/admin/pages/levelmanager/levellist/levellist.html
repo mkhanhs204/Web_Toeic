@@ -15,7 +15,7 @@
       <th>Title</th>
       <th>Description</th>
       <th>Difficulty</th>
-      <th>Price</th>
+      <th>Target Score</th>
       <th>Sort Order</th>
       <th>Actions</th>
     </tr>
@@ -30,7 +30,7 @@
       </td>
       <td class="level-desc">{{ level.description }}</td>
       <td>{{ level.difficulty }}</td>
-      <td>{{ level.price }}</td>
+      <td>{{ level.targetScore ? (level.targetScore + '+') : '—' }}</td>
       <td>{{ level.sort_Order }}</td>
       <td class="actions">
         <button class="btn btn-sm btn-success"
@@ -84,8 +84,8 @@
         <input type="number" [(ngModel)]="editDifficulty" name="editDifficulty" />
       </div>
       <div class="form-group">
-        <label>Price</label>
-        <input type="number" [(ngModel)]="editPrice" name="editPrice" />
+        <label>Target Score</label>
+        <input type="number" [(ngModel)]="editTargetScore" name="editTargetScore" min="0" max="990" />
       </div>
       <div class="form-group">
   <label>Sort Order</label>

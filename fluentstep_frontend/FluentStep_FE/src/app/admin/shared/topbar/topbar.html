@@ -1,19 +1,23 @@
-<nav class="navbar">
-  <div class="navbar-left">
-      <button class="toggle-sidebar" (click)="toggleSidebar()">
-          <i class="fas fa-bars"></i>
-      </button>
-      <h2>{{ pageTitle }}</h2>
+<header class="topbar">
+  <div class="topbar-left">
+    <button type="button" class="toggle-sidebar" (click)="toggleSidebar()" aria-label="Thu gọn menu">
+      <i class="fas fa-bars"></i>
+    </button>
+    <h2 class="topbar-title">{{ pageTitle }}</h2>
   </div>
 
-  <div class="navbar-right">
-      <div class="notification-icon">
-          <i class="fas fa-bell"></i>
-          <span class="notification-badge">3</span>
+  <div class="topbar-right">
+    <a routerLink="/users/viewcourse/1" target="_blank" class="view-site-btn">
+      <i class="fas fa-external-link-alt"></i>
+      <span>Xem trang Học viên</span>
+    </a>
+
+    <div class="admin-profile">
+      <div class="admin-avatar">{{ initials }}</div>
+      <div class="admin-meta">
+        <span class="admin-name">{{ currentUser?.full_Name || 'Quản trị viên' }}</span>
+        <span class="admin-role">Admin</span>
       </div>
-      <div class="admin-profile">
-          <div class="admin-avatar">AD</div>
-          <span class="admin-name">Admin User</span>
-      </div>
+    </div>
   </div>
-</nav>
+</header>

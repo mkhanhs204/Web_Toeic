@@ -1,41 +1,217 @@
-<div class="stats-grid">
-  <div class="stat-card">
-    <div class="stat-icon blue">
-      <i class="fas fa-users"></i>
-    </div>
-    <div class="stat-info">
-      <h3>{{ stats.totalUsers }}</h3>
-      <p>Total Users</p>
-    </div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-icon green">
-      <i class="fas fa-book"></i>
-    </div>
-    <div class="stat-info">
-      <h3>{{ stats.totalCourses }}</h3>
-      <p>Total Courses</p>
-    </div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-icon purple">
-      <i class="fas fa-file-alt"></i>
-    </div>
-    <div class="stat-info">
-      <h3>{{ stats.totalLessons }}</h3>
-      <p>Total Lessons</p>
-    </div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-icon orange">
-      <i class="fas fa-clipboard-list"></i>
-    </div>
-    <div class="stat-info">
-      <h3>{{ stats.totalTest }}</h3>
-      <p>Total Tests</p>
-    </div>
-  </div>
-</div>
+<div class="space-y-7">
 
-<div *ngIf="loading">Loading stats...</div>
-<div *ngIf="errorMessage" style="color:red">{{ errorMessage }}</div>
+  <!-- 1. TOP WELCOME BANNER -->
+  <section class="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="space-y-1">
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-3 py-0.5 text-[11px] font-extrabold text-[#0071F9]">
+        Bảng điều khiển quản trị
+      </span>
+      <h1 class="text-2xl font-black tracking-tight text-[#0A2540]">
+        Tổng quan hệ thống FluentStep
+      </h1>
+      <p class="text-sm text-slate-500">
+        Theo dõi nhanh dữ liệu khóa học và chuyển trực tiếp đến từng màn hình upload chuyên biệt.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      <a routerLink="/admin/upload/videos"
+         class="inline-flex items-center gap-2 rounded-xl bg-[#0071F9] hover:bg-[#0058CC] px-4 py-2.5 text-sm font-extrabold text-white shadow-xs transition">
+        <i class="fas fa-video"></i>
+        <span>Upload Video ngay</span>
+      </a>
+      <a routerLink="/admin/upload/documents"
+         class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white hover:border-[#0071F9] hover:text-[#0071F9] px-4 py-2.5 text-sm font-bold text-[#0A2540] transition">
+        <i class="fas fa-file-pdf text-emerald-600"></i>
+        <span>Upload PDF</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Loading / Error -->
+  <div *ngIf="loading" class="rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-sm font-semibold text-[#0071F9]">
+    Đang tải số liệu thống kê...
+  </div>
+  <div *ngIf="errorMessage" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+    {{ errorMessage }}
+  </div>
+
+  <!-- 2. FOUR KPI STAT CARDS -->
+  <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs flex items-center gap-4">
+      <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0071F9] to-[#2563EB] text-white text-xl shadow-sm">
+        <i class="fas fa-users"></i>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Học viên</p>
+        <p class="text-3xl font-black text-[#0A2540] leading-tight mt-0.5 tabular-nums">{{ stats.totalUsers }}</p>
+        <p class="text-xs text-slate-500 mt-0.5">Tài khoản hệ thống</p>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs flex items-center gap-4">
+      <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-xl shadow-sm">
+        <i class="fas fa-book"></i>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Khóa học</p>
+        <p class="text-3xl font-black text-[#0A2540] leading-tight mt-0.5 tabular-nums">{{ stats.totalCourses }}</p>
+        <p class="text-xs text-slate-500 mt-0.5">Lộ trình đang mở</p>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs flex items-center gap-4">
+      <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white text-xl shadow-sm">
+        <i class="fas fa-book-open"></i>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Bài học</p>
+        <p class="text-3xl font-black text-[#0A2540] leading-tight mt-0.5 tabular-nums">{{ stats.totalLessons }}</p>
+        <p class="text-xs text-slate-500 mt-0.5">Phân bổ theo 8 học phần</p>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs flex items-center gap-4">
+      <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white text-xl shadow-sm">
+        <i class="fas fa-clipboard-list"></i>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Đề kiểm tra</p>
+        <p class="text-3xl font-black text-[#0A2540] leading-tight mt-0.5 tabular-nums">{{ stats.totalTest }}</p>
+        <p class="text-xs text-slate-500 mt-0.5">Mini, Progress &amp; Final</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. FOUR SEPARATED UPLOAD WORKFLOW CARDS -->
+  <section class="space-y-4">
+    <div>
+      <h2 class="text-lg font-extrabold text-[#0A2540]">Quy trình Upload Dữ liệu (Tách riêng 4 bước)</h2>
+      <p class="text-sm text-slate-500 mt-0.5">Chọn đúng màn hình chuyên biệt cho từng thao tác để nhập liệu nhanh và rõ ràng.</p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+      <a routerLink="/admin/upload/levels"
+         class="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs hover:border-[#0071F9] hover:shadow-md hover:-translate-y-0.5 transition-all">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 border border-blue-100 text-[#0071F9] text-lg">
+              <i class="fas fa-layer-group"></i>
+            </span>
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-500">BƯỚC 1</span>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="text-base font-extrabold text-[#0A2540] group-hover:text-[#0071F9] transition-colors">
+              Thêm &amp; Quản lý Level
+            </h3>
+            <p class="text-xs leading-relaxed text-slate-500">
+              Tạo, chỉnh sửa và sắp xếp các Học phần (Ngữ pháp, Từ vựng, Listening) theo 3 Chặng mục tiêu.
+            </p>
+          </div>
+        </div>
+        <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-[#0071F9]">
+          <span>Mở quản lý Level</span>
+          <i class="fas fa-arrow-right transition-transform group-hover:translate-x-1"></i>
+        </div>
+      </a>
+
+      <a routerLink="/admin/upload/lessons"
+         class="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs hover:border-indigo-500 hover:shadow-md hover:-translate-y-0.5 transition-all">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 text-lg">
+              <i class="fas fa-book-open"></i>
+            </span>
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-500">BƯỚC 2</span>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="text-base font-extrabold text-[#0A2540] group-hover:text-indigo-600 transition-colors">
+              Thêm &amp; Quản lý Lesson
+            </h3>
+            <p class="text-xs leading-relaxed text-slate-500">
+              Thêm bài học vào đúng Level, đặt ngày học (Day), kỹ năng và thứ tự học trong lộ trình.
+            </p>
+          </div>
+        </div>
+        <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-indigo-600">
+          <span>Mở quản lý Lesson</span>
+          <i class="fas fa-arrow-right transition-transform group-hover:translate-x-1"></i>
+        </div>
+      </a>
+
+      <a routerLink="/admin/upload/videos"
+         class="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs hover:border-sky-500 hover:shadow-md hover:-translate-y-0.5 transition-all">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 border border-sky-100 text-sky-600 text-lg">
+              <i class="fas fa-video"></i>
+            </span>
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-500">BƯỚC 3</span>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="text-base font-extrabold text-[#0A2540] group-hover:text-sky-600 transition-colors">
+              Upload Video bài giảng
+            </h3>
+            <p class="text-xs leading-relaxed text-slate-500">
+              Dán link Video Drive, YouTube hoặc MP4, lọc nhanh bài thiếu video và xem trước trực tiếp.
+            </p>
+          </div>
+        </div>
+        <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-sky-600">
+          <span>Mở màn hình Video</span>
+          <i class="fas fa-arrow-right transition-transform group-hover:translate-x-1"></i>
+        </div>
+      </a>
+
+      <a routerLink="/admin/upload/documents"
+         class="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs hover:border-emerald-500 hover:shadow-md hover:-translate-y-0.5 transition-all">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 text-lg">
+              <i class="fas fa-file-pdf"></i>
+            </span>
+            <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-500">BƯỚC 4</span>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="text-base font-extrabold text-[#0A2540] group-hover:text-emerald-600 transition-colors">
+              Upload Tài liệu PDF
+            </h3>
+            <p class="text-xs leading-relaxed text-slate-500">
+              Tải file PDF từ máy lên server hoặc dán link Drive cho cả Bài học lẫn Đề kiểm tra.
+            </p>
+          </div>
+        </div>
+        <div class="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-emerald-600">
+          <span>Mở màn hình PDF</span>
+          <i class="fas fa-arrow-right transition-transform group-hover:translate-x-1"></i>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- 4. QUICK ADMIN SHORTCUTS -->
+  <section class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h3 class="text-sm font-extrabold text-[#0A2540]">Quản lý Đề kiểm tra &amp; Cây khóa học</h3>
+      <p class="text-xs text-slate-500 mt-0.5">Tạo câu hỏi TOEIC Part 1–7 cho 15 đề kiểm tra hoặc xem tổng thể toàn bộ khóa học.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <a routerLink="/admin/tests"
+         class="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-extrabold text-indigo-700 hover:bg-indigo-600 hover:text-white transition">
+        <i class="fas fa-clipboard-list"></i>
+        <span>Danh sách Đề thi</span>
+      </a>
+      <a routerLink="/admin/upload-test-level"
+         class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-[#0071F9] hover:text-[#0071F9] transition">
+        <i class="fas fa-plus"></i>
+        <span>Tạo đề Học phần</span>
+      </a>
+      <a routerLink="/admin/content-hub"
+         class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-[#0071F9] hover:text-[#0071F9] transition">
+        <i class="fas fa-sitemap"></i>
+        <span>Xem tổng quan cây</span>
+      </a>
+    </div>
+  </section>
+
+</div>

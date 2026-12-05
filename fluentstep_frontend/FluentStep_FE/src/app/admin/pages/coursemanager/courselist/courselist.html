@@ -1,44 +1,201 @@
-<div class="course-container">
-  <div *ngIf="loading" class="loading">Đang tải...</div>
-  <div *ngIf="error" class="error">{{ error }}</div>
+<div class="space-y-6">
 
-  <div class="course-card" *ngFor="let course of courses">
-    <div *ngIf="editingCourseId === course.id; else viewMode">
-      <!-- Inline Edit Form -->
-      <input [(ngModel)]="course.title" class="input-title" />
-      <textarea [(ngModel)]="course.description" class="input-desc"></textarea>
-
-      <div class="level-list">
-        <span *ngFor="let level of selectedLevels" class="level-edit">
-          {{ level.title }}
-          <button class="btn-remove" (click)="removeLevel(level)">✖</button>
-        </span>
-      </div>
-
-      <button class="btn-save" (click)="saveChangesInline(course)">Lưu</button>
-      <button class="btn-cancel" (click)="editingCourseId = null">Hủy</button>
+  <!-- Top Header -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-black text-[#0A2540]">Danh sách Khóa học</h1>
+      <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+        Quản lý thông tin chung của khóa học và cấu trúc các Chặng / Học phần bên trong.
+      </p>
     </div>
 
-    <ng-template #viewMode>
-      <!-- Normal View -->
-      <div class="course-thumb-wrapper">
-        <img *ngIf="course.thumbnail" [src]="'assets/images/' + course.thumbnail" class="course-thumb" />
+    <a routerLink="/admin/courses/addcourse"
+       class="inline-flex items-center gap-2 rounded-xl bg-[#0071F9] hover:bg-[#0058CC] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition">
+      <i class="fas fa-plus"></i>
+      <span>Thêm Khóa học mới</span>
+    </a>
+  </div>
+
+  <div *ngIf="notice" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 flex items-center justify-between">
+    <span>{{ notice }}</span>
+    <button type="button" (click)="notice = ''" class="text-xs font-bold underline cursor-pointer">Đóng</button>
+  </div>
+
+  <div *ngIf="loading" class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+    Đang tải danh sách khóa học...
+  </div>
+  <div *ngIf="error" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+    {{ error }}
+  </div>
+
+  <!-- Course Cards -->
+  <div *ngFor="let course of courses" class="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+
+    <!-- EDIT MODE -->
+    <div *ngIf="editingCourseId === course.id; else viewMode" class="p-6 space-y-5">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#0071F9]">Chỉnh sửa khóa học</span>
+          <h2 class="text-lg font-black text-[#0A2540]">{{ course.title }}</h2>
+        </div>
+        <button type="button" (click)="cancelEdit()"
+                class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">
+          Đóng
+        </button>
       </div>
 
-      <div class="course-info" (click)="toggleEdit(course)">
-        <h3 class="course-title">{{ course.title }}</h3>
-        <p class="course-description">{{ course.description }}</p>
-        <small class="course-created">Ngày tạo: {{ course.created_At | date:'MM/dd/yyyy' }}</small>
+      <div class="grid grid-cols-1 gap-4">
+        <div class="space-y-1.5">
+          <label class="block text-xs font-extrabold text-slate-700">Tên khóa học *</label>
+          <input type="text"
+                 [(ngModel)]="editDraft.title"
+                 placeholder="Nhập tên khóa học..."
+                 class="w-full rounded-xl border-slate-300 text-sm font-bold text-[#0A2540] focus:border-[#0071F9] focus:ring-[#0071F9]/20" />
+        </div>
 
-        <div class="course-levels" *ngIf="courseLevels[course.id]?.length">
-          <h4>Levels:</h4>
-          <div class="level-list">
-            <span class="level" *ngFor="let level of courseLevels[course.id]">
-              {{ level.title }} ({{ level.description }})
+        <div class="space-y-1.5">
+          <label class="block text-xs font-extrabold text-slate-700">Mô tả khóa học</label>
+          <textarea [(ngModel)]="editDraft.description"
+                    rows="3"
+                    placeholder="Mô tả ngắn gọn về mục tiêu và lộ trình khóa học..."
+                    class="w-full rounded-xl border-slate-300 text-sm text-slate-700 focus:border-[#0071F9] focus:ring-[#0071F9]/20"></textarea>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-extrabold text-slate-700">
+              Các Học phần (Level) đang thuộc khóa học ({{ selectedLevels.length }})
+            </label>
+            <a [routerLink]="['/admin/upload/levels']" [queryParams]="{ courseId: course.id }"
+               class="text-xs font-bold text-[#0071F9] hover:underline">
+              Quản lý chi tiết Level →
+            </a>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <span *ngFor="let level of selectedLevels"
+                  class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#0A2540]">
+              <span>{{ level.title }}</span>
+              <button type="button"
+                      (click)="removeLevel(level)"
+                      title="Gỡ học phần"
+                      class="flex h-5 w-5 items-center justify-center rounded-full bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition cursor-pointer">
+                <i class="fas fa-times text-[10px]"></i>
+              </button>
             </span>
           </div>
         </div>
       </div>
+
+      <div class="flex items-center gap-3 pt-4 border-t border-slate-100">
+        <button type="button"
+                (click)="saveChangesInline(course)"
+                [disabled]="saving"
+                class="inline-flex items-center gap-2 rounded-xl bg-[#0071F9] hover:bg-[#0058CC] px-5 py-2.5 text-sm font-extrabold text-white shadow-xs disabled:opacity-50 cursor-pointer">
+          <i class="fas fa-save"></i>
+          <span>{{ saving ? 'Đang lưu...' : 'Lưu thay đổi' }}</span>
+        </button>
+        <button type="button"
+                (click)="cancelEdit()"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 px-5 py-2.5 text-sm font-bold text-slate-700 cursor-pointer">
+          Hủy
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW MODE -->
+    <ng-template #viewMode>
+      <div class="p-6 space-y-5">
+        <!-- Course Header Row -->
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-5">
+          <div class="flex flex-col sm:flex-row items-start gap-4 min-w-0 flex-1">
+            <div class="h-24 w-36 shrink-0 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center p-2">
+              <img *ngIf="course.thumbnail"
+                   [src]="'assets/images/' + course.thumbnail"
+                   [alt]="course.title"
+                   class="max-h-full max-w-full object-contain" />
+              <i *ngIf="!course.thumbnail" class="fas fa-book-open text-2xl text-slate-300"></i>
+            </div>
+
+            <div class="min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-extrabold text-[#0071F9]">
+                  {{ (courseStages[course.id] || []).length }} Chặng • {{ (courseLevels[course.id] || []).length }} Học phần
+                </span>
+                <span class="text-xs font-medium text-slate-400">
+                  Ngày tạo: {{ course.created_At | date:'dd/MM/yyyy' }}
+                </span>
+              </div>
+
+              <h2 class="text-xl font-black text-[#0A2540]">{{ course.title }}</h2>
+              <p class="text-sm text-slate-600 leading-relaxed max-w-2xl">
+                {{ course.description || 'Chưa có mô tả cho khóa học này.' }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Explicit Action Buttons -->
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button"
+                    (click)="startEdit(course)"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:border-[#0071F9] hover:text-[#0071F9] px-3.5 py-2 text-xs font-extrabold text-[#0A2540] transition cursor-pointer">
+              <i class="fas fa-pen"></i>
+              <span>Chỉnh sửa</span>
+            </button>
+
+            <a [routerLink]="['/admin/upload/levels']" [queryParams]="{ courseId: course.id }"
+               class="inline-flex items-center gap-1.5 rounded-xl bg-blue-50 border border-blue-200 hover:bg-[#0071F9] hover:text-white px-3.5 py-2 text-xs font-extrabold text-[#0071F9] transition">
+              <i class="fas fa-layer-group"></i>
+              <span>Quản lý Học phần</span>
+            </a>
+
+            <a [routerLink]="['/users/viewcourse', course.id]" target="_blank"
+               class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition">
+              <i class="fas fa-external-link-alt"></i>
+              <span>Xem User</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Grouped Stages & Modules Grid (instead of raw flat grey lines) -->
+        <div *ngIf="(courseStages[course.id] || []).length > 0"
+             class="pt-4 border-t border-slate-100 space-y-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+            Cấu trúc Chặng &amp; Học phần
+          </h3>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div *ngFor="let stage of courseStages[course.id]"
+                 class="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-lg bg-[#0A2540] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                  {{ stage.badge }}
+                </span>
+                <span class="text-[11px] font-bold text-[#0071F9]">Target {{ stage.targetScore }}+</span>
+              </div>
+
+              <p class="text-sm font-extrabold text-[#0A2540]">{{ stage.title }}</p>
+
+              <div class="space-y-1.5">
+                <a *ngFor="let mod of stage.modules; index as mi"
+                   [routerLink]="['/admin/upload/lessons']"
+                   [queryParams]="{ courseId: course.id, levelId: mod.level.id }"
+                   class="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 hover:border-[#0071F9] transition">
+                  <div class="min-w-0">
+                    <span [ngClass]="mod.badgeClass"
+                          class="inline-block rounded border px-1.5 py-0.5 text-[10px] font-extrabold mb-0.5">
+                      {{ stage.stageNumber }}.{{ mi + 1 }} • {{ mod.trackLabel }}
+                    </span>
+                    <p class="text-xs font-bold text-[#0A2540] truncate">{{ mod.shortTitle }}</p>
+                  </div>
+                  <i class="fas fa-chevron-right text-[10px] text-slate-400 shrink-0"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </ng-template>
+
   </div>
 </div>
