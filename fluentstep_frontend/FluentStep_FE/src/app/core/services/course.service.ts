@@ -47,4 +47,8 @@ export class CourseService {
   getFirstCourseWithDetails(): Observable<any> {
     return this.http.get<any>(`${this.apiUrl}/first/details`);
   }
+
+  seedDriveOutline(): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/seed-drive-outline`, {});
+  }
 }

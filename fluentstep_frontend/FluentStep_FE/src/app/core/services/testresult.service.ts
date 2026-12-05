@@ -14,8 +14,12 @@ export class TestResultService {
   constructor(private http: HttpClient) { }
 
   // Gửi kết quả bài kiểm tra đến API
-  submitTestResult(testResultDTO: TestResultDTO): Observable<any> {
-    return this.http.post(`${this.apiUrl}/submit-test-result`, testResultDTO);
+  submitTestResult(testResultDTO: TestResultDTO): Observable<{ message: string; testResultId: number }> {
+    return this.http.post<{ message: string; testResultId: number }>(`${this.apiUrl}/submit-test-result`, testResultDTO);
+  }
+
+  getById(testResultId: number): Observable<TestResultDTO> {
+    return this.http.get<TestResultDTO>(`${this.apiUrl}/${testResultId}`);
   }
 
   getResultByTestId(testId: number): Observable<TestResultDTO> {

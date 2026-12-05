@@ -2,7 +2,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { TestDto, TestUploadDto } from '../models/test.model';  // Chú ý import TestUploadDto ở đây
+import { TestDto, TestUploadDto, ToeicTestUpsertDto, ToeicTestViewDto } from '../models/test.model';  // Chú ý import TestUploadDto ở đây
 import { API_CONFIG } from '../config/api.config';
 
 @Injectable({
@@ -51,7 +51,22 @@ getDetails(id: number): Observable<TestUploadDto> {
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
-// GET api/test - Lấy tất cả bài kiểm tra
+  // GET api/test/{id}/toeic
+  getToeicTest(id: number): Observable<ToeicTestViewDto> {
+    return this.http.get<ToeicTestViewDto>(`${this.baseUrl}/${id}/toeic`);
+  }
+
+  // POST api/test/toeic
+  createToeicTest(payload: ToeicTestUpsertDto): Observable<TestDto> {
+    return this.http.post<TestDto>(`${this.baseUrl}/toeic`, payload);
+  }
+
+  // PUT api/test/{id}/toeic
+  updateToeicTest(id: number, payload: ToeicTestUpsertDto): Observable<TestDto> {
+    return this.http.put<TestDto>(`${this.baseUrl}/${id}/toeic`, payload);
+  }
+
+  // GET api/test - Lấy tất cả bài kiểm tra
   getAll(): Observable<TestDto[]> {
     return this.http.get<TestDto[]>(this.baseUrl);  // Truyền URL API để lấy tất cả bài test
   }

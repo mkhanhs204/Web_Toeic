@@ -6,10 +6,9 @@ export interface Level {
   title: string;
   description: string;
   difficulty: number;
-  price: number;
+  targetScore?: number;
+  price?: number;
   sort_Order: number;
   is_Active: boolean;
   lessons?: Lesson[];
-  purchased?: boolean;
-
 }

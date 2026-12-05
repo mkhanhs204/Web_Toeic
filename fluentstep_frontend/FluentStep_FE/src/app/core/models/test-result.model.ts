@@ -9,4 +9,12 @@ export interface TestResultDTO {
   score: number;
   submittedAt: string;  // ISO 8601 Date string
   answers: AnswerDTO[];
+  totalQuestions?: number;
+  correctCount?: number;
+  listeningCorrect?: number;
+  readingCorrect?: number;
+  listeningScore?: number;
+  readingScore?: number;
+  totalScore?: number;
+  isPassed?: boolean;
 }
