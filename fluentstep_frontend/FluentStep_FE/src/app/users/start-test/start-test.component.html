@@ -20,19 +20,132 @@
           {{ title }}
         </h2>
 
-        <!-- Submit Button -->
-        <button
-          class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em]"
-          (click)="onSubmit()"
-        >
-          <span class="truncate">Submit Test</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button *ngIf="documentEmbedUrl"
+                  type="button"
+                  (click)="showPdfModal = !showPdfModal"
+                  class="flex cursor-pointer items-center gap-1.5 rounded-lg h-10 px-3.5 bg-blue-50 text-primary border border-primary/25 text-xs font-bold hover:bg-blue-100">
+            <span class="material-symbols-outlined text-base">picture_as_pdf</span>
+            <span>{{ showPdfModal ? 'Ẩn đề PDF' : 'Xem đề PDF' }}</span>
+          </button>
+
+          <!-- Submit Button -->
+          <button
+            class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em]"
+            (click)="onSubmit()"
+          >
+            <span class="truncate">Nộp bài</span>
+          </button>
+        </div>
       </header>
 
-      <div class="flex flex-1 overflow-hidden">
+      <!-- Embedded PDF Test Sheet (when Admin attached PDF) -->
+      <div *ngIf="showPdfModal && documentEmbedUrl" class="border-b border-border-light bg-white p-4 shrink-0">
+        <div class="mx-auto max-w-6xl space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-primary uppercase">Đề thi PDF đính kèm</span>
+            <a *ngIf="documentUrl" [href]="documentUrl" target="_blank" rel="noopener" class="text-xs font-bold text-primary hover:underline">
+              Mở ở tab mới ↗
+            </a>
+          </div>
+          <iframe [src]="documentEmbedUrl" title="Đề thi PDF" class="w-full h-[420px] rounded-lg border border-border-light" frameborder="0"></iframe>
+        </div>
+      </div>
+
+      <div class="flex flex-1 overflow-hidden flex-col lg:flex-row">
         <!-- MAIN -->
         <main class="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8" *ngIf="questions.length > 0">
-          <div class="mx-auto max-w-4xl">
+          <!-- TOEIC GROUP MODE (Part 1-7) -->
+          <div *ngIf="isGroupMode && activeGroup as grp" class="mx-auto max-w-6xl space-y-5">
+            <!-- Part / Group Tabs + Progress -->
+            <div class="flex flex-wrap items-center justify-between gap-3 p-4 bg-content-light dark:bg-content-dark rounded-xl border border-border-light dark:border-border-dark">
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  *ngFor="let g of questionGroups; index as gi"
+                  type="button"
+                  (click)="goToGroup(gi)"
+                  [ngClass]="gi === activeGroupIndex
+                    ? 'bg-primary text-white font-bold'
+                    : 'bg-background-light dark:bg-background-dark text-text-muted-light dark:text-text-muted-dark hover:bg-gray-200 dark:hover:bg-gray-700'"
+                  class="px-3 py-1.5 rounded-lg text-xs transition-colors"
+                >
+                  Part {{ g.partNumber }} ({{ g.questions.length }})
+                </button>
+              </div>
+              <div class="text-xs font-medium text-text-muted-light dark:text-text-muted-dark">
+                Answered {{ answeredCount }} / {{ questions.length }}
+                <span *ngIf="passScore" class="ml-2 px-2 py-0.5 rounded bg-primary/10 text-primary font-semibold">
+                  Pass ≥ {{ passScore }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Group Directions & Media (Audio / Photo) -->
+            <div class="p-5 bg-content-light dark:bg-content-dark rounded-xl border border-border-light dark:border-border-dark space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-primary">{{ grp.skill }}</span>
+                  <h3 class="text-base font-bold">{{ grp.title || ('Part ' + grp.partNumber) }}</h3>
+                </div>
+              </div>
+              <p *ngIf="grp.directions" class="text-sm text-text-muted-light dark:text-text-muted-dark">
+                {{ grp.directions }}
+              </p>
+              <audio *ngIf="grp.audioUrl" [src]="grp.audioUrl" controls class="w-full"></audio>
+              <img *ngIf="grp.imageUrl" [src]="grp.imageUrl" alt="TOEIC group prompt"
+                   class="max-h-72 rounded-lg border border-border-light dark:border-border-dark mx-auto object-contain" />
+            </div>
+
+            <!-- Split View when passageContent exists (Part 6 / 7) or Single Column -->
+            <div [ngClass]="grp.passageContent ? 'grid grid-cols-1 lg:grid-cols-2 gap-5 items-start' : 'space-y-4'">
+              <div *ngIf="grp.passageContent"
+                   class="p-5 bg-content-light dark:bg-content-dark rounded-xl border border-border-light dark:border-border-dark lg:sticky lg:top-4 max-h-[70vh] overflow-y-auto space-y-2">
+                <p class="text-xs font-bold uppercase tracking-wider text-primary">Reading Passage</p>
+                <div class="text-sm leading-relaxed whitespace-pre-wrap">{{ grp.passageContent }}</div>
+              </div>
+
+              <div class="space-y-4">
+                <div *ngFor="let q of activeGroupQuestions"
+                     class="bg-content-light dark:bg-content-dark p-5 rounded-xl border border-border-light dark:border-border-dark space-y-4">
+                  <div class="flex items-start justify-between gap-3">
+                    <p class="text-base font-semibold leading-normal">
+                      <span class="inline-block px-2 py-0.5 rounded bg-primary/15 text-primary text-xs font-mono mr-2">
+                        Q{{ q.questionNumber }}
+                      </span>
+                      {{ q.text }}
+                    </p>
+                    <label class="flex items-center gap-1.5 cursor-pointer text-xs text-text-muted-light dark:text-text-muted-dark shrink-0">
+                      <input type="checkbox"
+                             class="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                             [checked]="q.flagged"
+                             (change)="toggleFlag(q, $event.target.checked)" />
+                      <span>Flag</span>
+                    </label>
+                  </div>
+
+                  <audio *ngIf="q.audioUrl" [src]="q.audioUrl" controls class="w-full"></audio>
+                  <img *ngIf="q.imageUrl" [src]="q.imageUrl" alt="Question image"
+                       class="max-h-64 rounded-lg border border-border-light dark:border-border-dark object-contain" />
+
+                  <div class="flex flex-col gap-2.5">
+                    <label *ngFor="let opt of q.options"
+                           class="flex items-center gap-3 rounded-lg border border-border-light dark:border-border-dark p-3.5 cursor-pointer hover:border-primary transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+                      <input type="radio"
+                             class="h-4 w-4 text-primary focus:ring-primary"
+                             [name]="'group_q_' + q.id"
+                             [value]="opt.key"
+                             [checked]="q.selectedOption === opt.key"
+                             (change)="selectOption(q, opt.key)" />
+                      <span class="text-sm font-medium">{{ opt.key }}. {{ opt.text }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LEGACY FLAT MODE -->
+          <div *ngIf="!isGroupMode" class="mx-auto max-w-4xl">
             <!-- Progress + Flag -->
             <div
               class="flex flex-col gap-3 p-4 bg-content-light dark:bg-content-dark rounded-xl border border-border-light dark:border-border-dark mb-6"
@@ -169,22 +282,22 @@
               Question
             </h3>
             <div class="grid grid-cols-5 gap-2">
-              <button
-                *ngFor="let q of questions; let i = index"
-                (click)="goToQuestion(i)"
-                class="flex items-center justify-center size-10 rounded-lg font-medium"
-                [ngClass]="{
-                  'bg-primary text-white ring-2 ring-primary': isCurrent(i),
-                  'bg-yellow-500/20 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-400 ring-2 ring-yellow-500':
-                    !isCurrent(i) && q.flagged,
-                  'bg-green-500/20 text-green-700 dark:bg-green-500/10 dark:text-green-400':
-                    !isCurrent(i) && !q.flagged && isAnswered(q),
-                  'bg-background-light dark:bg-background-dark hover:bg-gray-200 dark:hover:bg-gray-700':
-                    !isCurrent(i) && !q.flagged && !isAnswered(q)
-                }"
-              >
-                {{ i + 1 }}
-              </button>
+                <button
+                  *ngFor="let q of questions; let i = index"
+                  (click)="goToQuestion(i)"
+                  class="flex items-center justify-center size-10 rounded-lg font-medium"
+                  [ngClass]="{
+                    'bg-primary text-white ring-2 ring-primary': isCurrent(i),
+                    'bg-yellow-500/20 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-400 ring-2 ring-yellow-500':
+                      !isCurrent(i) && q.flagged,
+                    'bg-green-500/20 text-green-700 dark:bg-green-500/10 dark:text-green-400':
+                      !isCurrent(i) && !q.flagged && isAnswered(q),
+                    'bg-background-light dark:bg-background-dark hover:bg-gray-200 dark:hover:bg-gray-700':
+                      !isCurrent(i) && !q.flagged && !isAnswered(q)
+                  }"
+                >
+                  {{ isGroupMode ? q.questionNumber : (i + 1) }}
+                </button>
             </div>
           </div>
         </aside>
@@ -195,20 +308,20 @@
         class="flex items-center justify-end gap-3 border-t border-solid border-border-light dark:border-border-dark px-6 py-3 bg-content-light dark:bg-content-dark z-10 shrink-0"
       >
         <button
-          class="flex min-w-[84px] cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-4 bg-transparent text-text-light dark:text-text-dark text-sm font-bold leading-normal tracking-[0.015em] border border-border-light dark:border-border-dark hover:bg-background-light dark:hover:bg-background-dark"
+          class="flex min-w-[84px] cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-4 bg-transparent text-text-light dark:text-text-dark text-sm font-bold leading-normal tracking-[0.015em] border border-border-light dark:border-border-dark hover:bg-background-light dark:hover:bg-background-dark disabled:opacity-40"
           (click)="prev()"
-          [disabled]="activeQuestionIndex === 0"
+          [disabled]="isPrevDisabled()"
         >
           <span class="material-symbols-outlined text-lg">arrow_back</span>
-          <span class="truncate">Previous</span>
+          <span class="truncate">{{ isGroupMode ? 'Previous Part' : 'Previous' }}</span>
         </button>
 
         <button
-          class="flex min-w-[84px] cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-4 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em]"
+          class="flex min-w-[84px] cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-4 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em] disabled:opacity-40"
           (click)="next()"
-          [disabled]="activeQuestionIndex === questions.length - 1"
+          [disabled]="isNextDisabled()"
         >
-          <span class="truncate">Next</span>
+          <span class="truncate">{{ isGroupMode ? 'Next Part' : 'Next' }}</span>
           <span class="material-symbols-outlined text-lg">arrow_forward</span>
         </button>
       </footer>
@@ -279,13 +392,18 @@
         </div>
 
         <!-- score box -->
-        <div class="mb-8 rounded-xl bg-gray-50 px-6 py-5 text-center">
-          <p class="text-xs font-semibold tracking-[0.18em] text-gray-500 mb-2">
-            YOUR SCORE
+        <div class="mb-8 rounded-xl bg-gray-50 px-6 py-5 text-center space-y-2">
+          <p class="text-xs font-semibold tracking-[0.18em] text-gray-500">
+            {{ totalScore !== null ? 'TOEIC SCALED SCORE' : 'YOUR SCORE' }}
           </p>
-          <p class="text-4xl font-extrabold text-primary mb-1">
-            {{ scorePercent }}
+          <p class="text-4xl font-extrabold text-primary">
+            {{ totalScore !== null ? (totalScore + ' / 990') : scorePercent }}
           </p>
+          <div *ngIf="listeningScore !== null && readingScore !== null"
+               class="flex justify-center gap-4 text-xs font-semibold text-gray-600 pt-1">
+            <span>Listening: {{ listeningScore }} / 495</span>
+            <span>Reading: {{ readingScore }} / 495</span>
+          </div>
           <p class="text-sm text-gray-500">
             {{ correctCount }} out of {{ totalQuestions }} correct
           </p>
@@ -450,6 +568,9 @@
           </h2>
           <p class="text-sm text-gray-500">
             Are you sure you want to submit this test? Once submitted, you will not be able to change your answers.
+          </p>
+          <p *ngIf="unansweredCount > 0" class="text-xs text-yellow-600 font-medium mt-2">
+            Note: {{ unansweredCount }} unanswered question(s) will be recorded as blank.
           </p>
         </div>
 

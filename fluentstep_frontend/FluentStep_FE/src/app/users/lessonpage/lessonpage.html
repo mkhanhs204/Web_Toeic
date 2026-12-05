@@ -1,414 +1,598 @@
-<!DOCTYPE html>
+<div class="min-h-screen flex flex-col bg-background-light dark:bg-background-dark text-navy dark:text-slate-100">
 
-<html class="light" lang="en">
-<head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Course Lesson Page</title> 
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com" rel="preconnect"/>
-<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@100..900&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
-<style>
-.material-symbols-outlined {
-  font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24
-}
-</style>
+  <!-- Sticky Modern Study Room Header -->
+  <header class="sticky top-0 z-40 border-b border-border-light dark:border-border-dark bg-white/90 dark:bg-card-dark/95 backdrop-blur-md">
+    <div class="mx-auto flex h-16 max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
 
-<script>
-tailwind.config = {
-  darkMode: "class",
-  theme: {
-    extend: {
-      colors: {
-        "primary": "#42a1ff",
-        "background-light": "#f5f7f8",
-        "background-dark": "#0f1923",
-      },
-      fontFamily: {"display": ["Lexend", "sans-serif"]},
-      borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
-    },
-  },
-}
-</script>
-</head>
+      <!-- Left: Brand + Course Title -->
+      <div class="flex items-center gap-4 min-w-0">
+        <a routerLink="/" class="flex items-center gap-2 shrink-0 group">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary-hover text-white shadow-sm">
+            <span class="material-symbols-outlined !text-xl">auto_stories</span>
+          </div>
+          <span class="hidden sm:inline text-base font-extrabold tracking-tight text-navy dark:text-white">
+            Fluent<span class="text-primary">Step</span>
+          </span>
+        </a>
 
-<body class="font-display bg-background-light dark:bg-background-dark text-[#212529] dark:text-gray-200">
+        <div class="hidden md:block h-5 w-px bg-border-light"></div>
 
-<div class="relative flex h-auto min-h-screen w-full flex-col group/design-root overflow-x-hidden">
-
-<!-- TopNavBar -->
-<header class="sticky top-0 z-40 bg-white dark:bg-[#0A2540] dark:text-white border-b border-gray-200 dark:border-gray-700 h-[60px]">
-  <div class="max-w-screen-2xl mx-auto flex items-center justify-between px-4 py-2 h-14">
-
-    <!-- Logo + Title -->
-    <div class="flex items-center gap-2">
-      <div class="size-5 text-primary">
-        <svg fill="none" viewBox="0 0 48 48">
-          <path fill="currentColor"
-            d="M24 .757L47.243 24 24 47.243.757 24 24 .757zM21 35.757V12.243L9.243 24 21 35.757z"/>
-        </svg>
+        <a [routerLink]="['/users/viewcourse', currentCourse?.id || 1]"
+           class="hidden md:inline-flex items-center gap-1.5 truncate text-sm font-semibold text-slate-600 hover:text-primary transition-colors">
+          <span class="material-symbols-outlined !text-lg">arrow_back</span>
+          <span class="truncate">{{ currentCourse?.title || 'Quay lại Lộ trình TOEIC' }}</span>
+        </a>
       </div>
-      <a href="#">
-      <h2 class="text-base font-semibold">Course Platform</h2>
-      </a>
-    </div>
 
-    <!-- Right side -->
-    <div class="flex items-center gap-6">
+      <!-- Right: Circular Progress + User Avatar -->
+      <div class="flex items-center gap-3 sm:gap-4">
+        <a [routerLink]="['/users/viewcourse', currentCourse?.id || 1]"
+           class="md:hidden inline-flex items-center gap-1 rounded-xl border border-border-light px-3 py-1.5 text-xs font-bold text-navy">
+          <span class="material-symbols-outlined !text-base">arrow_back</span>
+          <span>Lộ trình</span>
+        </a>
 
-      <a href="#" class="text-sm font-medium hover:text-primary dark:hover:text-primary">
-        Back to Dashboard
-      </a>
+        <!-- Progress Ring -->
+        <div class="flex items-center gap-2 rounded-full border border-border-light bg-background-light px-3 py-1">
+          <div class="relative h-8 w-8">
+            <svg class="h-8 w-8" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="54" stroke="#E2E8F0" stroke-width="10" fill="none" />
+              <circle cx="60" cy="60" r="54" stroke="#0071F9" stroke-width="10"
+                      stroke-linecap="round" fill="none"
+                      class="transform -rotate-90 origin-center transition-all duration-300"
+                      [attr.stroke-dasharray]="339.292"
+                      [attr.stroke-dashoffset]="getCourseProgressStrokeDashoffset()" />
+            </svg>
+            <span class="absolute inset-0 flex items-center justify-center text-[10px] font-extrabold text-primary">
+              {{ getCourseProgressPercent() }}%
+            </span>
+          </div>
+          <span class="hidden sm:inline text-xs font-bold text-slate-600">Tiến độ khóa</span>
+        </div>
 
-      <div class="flex items-center gap-3">
-
-        <!-- Progress (scale nhỏ lại) -->
-        <div class="relative scale-75">
-          <svg class="w-14 h-14" viewBox="0 0 120 120">
-            <circle cx="60" cy="60" r="54" stroke="#e6e6e6" stroke-width="8" fill="none"/>
-            <circle cx="60" cy="60" r="54" stroke="#42a1ff" stroke-width="8"
-              stroke-linecap="round" fill="none"
-              class="transform -rotate-90 origin-center transition-all duration-300"
-              [attr.stroke-dasharray]="339.292"
-              [attr.stroke-dashoffset]="getCourseProgressStrokeDashoffset()"/>
-          </svg>
-          <span class="absolute inset-0 flex items-center justify-center text-xs font-bold transition-all duration-300">
-            {{ getCourseProgressPercent() }}%
+        <!-- Real Auth User Avatar -->
+        <div class="flex items-center gap-2 rounded-full border border-border-light bg-white py-1 pl-1 pr-3">
+          <img *ngIf="getCurrentUser()?.avatarUrl"
+               [src]="getCurrentUser()?.avatarUrl"
+               alt="User Avatar"
+               class="h-8 w-8 rounded-full object-cover" />
+          <div *ngIf="!getCurrentUser()?.avatarUrl"
+               class="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-white">
+            {{ (getCurrentUser()?.full_Name || 'U').slice(0, 1).toUpperCase() }}
+          </div>
+          <span class="hidden sm:inline max-w-[110px] truncate text-xs font-bold text-navy">
+            {{ getCurrentUser()?.full_Name || 'Học viên' }}
           </span>
         </div>
+      </div>
 
-        <!-- Notification -->
-        <button class="size-8 flex items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600">
-          <span class="material-symbols-outlined text-base">notifications</span>
-        </button>
+    </div>
+  </header>
 
-        <!-- Avatar -->
-        <div class="rounded-full size-8 bg-center bg-cover"
-          style='background-image:url("https://lh3.googleusercontent.com/aida-public/AB6AXuAYU2OnczqrIghaURm3bXCO6JjPto7KIgihVk8hvjElUArBtGmxZDs8gNn8rRcKRKNqLIgg31t8dYLskrjcfxbyTS6Nz3OwYsyjI2mqSfllyPnZviRNVTFhFOlpsnaYFymOMX-lOqrj30LB0jKCnrYHgT5-2Nc7GVMmC_xT8MY2emVjwXttIHrJQVHVYlnjHDN8S0CqflVkqKi_J7_gGVB0p3W4mYBZhKmI_KH6X4cNjZljLt2V86x5XfP6HDCt4DbStyiEhmh8ybDM");'>
+  <!-- Main Study Workspace -->
+  <main class="mx-auto w-full max-w-screen-2xl flex-grow px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <div class="grid grid-cols-12 gap-6 lg:gap-8">
+
+      <!-- LEFT COLUMN: VIDEO PLAYER + CONTROLS + TABS -->
+      <div class="col-span-12 lg:col-span-8 space-y-6">
+
+        <!-- Breadcrumb & Title Card -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
+            <a routerLink="/" class="hover:text-primary transition-colors">Trang chủ</a>
+            <span>/</span>
+            <a [routerLink]="['/users/viewcourse', currentCourse?.id || 1]" class="hover:text-primary transition-colors">
+              {{ currentCourse?.title || 'Khóa học' }}
+            </a>
+            <span>/</span>
+            <span class="text-navy font-bold">{{ currentSection?.title || 'Chọn một phần học' }}</span>
+          </div>
+
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-navy dark:text-white">
+            {{ currentSection?.title || 'Chào mừng đến với Phòng học FluentStep' }}
+          </h1>
         </div>
 
-      </div>
-    </div>
+        <!-- Video Player Container -->
+        <div class="relative flex items-center justify-center bg-slate-950 aspect-video rounded-3xl overflow-hidden shadow-soft border border-border-light">
+          <ng-container *ngIf="videoEmbedUrl || cloudinaryVideoUrl; else noVideo">
+            <!-- YouTube Player Container (for YouTube videos with API) -->
+            <div *ngIf="isYouTubeVideo && currentSection?.id"
+                 id="youtube-player"
+                 [class.opacity-0]="videoTransitioning"
+                 [class.opacity-100]="!videoTransitioning"
+                 class="w-full h-full transition-opacity duration-150 ease-in-out">
+            </div>
 
-  </div>
-</header>
+            <!-- Cloudinary Video Player -->
+            <video *ngIf="isCloudinaryVideo && cloudinaryVideoUrl"
+                   id="cloudinary-video"
+                   [src]="cloudinaryVideoUrl"
+                   [class.opacity-0]="videoTransitioning"
+                   [class.opacity-100]="!videoTransitioning"
+                   class="w-full h-full transition-opacity duration-150 ease-in-out"
+                   controls
+                   preload="metadata"
+                   (play)="onCloudinaryVideoPlay()"
+                   (pause)="onCloudinaryVideoPause()"
+                   (timeupdate)="onCloudinaryVideoTimeUpdate()"
+                   (ended)="onCloudinaryVideoEnded()"
+                   (loadedmetadata)="onCloudinaryVideoLoaded()">
+              Trình duyệt của bạn không hỗ trợ phát video.
+            </video>
 
-<!-- Main Content Area -->
-<main class="w-full max-w-screen-2xl mx-auto px-10 py-8">
-<div class="grid grid-cols-12 gap-6">
+            <!-- Iframe for Google Drive / Fallback -->
+            <iframe *ngIf="!isYouTubeVideo && !isCloudinaryVideo && videoEmbedUrl"
+                    [src]="videoEmbedUrl"
+                    [class.opacity-0]="videoTransitioning"
+                    [class.opacity-100]="!videoTransitioning"
+                    [class.hidden]="isYouTubeVideo && currentSection?.id && youtubePlayer"
+                    class="w-full h-full transition-opacity duration-150 ease-in-out"
+                    frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                    (load)="onIframeLoad()"
+                    (click)="markVideoAsPlaying()">
+            </iframe>
+          </ng-container>
 
-<!-- Left Column -->
-<div class="col-span-12 lg:col-span-8">
+          <ng-template #noVideo>
+            <div [class.opacity-0]="videoTransitioning"
+                 [class.opacity-100]="!videoTransitioning"
+                 class="flex flex-col items-center justify-center gap-2 w-full h-full bg-gradient-to-br from-navy to-slate-900 text-slate-300 transition-opacity duration-150 ease-in-out p-6 text-center">
+              <span class="material-symbols-outlined !text-5xl text-sky-400/70">smart_display</span>
+              <p class="text-sm font-semibold">Video bài giảng đang được cập nhật — bạn có thể xem Tài liệu PDF hoặc Từ vựng bên dưới</p>
+            </div>
+          </ng-template>
+        </div>
 
-<!-- Breadcrumbs -->
-<div class="flex flex-wrap gap-2 mb-4">
-<a class="text-[#6C757D] dark:text-gray-400 text-sm font-medium leading-normal hover:text-primary" href="#">Course Home</a>
-<span class="text-[#6C757D] dark:text-gray-400 text-sm font-medium leading-normal">/</span>
-<a class="text-[#6C757D] dark:text-gray-400 text-sm font-medium leading-normal hover:text-primary" href="#">{{ currentCourse?.title || 'Course' }}</a>
-<span class="text-[#6C757D] dark:text-gray-400 text-sm font-medium leading-normal">/</span>
-<span class="text-[#212529] dark:text-white text-sm font-medium leading-normal">{{ currentSection?.title || 'Select a section' }}</span>
-</div>
+        <!-- Section Navigation Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-light bg-white p-4 shadow-sm">
+          <button type="button"
+                  [disabled]="!hasPreviousSection()"
+                  (click)="goToPreviousSection()"
+                  [class.opacity-40]="!hasPreviousSection()"
+                  [class.cursor-not-allowed]="!hasPreviousSection()"
+                  class="inline-flex h-10 items-center gap-2 rounded-xl border border-border-light bg-background-light px-4 text-sm font-bold text-navy hover:bg-slate-200/70 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined !text-lg">arrow_back</span>
+            <span>Bài trước</span>
+          </button>
 
-<!-- Title -->
-<h1 class="text-[#212529] dark:text-white tracking-tight text-[32px] font-bold leading-tight text-left pb-4">
-  {{ currentSection?.title || 'Welcome to the Course' }}
-</h1>
+          <div class="flex items-center gap-2">
+            <button type="button"
+                    (click)="setActiveTab('vocabularies')"
+                    class="inline-flex h-10 items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 text-xs font-bold text-secondary hover:bg-indigo-100 transition-colors cursor-pointer">
+              <span class="material-symbols-outlined !text-base">style</span>
+              <span>Từ vựng ({{ vocabularies.length }})</span>
+            </button>
+            <button type="button"
+                    *ngIf="currentLessonId > 0"
+                    (click)="goToTest(currentLessonId)"
+                    class="inline-flex h-10 items-center gap-1.5 rounded-xl bg-amber-50 px-3.5 text-xs font-bold text-amber-700 hover:bg-amber-100 transition-colors cursor-pointer">
+              <span class="material-symbols-outlined !text-base">quiz</span>
+              <span>Quiz bài học</span>
+            </button>
+          </div>
 
-<!-- Video Player -->
-<div class="relative flex items-center justify-center bg-black aspect-video rounded-xl overflow-hidden">
-  <ng-container *ngIf="videoEmbedUrl || cloudinaryVideoUrl; else noVideo">
-    <!-- YouTube Player Container (for YouTube videos with API) -->
-    <div *ngIf="isYouTubeVideo && currentSection?.id" 
-         id="youtube-player"
-         [class.opacity-0]="videoTransitioning"
-         [class.opacity-100]="!videoTransitioning"
-         class="w-full h-full transition-opacity duration-150 ease-in-out">
-    </div>
-    
-    <!-- Cloudinary Video Player (HTML5 video element) -->
-    <video *ngIf="isCloudinaryVideo && cloudinaryVideoUrl"
-           id="cloudinary-video"
-           [src]="cloudinaryVideoUrl"
-           [class.opacity-0]="videoTransitioning"
-           [class.opacity-100]="!videoTransitioning"
-           class="w-full h-full transition-opacity duration-150 ease-in-out"
-           controls
-           preload="metadata"
-           (play)="onCloudinaryVideoPlay()"
-           (pause)="onCloudinaryVideoPause()"
-           (timeupdate)="onCloudinaryVideoTimeUpdate()"
-           (ended)="onCloudinaryVideoEnded()"
-           (loadedmetadata)="onCloudinaryVideoLoaded()">
-      Your browser does not support the video tag.
-    </video>
-    
-    <!-- Iframe for Google Drive videos or fallback for YouTube -->
-    <iframe *ngIf="!isYouTubeVideo && !isCloudinaryVideo && videoEmbedUrl"
-      [src]="videoEmbedUrl" 
-      [class.opacity-0]="videoTransitioning"
-      [class.opacity-100]="!videoTransitioning"
-      [class.hidden]="isYouTubeVideo && currentSection?.id && youtubePlayer"
-      class="w-full h-full transition-opacity duration-150 ease-in-out"
-      frameborder="0" 
-      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-      allowfullscreen
-      (load)="onIframeLoad()"
-      (click)="markVideoAsPlaying()">
-    </iframe>
-  </ng-container>
-  <ng-template #noVideo>
-    <div [class.opacity-0]="videoTransitioning"
-         [class.opacity-100]="!videoTransitioning"
-         class="flex items-center justify-center w-full h-full bg-gray-900 transition-opacity duration-150 ease-in-out">
-      <p class="text-white">Chưa có video</p>
-    </div>
-  </ng-template>
-</div>
+          <button type="button"
+                  [disabled]="!hasNextSection() && !canGoToTest()"
+                  (click)="goToNextSection()"
+                  [class.opacity-40]="!hasNextSection() && !canGoToTest()"
+                  [class.cursor-not-allowed]="!hasNextSection() && !canGoToTest()"
+                  class="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white shadow-sm shadow-primary/25 hover:bg-primary-hover transition-colors cursor-pointer">
+            <span>{{ canGoToTest() ? 'Làm Quiz cuối bài' : 'Phần tiếp theo' }}</span>
+            <span class="material-symbols-outlined !text-lg">{{ canGoToTest() ? 'quiz' : 'arrow_forward' }}</span>
+          </button>
+        </div>
 
+        <!-- Study Content Card with Modern Pill Tabs -->
+        <div class="rounded-3xl border border-border-light bg-white p-5 sm:p-7 shadow-card space-y-6">
 
-<!-- Tools -->
-<div class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-6">
+          <!-- Pill Navigation -->
+          <div class="inline-flex flex-wrap gap-1.5 rounded-2xl bg-background-light p-1.5 border border-border-light">
+            <button type="button"
+                    (click)="setActiveTab('transcript')"
+                    [ngClass]="activeTab === 'transcript'
+                      ? 'bg-white text-primary shadow-sm'
+                      : 'text-slate-600 hover:text-navy'"
+                    class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold transition-all cursor-pointer">
+              <span class="material-symbols-outlined !text-lg">menu_book</span>
+              <span>Lý thuyết</span>
+            </button>
 
-<div class="flex justify-between items-center gap-4 mb-6">
-<button 
-  [disabled]="!hasPreviousSection()"
-  (click)="goToPreviousSection()"
-  [class.opacity-50]="!hasPreviousSection()"
-  [class.cursor-not-allowed]="!hasPreviousSection()"
-  [class.cursor-pointer]="hasPreviousSection()"
-  class="flex max-w-[480px] items-center justify-center overflow-hidden rounded-lg h-10 bg-gray-100 dark:bg-gray-700 text-[#212529] dark:text-white gap-2 text-sm font-medium leading-normal tracking-[0.015em] min-w-0 px-4 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:hover:bg-gray-100 disabled:dark:hover:bg-gray-700">
-<span class="material-symbols-outlined text-base">arrow_back</span>
-<span class="truncate">Previous Section</span>
-</button>
+            <button type="button"
+                    (click)="setActiveTab('vocabularies')"
+                    [ngClass]="activeTab === 'vocabularies'
+                      ? 'bg-white text-primary shadow-sm'
+                      : 'text-slate-600 hover:text-navy'"
+                    class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold transition-all cursor-pointer">
+              <span class="material-symbols-outlined !text-lg">style</span>
+              <span>Từ vựng</span>
+              <span class="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-extrabold text-primary">
+                {{ vocabularies.length }}
+              </span>
+            </button>
 
-<div class="flex gap-2">
-<button class="p-2 text-gray-600 dark:text-gray-300 hover:text-primary dark:hover:text-primary">
-<span class="material-symbols-outlined">bookmark_add</span>
-</button>
-<button class="p-2 text-gray-600 dark:text-gray-300 hover:text-primary dark:hover:text-primary">
-<span class="material-symbols-outlined">download</span>
-</button>
-<button class="p-2 text-gray-600 dark:text-gray-300 hover:text-primary dark:hover:text-primary">
-<span class="material-symbols-outlined">forum</span>
-</button>
-</div>
+            <button type="button"
+                    (click)="setActiveTab('notes')"
+                    [ngClass]="activeTab === 'notes'
+                      ? 'bg-white text-primary shadow-sm'
+                      : 'text-slate-600 hover:text-navy'"
+                    class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold transition-all cursor-pointer">
+              <span class="material-symbols-outlined !text-lg">edit_note</span>
+              <span>Ghi chú cá nhân</span>
+            </button>
 
-<button 
-  [disabled]="!hasNextSection() && !canGoToTest()"
-  (click)="goToNextSection()"
-  [class.opacity-50]="!hasNextSection() && !canGoToTest()"
-  [class.cursor-not-allowed]="!hasNextSection() && !canGoToTest()"
-  [class.cursor-pointer]="hasNextSection() || canGoToTest()"
-  class="flex max-w-[480px] items-center justify-center overflow-hidden rounded-lg h-10 bg-primary text-white gap-2 text-sm font-bold leading-normal tracking-[0.015em] min-w-0 px-4 hover:opacity-90 disabled:hover:opacity-50">
-<span class="truncate">{{ canGoToTest() ? 'Next Test' : 'Next Section' }}</span>
-<span class="material-symbols-outlined text-base">{{ canGoToTest() ? 'quiz' : 'arrow_forward' }}</span>
-</button>
-</div>
+            <button type="button"
+                    (click)="setActiveTab('qa')"
+                    [ngClass]="activeTab === 'qa'
+                      ? 'bg-white text-primary shadow-sm'
+                      : 'text-slate-600 hover:text-navy'"
+                    class="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold transition-all cursor-pointer">
+              <span class="material-symbols-outlined !text-lg">help</span>
+              <span>Hỏi đáp &amp; Mẹo thi</span>
+            </button>
+          </div>
 
-<!-- Tabs -->
-<div>
-  <div class="border-b border-gray-200 dark:border-gray-700">
-    <nav aria-label="Tabs" class="-mb-px flex gap-6">
-
-      <!-- Transcript Tab -->
-      <button
-        (click)="setActiveTab('transcript')"
-        [ngClass]="activeTab === 'transcript' 
-          ? 'border-primary text-primary' 
-          : 'border-transparent text-gray-500 dark:text-gray-400'"
-        class="shrink-0 border-b-2 px-1 pb-4 text-sm font-medium"
-      >
-        Content
-      </button>
-
-      <!-- Notes Tab -->
-      <button
-        (click)="setActiveTab('notes')"
-        [ngClass]="activeTab === 'notes' 
-          ? 'border-primary text-primary' 
-          : 'border-transparent text-gray-500 dark:text-gray-400'"
-        class="shrink-0 border-b-2 px-1 pb-4 text-sm font-medium"
-      >
-        Notes
-      </button>
-
-      <!-- Q&A Tab -->
-      <button
-        (click)="setActiveTab('qa')"
-        [ngClass]="activeTab === 'qa' 
-          ? 'border-primary text-primary' 
-          : 'border-transparent text-gray-500 dark:text-gray-400'"
-        class="shrink-0 border-b-2 px-1 pb-4 text-sm font-medium"
-      >
-        Q&A
-      </button>
-
-    </nav>
-  </div>
-
-  <!-- Transcript Content -->
-  <div *ngIf="activeTab === 'transcript'" class="mt-4 p-4 bg-gray-100 dark:bg-gray-800 rounded-md">
-    <div [innerHTML]="currentSection?.theory_Content"></div>
-  </div>
-
-  <!-- Notes Content -->
-  <div *ngIf="activeTab === 'notes'" class="py-6">
-    <p class="text-[#6C757D] dark:text-gray-400">Your personal notes for this lesson will appear here.</p>
-    <textarea
-      class="mt-4 w-full rounded-lg border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 p-3 text-sm
-             focus:ring-primary focus:border-primary"
-      placeholder="Add your notes..."
-      rows="4"
-    ></textarea>
-  </div>
-
-  <!-- Q&A Content -->
-  <div *ngIf="activeTab === 'qa'" class="py-6">
-    <p class="text-gray-600 dark:text-gray-300">Q&A content will be displayed here...</p>
-  </div>
-</div>
-
-
-</div>
-</div>
-
-<!-- Right Column Sidebar -->
-<aside class="col-span-12 lg:col-span-4">
-<div class="sticky top-24 bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-
-<!-- <h3 class="text-lg font-bold mb-4" >{{currentCourse?.title}}</h3> -->
-
-<!-- Accordion Menu -->
-<div class="space-y-4 accordion">
-  <div *ngIf="loading" class="text-center py-4">
-    <p class="text-gray-500">Đang tải dữ liệu...</p>
-  </div>
-
-  <!-- Levels -->
-  <div *ngFor="let level of filteredLevels" class="mb-6">
-<h1 class="text-xl font-bold text-indigo-600 mb-4 text-center bg-white border border-gray-200 shadow-md rounded-xl">
-    {{ level.title }}
-</h1>
-<div class="relative mb-6">
-<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">search</span>
-<input class="w-full rounded-lg border-gray-300 dark:border-gray-600 bg-background-light dark:bg-gray-700 py-2 pl-10 pr-4 text-sm focus:ring-primary focus:border-primary"
-placeholder="Search lessons..." type="search"/>
-</div>
-
-    <!-- sử dụng padding px-2 -->
-    
-    <!-- Lessons trong Level -->
-    <div *ngFor="let lesson of level.lessons" class="lesson mb-2">
-      <button class="lesson-btn flex w-full items-center justify-between text-left font-bold"
-              [class.text-[#212529]]="currentLessonId === lesson.id"
-              [class.dark:text-white]="currentLessonId === lesson.id"
-              [class.text-gray-600]="currentLessonId !== lesson.id"
-              [class.dark:text-gray-300]="currentLessonId !== lesson.id"
-              (click)="onLessonClick(lesson)">
-        <span>{{ lesson.title }}</span>
-        <span class="material-symbols-outlined icon transition-transform duration-300"
-              [class.rotate-180]="currentLessonId === lesson.id">expand_more</span>
-      </button>
-
-      <ul class="lesson-content mt-3 space-y-1 pl-2 border-l-2 border-primary overflow-hidden transition-all duration-300 ease-in-out"
-          [style.max-height]="currentLessonId === lesson.id ? '500px' : '0'">
-        <li *ngFor="let section of (currentLessonId === lesson.id ? sections : [])" 
-            (click)="selectSection(section)"
-            [class.bg-primary/20]="currentSection?.id === section.id"
-            [class.dark:bg-primary/30]="currentSection?.id === section.id"
-            [class.ring-2]="isSectionCompleted(section.id!)"
-            [class.ring-green-500]="isSectionCompleted(section.id!)"
-            [class.ring-opacity-50]="isSectionCompleted(section.id!)"
-            class="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-200 relative">
-          <!-- Icon indicating current/playing section -->
-          <span *ngIf="currentSection?.id === section.id" 
-                class="material-symbols-outlined text-primary text-xl z-10" 
-                style="font-variation-settings: 'FILL' 1;">play_circle</span>
-          <!-- Icon for completed section -->
-          <span *ngIf="currentSection?.id !== section.id && isSectionCompleted(section.id!)" 
-                class="material-symbols-outlined text-green-500 text-xl z-10" 
-                style="font-variation-settings: 'FILL' 1;">check_circle</span>
-          <!-- Icon for incomplete section -->
-          <span *ngIf="currentSection?.id !== section.id && !isSectionCompleted(section.id!)" 
-                class="material-symbols-outlined text-gray-400 dark:text-gray-500 text-xl z-10">radio_button_unchecked</span>
-          
-          <!-- Section title and progress -->
-          <div class="flex-1 min-w-0 z-10">
-            <span [class.text-primary]="currentSection?.id === section.id"
-                  [class.font-semibold]="currentSection?.id === section.id"
-                  [class.text-[#6C757D]]="currentSection?.id !== section.id"
-                  [class.dark:text-gray-400]="currentSection?.id !== section.id"
-                  class="text-sm block truncate">{{ section.title }}</span>
-            <!-- Progress bar for section -->
-            <div *ngIf="section.id && getSectionProgressPercent(section.id) > 0" 
-                 class="mt-1 h-1 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-              <div class="h-full bg-primary transition-all duration-300"
-                   [style.width.%]="getSectionProgressPercent(section.id)">
+          <!-- Tab 1: Lý thuyết & Tài liệu PDF -->
+          <div *ngIf="activeTab === 'transcript'" class="space-y-5">
+            <!-- Embedded PDF Viewer when section has document_Url -->
+            <div *ngIf="documentEmbedUrl" class="rounded-2xl border border-primary/25 bg-white overflow-hidden shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-primary/5 border-b border-primary/15 px-4 py-3">
+                <div class="flex items-center gap-2 text-sm font-bold text-navy">
+                  <span class="material-symbols-outlined text-primary !text-xl">picture_as_pdf</span>
+                  <span>Tài liệu PDF lý thuyết / bài tập</span>
+                </div>
+                <a *ngIf="currentSection?.document_Url"
+                   [href]="currentSection?.document_Url"
+                   target="_blank"
+                   rel="noopener"
+                   class="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-primary-hover transition-colors">
+                  <span>Mở toàn màn hình</span>
+                  <span class="material-symbols-outlined !text-sm">open_in_new</span>
+                </a>
               </div>
+              <iframe [src]="documentEmbedUrl"
+                      title="Tài liệu PDF bài học"
+                      class="w-full h-[560px] bg-slate-50"
+                      frameborder="0">
+              </iframe>
+            </div>
+
+            <div *ngIf="currentSection?.theory_Content; else emptyTheory"
+                 class="prose prose-slate max-w-none rounded-2xl bg-background-light/70 border border-border-light p-5 sm:p-6 text-sm sm:text-base leading-relaxed text-slate-700"
+                 [innerHTML]="currentSection?.theory_Content">
+            </div>
+            <ng-template #emptyTheory>
+              <div *ngIf="!documentEmbedUrl" class="rounded-2xl border border-dashed border-border-light p-8 text-center text-sm text-slate-500">
+                Phần học này hiện chưa có tài liệu PDF hay lý thuyết văn bản. Bạn có thể xem video hoặc chuyển sang tab Từ vựng Flashcard.
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- Tab 2: Từ vựng (Flashcards) -->
+          <div *ngIf="activeTab === 'vocabularies'" class="space-y-5">
+            <div *ngIf="vocabLoading" class="py-8 text-center text-sm text-slate-500">
+              Đang tải danh sách từ vựng...
+            </div>
+
+            <div *ngIf="!vocabLoading && vocabularies.length === 0"
+                 class="rounded-2xl border border-dashed border-border-light p-8 text-center text-sm text-slate-500">
+              Bài học này chưa có từ vựng Flashcard. Bạn có thể thêm từ vựng cho bài học ở trang Quản trị.
+            </div>
+
+            <ng-container *ngIf="!vocabLoading && currentVocab as vocab">
+              <!-- Flashcard Progress Bar -->
+              <div class="rounded-2xl bg-background-light p-4 border border-border-light space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+                  <span class="text-slate-600">
+                    Thẻ {{ currentVocabIndex + 1 }} / {{ vocabularies.length }} • Nhấp vào thẻ để lật mặt
+                  </span>
+                  <span class="text-emerald-600">
+                    Đã nhớ {{ masteredVocabIds.size }}/{{ vocabularies.length }} ({{ getVocabMasteryPercent() }}%)
+                  </span>
+                </div>
+                <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div class="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                       [style.width.%]="getVocabMasteryPercent()">
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2-Sided Flashcard -->
+              <div (click)="flipVocabCard()"
+                   class="cursor-pointer select-none rounded-3xl border-2 border-primary/25 hover:border-primary bg-gradient-to-br from-white via-[#F6FAFF] to-indigo-50/60 p-8 sm:p-10 min-h-[250px] flex flex-col items-center justify-center text-center shadow-sm hover:shadow-card transition-all">
+                <div *ngIf="!isVocabFlipped" class="space-y-3">
+                  <span *ngIf="vocab.partOfSpeech"
+                        class="inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-extrabold text-primary">
+                    {{ vocab.partOfSpeech }}
+                  </span>
+                  <h3 class="text-3xl sm:text-4xl font-black tracking-tight text-navy">
+                    {{ vocab.word }}
+                  </h3>
+                  <p *ngIf="vocab.phonetic" class="text-sm font-mono text-slate-500">
+                    {{ vocab.phonetic }}
+                  </p>
+                  <div class="pt-2">
+                    <button type="button"
+                            (click)="$event.stopPropagation(); speakCurrentVocab()"
+                            class="inline-flex items-center gap-1.5 rounded-xl border border-border-light bg-white px-4 py-2 text-xs font-bold text-navy shadow-sm hover:border-primary hover:text-primary transition-colors cursor-pointer">
+                      <span class="material-symbols-outlined !text-base">volume_up</span>
+                      <span>Nghe phát âm</span>
+                    </button>
+                  </div>
+                  <p class="text-xs font-medium text-slate-400 pt-2">Nhấp vào thẻ để xem nghĩa tiếng Việt</p>
+                </div>
+
+                <div *ngIf="isVocabFlipped" class="space-y-3 max-w-lg">
+                  <span class="inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                    Nghĩa tiếng Việt
+                  </span>
+                  <h3 class="text-2xl sm:text-3xl font-extrabold text-navy">
+                    {{ vocab.meaningVi }}
+                  </h3>
+                  <div *ngIf="vocab.exampleSentence"
+                       class="rounded-2xl bg-white border border-border-light p-4 text-sm italic text-slate-600 shadow-sm">
+                    "{{ vocab.exampleSentence }}"
+                  </div>
+                  <p class="text-xs font-medium text-slate-400 pt-1">Nhấp để quay lại mặt trước</p>
+                </div>
+              </div>
+
+              <!-- Flashcard Controls -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" (click)="prevVocabCard()"
+                        class="inline-flex items-center gap-1 rounded-xl border border-border-light bg-white px-4 py-2.5 text-xs font-bold text-navy hover:bg-background-light cursor-pointer">
+                  <span class="material-symbols-outlined !text-base">arrow_back</span>
+                  <span>Thẻ trước</span>
+                </button>
+
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" (click)="markVocabRemembered(false)"
+                          class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-700 hover:bg-amber-100 cursor-pointer">
+                    Cần ôn lại
+                  </button>
+                  <button type="button" (click)="markVocabRemembered(true)"
+                          class="rounded-xl bg-success px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:opacity-95 cursor-pointer">
+                    ✓ Đã nhớ từ này
+                  </button>
+                </div>
+
+                <button type="button" (click)="nextVocabCard()"
+                        class="inline-flex items-center gap-1 rounded-xl border border-border-light bg-white px-4 py-2.5 text-xs font-bold text-navy hover:bg-background-light cursor-pointer">
+                  <span>Thẻ sau</span>
+                  <span class="material-symbols-outlined !text-base">arrow_forward</span>
+                </button>
+              </div>
+
+              <!-- Quick Word Selector -->
+              <div class="pt-4 border-t border-border-light">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                  Danh sách từ vựng trong bài
+                </p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button"
+                          *ngFor="let item of vocabularies; index as idx"
+                          (click)="selectVocabCard(idx)"
+                          [ngClass]="idx === currentVocabIndex
+                            ? 'border-primary bg-primary text-white font-bold shadow-sm'
+                            : masteredVocabIds.has(item.id)
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-700 font-semibold'
+                            : 'border-border-light bg-background-light text-slate-700 hover:border-primary/40'"
+                          class="rounded-xl border px-3 py-1.5 text-xs transition-all cursor-pointer">
+                    {{ item.word }}{{ masteredVocabIds.has(item.id) ? ' ✓' : '' }}
+                  </button>
+                </div>
+              </div>
+            </ng-container>
+          </div>
+
+          <!-- Tab 3: Ghi chú cá nhân (Auto-saved in localStorage) -->
+          <div *ngIf="activeTab === 'notes'" class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-sm text-slate-600">
+                Ghi chú cá nhân cho bài học hiện tại (tự động lưu theo trình duyệt của bạn).
+              </p>
+              <span *ngIf="noteSavedStatus === 'saved'"
+                    class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-bold text-emerald-700">
+                <span class="material-symbols-outlined !text-sm">cloud_done</span>
+                <span>Đã lưu tự động</span>
+              </span>
+            </div>
+            <textarea
+              [ngModel]="lessonNoteText"
+              (ngModelChange)="onLessonNoteChange($event)"
+              class="w-full rounded-2xl border border-border-light bg-background-light/60 p-4 text-sm text-navy placeholder:text-slate-400 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20 transition-all"
+              placeholder="Ghi lại cấu trúc ngữ pháp quan trọng, mẹo tránh bẫy Part 2 hoặc từ vựng hay quên..."
+              rows="6"
+            ></textarea>
+          </div>
+
+          <!-- Tab 4: Hỏi đáp & Mẹo thi -->
+          <div *ngIf="activeTab === 'qa'" class="space-y-4">
+            <div class="rounded-2xl border border-primary/20 bg-primary/5 p-5 space-y-2">
+              <h4 class="text-sm font-extrabold text-primary flex items-center gap-1.5">
+                <span class="material-symbols-outlined !text-lg">tips_and_updates</span>
+                <span>Mẹo tự học hiệu quả cùng FluentStep</span>
+              </h4>
+              <ul class="space-y-1.5 text-sm text-slate-700 list-disc pl-5">
+                <li>Xem hết video lý thuyết để hệ thống ghi nhận hoàn thành phần học (từ 80% thời lượng trở lên).</li>
+                <li>Ôn lại thẻ Flashcards ngay trong bài trước khi bấm nút <strong>Quiz bài học</strong>.</li>
+                <li>Hoàn thành tất cả bài học trong chặng để sẵn sàng làm bài <strong>Checkpoint cuối chặng</strong>.</li>
+              </ul>
             </div>
           </div>
-          
-          <!-- Progress percentage badge -->
-          <span *ngIf="section.id && getSectionProgressPercent(section.id) > 0" 
-                class="text-xs font-medium text-gray-500 dark:text-gray-400 z-10 whitespace-nowrap">
-            {{ getSectionProgressPercent(section.id) | number:'1.0-0' }}%
-          </span>
-        </li>
-        
-        <!-- Test item for lesson -->
-        <li *ngIf="currentLessonId === lesson.id && sections.length > 0"
-            (click)="goToTest(lesson.id)"
-            class="flex items-center gap-3 p-2 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-200 relative">
-          <!-- Test icon -->
-          <span class="material-symbols-outlined text-orange-500 text-xl z-10">quiz</span>
-          
-          <!-- Test title -->
-          <div class="flex-1 min-w-0 z-10">
-            <span class="text-sm block truncate text-[#6C757D] dark:text-gray-400">Test</span>
-          </div>
-        </li>
-        
-        <li *ngIf="currentLessonId === lesson.id && sections.length === 0" class="text-sm text-gray-400 p-2">
-          Đang tải sections...
-        </li>
-      </ul>
-    </div>
-    
-    <!-- Final Test - Đồng cấp với lesson, hiển thị sau tất cả lessons trong level -->
-    <div *ngIf="hasLessonsInLevel(level)" class="final-test-item mb-2 mt-4">
-      <button 
-        (click)="goToFinalTest(level.id)"
-        class="w-full flex items-center gap-3 p-3 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-all duration-200 border-2 border-purple-500/50 hover:border-purple-500 bg-purple-50/50 dark:bg-purple-900/20">
-        <!-- Final Test icon -->
-        <span class="material-symbols-outlined text-purple-600 dark:text-purple-400 text-2xl">assignment</span>
-        
-        <!-- Final Test title -->
-        <div class="flex-1 text-left">
-          <span class="text-base font-bold text-purple-600 dark:text-purple-400 block">Final Test</span>
-          <span class="text-xs text-gray-500 dark:text-gray-400">Bài test tổng hợp cuối cùng</span>
+
         </div>
-      </button>
+      </div>
+
+      <!-- RIGHT COLUMN SIDEBAR: STICKY DAY-BY-DAY SYLLABUS -->
+      <aside class="col-span-12 lg:col-span-4">
+        <div class="lg:sticky lg:top-[84px] rounded-3xl border border-border-light bg-white p-5 sm:p-6 shadow-card space-y-5 lg:max-h-[calc(100vh-108px)] lg:overflow-y-auto custom-scrollbar">
+
+          <div *ngIf="loading" class="py-8 text-center text-sm text-slate-500">
+            Đang tải nội dung lộ trình...
+          </div>
+
+          <div *ngFor="let level of filteredLevels" class="space-y-4">
+            <!-- Stage Title Badge -->
+            <div class="rounded-2xl bg-gradient-to-r from-navy to-[#0D3B6E] p-4 text-white space-y-1">
+              <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-sky-200">
+                <span>CHẶNG ĐANG HỌC</span>
+                <span *ngIf="level.targetScore" class="rounded-full bg-white/15 px-2.5 py-0.5 text-white">
+                  Target {{ level.targetScore }}+
+                </span>
+              </div>
+              <h2 class="text-lg font-extrabold leading-snug">
+                {{ level.title }}
+              </h2>
+            </div>
+
+            <!-- Real Search Input -->
+            <div class="relative">
+              <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 !text-xl">search</span>
+              <input
+                [(ngModel)]="lessonSearchQuery"
+                type="search"
+                placeholder="Tìm theo tên bài, Day 1, Listening..."
+                class="w-full rounded-xl border border-border-light bg-background-light py-2.5 pl-10 pr-4 text-sm text-navy placeholder:text-slate-400 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20 transition-all"
+              />
+            </div>
+
+            <!-- Lessons Accordion List -->
+            <div class="space-y-2.5">
+              <div *ngIf="getFilteredLessons(level).length === 0"
+                   class="rounded-2xl border border-dashed border-border-light p-4 text-center text-xs text-slate-500">
+                Không tìm thấy bài học khớp với "{{ lessonSearchQuery }}".
+              </div>
+
+              <div *ngFor="let lesson of getFilteredLessons(level)"
+                   class="rounded-2xl border transition-all overflow-hidden"
+                   [ngClass]="currentLessonId === lesson.id
+                     ? 'border-primary/40 bg-primary/[0.03]'
+                     : 'border-border-light bg-white hover:border-slate-300'">
+
+                <button type="button"
+                        (click)="onLessonClick(lesson)"
+                        class="flex w-full items-center justify-between gap-3 p-3.5 text-left cursor-pointer">
+                  <div class="flex-1 min-w-0 space-y-1">
+                    <div *ngIf="getLessonMeta(lesson).dayNumber || getLessonMeta(lesson).skill"
+                         class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                      <span *ngIf="getLessonMeta(lesson).dayNumber"
+                            class="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-primary">
+                        Day {{ getLessonMeta(lesson).dayNumber }}
+                      </span>
+                      <span *ngIf="getLessonMeta(lesson).skill"
+                            [ngClass]="getSkillBadgeClass(getLessonMeta(lesson).skill)"
+                            class="rounded-md border px-2 py-0.5">
+                        {{ getLessonMeta(lesson).skill }}
+                      </span>
+                      <span *ngIf="getLessonMeta(lesson).estimatedMinutes"
+                            class="text-slate-400 font-medium">
+                        • {{ getLessonMeta(lesson).estimatedMinutes }}m
+                      </span>
+                    </div>
+                    <p class="text-sm font-bold text-navy leading-snug">
+                      {{ lesson.title }}
+                    </p>
+                  </div>
+
+                  <span class="material-symbols-outlined text-slate-400 transition-transform duration-200 shrink-0"
+                        [class.rotate-180]="currentLessonId === lesson.id">
+                    expand_more
+                  </span>
+                </button>
+
+                <!-- Sections inside expanded lesson -->
+                <ul *ngIf="currentLessonId === lesson.id"
+                    class="border-t border-border-light/80 bg-white px-2.5 py-2.5 space-y-1.5">
+                  <li *ngFor="let section of sections"
+                      (click)="selectSection(section)"
+                      [ngClass]="currentSection?.id === section.id
+                        ? 'bg-primary/10 border-primary/30'
+                        : 'border-transparent hover:bg-background-light'"
+                      class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all">
+
+                    <span *ngIf="currentSection?.id === section.id"
+                          class="material-symbols-outlined text-primary !text-xl shrink-0"
+                          style="font-variation-settings: 'FILL' 1;">
+                      play_circle
+                    </span>
+                    <span *ngIf="currentSection?.id !== section.id && section.id && isSectionCompleted(section.id)"
+                          class="material-symbols-outlined text-success !text-xl shrink-0"
+                          style="font-variation-settings: 'FILL' 1;">
+                      check_circle
+                    </span>
+                    <span *ngIf="currentSection?.id !== section.id && (!section.id || !isSectionCompleted(section.id))"
+                          class="material-symbols-outlined text-slate-300 !text-xl shrink-0">
+                      radio_button_unchecked
+                    </span>
+
+                    <div class="flex-1 min-w-0">
+                      <span [ngClass]="currentSection?.id === section.id ? 'text-primary font-bold' : 'text-slate-700 font-medium'"
+                            class="block truncate text-xs sm:text-sm">
+                        {{ section.title }}
+                      </span>
+                      <div *ngIf="section.id && getSectionProgressPercent(section.id) > 0"
+                           class="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div class="h-full rounded-full bg-primary transition-all duration-300"
+                             [style.width.%]="getSectionProgressPercent(section.id)">
+                        </div>
+                      </div>
+                    </div>
+
+                    <span *ngIf="section.id && getSectionProgressPercent(section.id) > 0"
+                          class="text-[11px] font-bold text-slate-500 whitespace-nowrap">
+                      {{ getSectionProgressPercent(section.id) | number:'1.0-0' }}%
+                    </span>
+                  </li>
+
+                  <!-- Lesson Mini Quiz -->
+                  <li *ngIf="sections.length > 0 && lesson.id"
+                      (click)="goToTest(lesson.id)"
+                      class="flex items-center gap-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 p-2.5 cursor-pointer hover:bg-amber-100/70 transition-colors">
+                    <span class="material-symbols-outlined text-accent !text-xl">quiz</span>
+                    <span class="text-xs sm:text-sm font-bold text-amber-800">Làm Mini Test bài học</span>
+                  </li>
+
+                  <li *ngIf="sections.length === 0" class="p-2 text-xs text-slate-400">
+                    Đang tải danh sách phần học...
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Stage Checkpoint CTA -->
+            <div *ngIf="hasLessonsInLevel(level)" class="pt-2">
+              <button type="button"
+                      (click)="goToFinalTest(level.id)"
+                      class="w-full flex items-center gap-3 rounded-2xl border-2 border-indigo-200 bg-gradient-to-r from-indigo-50 to-sky-50 p-4 text-left hover:border-secondary hover:shadow-sm transition-all cursor-pointer">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-secondary text-white shadow-sm">
+                  <span class="material-symbols-outlined !text-2xl">assignment_turned_in</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <span class="block text-sm font-extrabold text-navy">Checkpoint cuối chặng</span>
+                  <span class="block text-xs text-slate-500">Đánh giá năng lực tổng hợp Level này</span>
+                </div>
+                <span class="material-symbols-outlined text-secondary">arrow_forward</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div *ngIf="!loading && levels.length === 0" class="rounded-2xl border border-dashed border-border-light p-6 text-center space-y-3">
+            <p class="text-sm font-semibold text-slate-600">Chưa có dữ liệu khóa học để hiển thị.</p>
+            <button type="button"
+                    (click)="loadCourseData()"
+                    class="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white hover:bg-primary-hover cursor-pointer">
+              Tải lại dữ liệu
+            </button>
+          </div>
+
+        </div>
+      </aside>
+
     </div>
-  </div>
-
-  <div *ngIf="!loading && levels.length === 0" class="text-center py-4">
-    <p class="text-gray-500 mb-2">Chưa có dữ liệu. Vui lòng seed dữ liệu từ backend.</p>
-    <p class="text-sm text-gray-400 mb-1">Gọi API: POST https://localhost:7170/api/SendData/force-seed</p>
-    <p class="text-xs text-gray-500">Hoặc: POST http://localhost:5275/api/SendData/force-seed</p>
-    <button (click)="loadCourseData()" class="mt-2 px-4 py-2 bg-primary text-white rounded hover:opacity-90">
-      Thử lại
-    </button>
-  </div>
-</div>
-</div>
-</aside>
+  </main>
 
 </div>
-</main>
-</div>
-
-
-</body>
-</html>

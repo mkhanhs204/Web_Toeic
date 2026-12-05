@@ -1,14 +1,22 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';  // Import Router
-import { TestService } from '../../core/services/test.service';
-import { TestDto, TestUploadDto } from '../../core/models/test.model';
-import { TestResultDTO, AnswerDTO } from '../../core/models/test-result.model';  // Import DTOs
-import { TestResultService } from '../../core/services/testresult.service';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
+import { MediaService } from '../../core/services/media.service';
+import { TestService } from '../../core/services/test.service';
+import { TestResultService } from '../../core/services/testresult.service';
+import {
+  QuestionGroupDto,
+  TestDto,
+  TestUploadDto,
+  ToeicTestViewDto
+} from '../../core/models/test.model';
+import { TestResultDTO } from '../../core/models/test-result.model';
 
-type OptionKey = 'A' | 'B' | 'C' | 'D';
+type OptionKey = string;
 
 interface QuestionOption {
   key: OptionKey;
@@ -18,12 +26,18 @@ interface QuestionOption {
 
 interface Question {
   id: number;
+  questionNumber: number;
+  partNumber?: number;
+  skill?: string;
+  groupIndex: number;
   text: string;
+  audioUrl?: string;
+  imageUrl?: string;
   options: QuestionOption[];
   selectedOption?: OptionKey;
   flagged?: boolean;
   correctOption?: OptionKey;
-  originalId?: number; // backend question id
+  originalId?: number;
 }
 
 @Component({
@@ -33,36 +47,41 @@ interface Question {
   templateUrl: './start-test.component.html',
 })
 export class StartTestComponent implements OnInit, OnDestroy {
-  // header
   title = '';
-  private readonly userId = 1;
+  private userId = 0;
 
-  // id để load dữ liệu
   lessonId!: number;
   testId!: number;
   levelId!: number;
 
-  // danh sách câu hỏi hiển thị
-  questions: Question[] = [];
+  // TOEIC Group Mode state
+  isGroupMode = false;
+  questionGroups: QuestionGroupDto[] = [];
+  activeGroupIndex = 0;
+  passScore: number | null = null;
+  documentUrl: string | null = null;
+  documentEmbedUrl: SafeResourceUrl | null = null;
+  showPdfModal = false;
 
-  // trạng thái màn làm bài
+  questions: Question[] = [];
   activeQuestionIndex = 0;
 
-  // timer (có thể set từ test.timeLimit nếu muốn)
   hours = 0;
   minutes = 0;
   seconds = 0;
-
-  // trạng thái nội bộ cho timer
   private initialTotalSeconds = 0;
   private totalSeconds = 0;
   private timerId: any;
 
-  // modal kết quả
   showSubmitModal = false;
   scorePercent = 0;
   correctCount = 0;
   totalQuestions = 0;
+  listeningScore: number | null = null;
+  readingScore: number | null = null;
+  totalScore: number | null = null;
+  isPassed: boolean | null = null;
+
   retrying = false;
   submittingResult = false;
   private hasExistingResult = false;
@@ -75,56 +94,51 @@ export class StartTestComponent implements OnInit, OnDestroy {
 
   constructor(
     private testService: TestService,
-    private testResultService: TestResultService,  // Inject the TestResultService
+    private testResultService: TestResultService,
+    private authService: AuthService,
+    private mediaService: MediaService,
+    private sanitizer: DomSanitizer,
     private route: ActivatedRoute,
     private router: Router
-  ) {}
+  ) {
+    this.userId = this.authService.getCurrentUser()?.id ?? 0;
+  }
 
   ngOnInit(): void {
-  // Lấy lessonId nếu có
-  this.lessonId = Number(this.route.snapshot.paramMap.get('lessonId')) || 0;
+    this.lessonId = Number(this.route.snapshot.paramMap.get('lessonId')) || 0;
+    this.levelId = Number(this.route.snapshot.paramMap.get('levelId')) || 0;
+    this.autoRetry = this.route.snapshot.queryParamMap.get('retry') === '1';
 
-  // Lấy levelId nếu có
-  this.levelId = Number(this.route.snapshot.paramMap.get('levelId')) || 0;
+    const testParam = this.route.snapshot.paramMap.get('testId')
+      ?? this.route.snapshot.paramMap.get('id');
 
-  // Kiểm tra query param retry (từ màn view detail retake)
-  this.autoRetry = this.route.snapshot.queryParamMap.get('retry') === '1';
-    
-  // Nếu có testId (test cụ thể)
-  const testParam = this.route.snapshot.paramMap.get('testId') 
-                 ?? this.route.snapshot.paramMap.get('id');
+    if (testParam) {
+      this.testId = Number(testParam);
+      if (this.testId) {
+        this.fetchExistingResult();
+        this.loadTestHeaderById(this.testId);
+        this.loadToeicOrFallback(this.testId);
+        return;
+      }
+    }
 
-  if (testParam) {
-    this.testId = Number(testParam);
-    if (this.testId) {
-      this.fetchExistingResult();
-      this.loadTestHeaderById(this.testId);
-      this.loadQuestionsFromDetails(this.testId);
+    if (this.lessonId > 0) {
+      this.loadTestByLesson(this.lessonId);
       return;
     }
+
+    if (this.levelId > 0) {
+      this.loadTestByLevel(this.levelId);
+      return;
+    }
+
+    console.error('No lessonId, levelId, or testId provided.');
   }
-
-  // Trường hợp: Test theo Lesson
-  if (this.lessonId > 0) {
-    this.loadTestByLesson(this.lessonId);
-    return;
-  }
-
-  // Trường hợp: Test theo Level
-  if (this.levelId > 0) {
-    this.loadTestByLevel(this.levelId);
-    return;
-  }
-
-  console.error("⚠ No lessonId or levelId provided!");
-}
-
 
   ngOnDestroy(): void {
     this.clearTimer();
   }
 
-  /** Lấy danh sách test theo lesson, chọn test đầu tiên */
   private loadTestByLesson(lessonId: number): void {
     this.testService.getByLesson(lessonId).subscribe({
       next: (tests: TestDto[]) => {
@@ -137,61 +151,130 @@ export class StartTestComponent implements OnInit, OnDestroy {
         this.testId = test.id;
         this.fetchExistingResult();
         this.applyTestHeader(test);
-        this.loadQuestionsFromDetails(test.id);
+        this.loadToeicOrFallback(test.id);
       },
-      error: err => {
-        console.error('Error loading tests by lesson', err);
-      }
+      error: err => console.error('Error loading tests by lesson', err)
     });
   }
 
-  /** Lấy danh sách test theo level, chọn test đầu tiên */
-private loadTestByLevel(levelId: number): void {
-  this.testService.getByLevel(levelId).subscribe({
-    next: (tests: TestDto[]) => {
-      if (!tests || tests.length === 0) {
-        console.error('No test found for this level');
-        return;
-      }
+  private loadTestByLevel(levelId: number): void {
+    this.testService.getByLevel(levelId).subscribe({
+      next: (tests: TestDto[]) => {
+        if (!tests || tests.length === 0) {
+          console.error('No test found for this level');
+          return;
+        }
 
-      const test = tests[0];
-      this.testId = test.id;
-      this.fetchExistingResult();
-      this.applyTestHeader(test);
-      this.loadQuestionsFromDetails(test.id);
-    },
-    error: err => {
-      console.error('Error loading tests by level', err);
-    }
-  });
-}
+        const test = tests[0];
+        this.testId = test.id;
+        this.fetchExistingResult();
+        this.applyTestHeader(test);
+        this.loadToeicOrFallback(test.id);
+      },
+      error: err => console.error('Error loading tests by level', err)
+    });
+  }
 
-
-  /** Lấy thông tin header test (title, timeLimit) nếu chỉ có testId */
   private loadTestHeaderById(testId: number): void {
     this.testService.getById(testId).subscribe({
-      next: (test: TestDto) => {
-        this.applyTestHeader(test);
-      },
-      error: err => {
-        console.error('Error loading test by id', err);
-      }
+      next: (test: TestDto) => this.applyTestHeader(test),
+      error: err => console.error('Error loading test by id', err)
     });
   }
 
-  /** Set tiêu đề + timeLimit từ TestDto */
   private applyTestHeader(test: TestDto): void {
     this.title = test.title;
-
     const totalMinutes = test.timeLimit || 0;
-    this.initialTotalSeconds = totalMinutes * 60;
-    this.totalSeconds = this.initialTotalSeconds;
-    this.updateHmsFromTotalSeconds();
-    this.startTimer();
+    if (totalMinutes > 0 && this.initialTotalSeconds === 0) {
+      this.initialTotalSeconds = totalMinutes * 60;
+      this.totalSeconds = this.initialTotalSeconds;
+      this.updateHmsFromTotalSeconds();
+      this.startTimer();
+    }
   }
 
-  /** Gọi /api/test/details/{id} để lấy câu hỏi + đáp án */
+  private loadToeicOrFallback(testId: number): void {
+    this.testService.getToeicTest(testId).subscribe({
+      next: (toeic: ToeicTestViewDto) => {
+        if (!toeic.questionGroups || toeic.questionGroups.length === 0) {
+          this.loadQuestionsFromDetails(testId);
+          return;
+        }
+
+        this.isGroupMode = true;
+        this.title = toeic.title || this.title;
+        this.passScore = toeic.passScore ?? null;
+        this.documentUrl = toeic.documentUrl || null;
+        const embedDoc = this.mediaService.toEmbedUrl(this.documentUrl);
+        this.documentEmbedUrl = embedDoc ? this.sanitizer.bypassSecurityTrustResourceUrl(embedDoc) : null;
+        this.questionGroups = [...toeic.questionGroups]
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map(g => ({
+            ...g,
+            audioUrl: this.mediaService.toDirectMediaUrl(g.audioUrl) || undefined,
+            imageUrl: this.mediaService.toDirectMediaUrl(g.imageUrl) || undefined
+          }));
+
+        if (toeic.timeLimitMinutes > 0 && this.initialTotalSeconds === 0) {
+          this.initialTotalSeconds = toeic.timeLimitMinutes * 60;
+          this.totalSeconds = this.initialTotalSeconds;
+          this.updateHmsFromTotalSeconds();
+          this.startTimer();
+        }
+
+        const flattened: Question[] = [];
+        let seq = 1;
+
+        this.questionGroups.forEach((group, groupIndex) => {
+          const sortedQs = [...(group.questions || [])].sort((a, b) => a.questionNumber - b.questionNumber);
+          sortedQs.forEach((q) => {
+            let correctOption: OptionKey | undefined;
+            const options: QuestionOption[] = (q.answers || []).map((a, idx) => {
+              const key = a.optionLabel || ['A', 'B', 'C', 'D'][idx] || String(idx + 1);
+              if (a.isCorrect) {
+                correctOption = key;
+              }
+              return {
+                key,
+                text: a.answerText,
+                answerId: a.id
+              };
+            });
+
+            flattened.push({
+              id: seq++,
+              questionNumber: q.questionNumber || seq - 1,
+              partNumber: group.partNumber,
+              skill: group.skill,
+              groupIndex,
+              text: q.questionText || `Question ${q.questionNumber}`,
+              audioUrl: this.mediaService.toDirectMediaUrl(q.audioUrl) || undefined,
+              imageUrl: this.mediaService.toDirectMediaUrl(q.imageUrl) || undefined,
+              options,
+              selectedOption: undefined,
+              flagged: false,
+              correctOption,
+              originalId: q.id
+            });
+          });
+        });
+
+        this.questions = flattened;
+        this.totalQuestions = this.questions.length;
+        this.activeQuestionIndex = 0;
+        this.activeGroupIndex = 0;
+
+        if (this.autoRetry) {
+          this.autoRetry = false;
+          this.tryAgain();
+        }
+      },
+      error: () => this.loadQuestionsFromDetails(testId)
+    });
+  }
+
   private loadQuestionsFromDetails(testId: number): void {
+    this.isGroupMode = false;
     this.testService.getDetails(testId).subscribe({
       next: (dto: TestUploadDto) => {
         this.questions = (dto.questions || []).map((q, index) => {
@@ -213,44 +296,39 @@ private loadTestByLevel(levelId: number): void {
 
           return {
             id: index + 1,
+            questionNumber: index + 1,
+            groupIndex: 0,
             text: q.questionText,
             options,
             selectedOption: undefined,
             flagged: false,
-            correctOption
-            ,originalId: q.id
+            correctOption,
+            originalId: q.id
           };
         });
 
         this.totalQuestions = this.questions.length;
         this.activeQuestionIndex = 0;
 
-        // Nếu được yêu cầu retake từ màn detail, reset kết quả và timer
         if (this.autoRetry) {
           this.autoRetry = false;
           this.tryAgain();
         }
       },
-      error: err => {
-        console.error('Error loading test details', err);
-      }
+      error: err => console.error('Error loading test details', err)
     });
   }
 
   // ====== timer helpers ======
   private startTimer(): void {
     this.clearTimer();
-
-    if (this.totalSeconds <= 0) {
-      return;
-    }
+    if (this.totalSeconds <= 0) return;
 
     this.timerId = setInterval(() => {
       if (this.totalSeconds > 0) {
         this.totalSeconds--;
         this.updateHmsFromTotalSeconds();
       }
-
       if (this.totalSeconds <= 0) {
         this.clearTimer();
         this.onTimeUp();
@@ -266,36 +344,34 @@ private loadTestByLevel(levelId: number): void {
   }
 
   private updateHmsFromTotalSeconds(): void {
-    const hours = Math.floor(this.totalSeconds / 3600);
-    const minutes = Math.floor((this.totalSeconds % 3600) / 60);
-    const seconds = this.totalSeconds % 60;
-
-    this.hours = hours;
-    this.minutes = minutes;
-    this.seconds = seconds;
+    this.hours = Math.floor(this.totalSeconds / 3600);
+    this.minutes = Math.floor((this.totalSeconds % 3600) / 60);
+    this.seconds = this.totalSeconds % 60;
   }
 
   private onTimeUp(): void {
-    // Hết giờ: chấm điểm và hiển thị thông báo phù hợp
     this.clearTimer();
     this.calculateScore();
+    this.unansweredCount = this.questions.length - this.answeredCount;
 
-    const total = this.questions.length;
-    const answered = this.answeredCount;
-    this.unansweredCount = total - answered;
-
-    if (total > 0 && answered < total) {
+    if (this.questions.length > 0 && this.answeredCount < this.questions.length) {
       this.showTimeoutModal = true;
       return;
     }
-
-    // Đã trả lời hết: xử lý như submit bình thường, hiển thị kết quả
     this.confirmSubmit();
   }
 
-  // ====== getter cho UI ======
+  // ====== getters for UI ======
   get currentQuestion(): Question {
     return this.questions[this.activeQuestionIndex];
+  }
+
+  get activeGroup(): QuestionGroupDto | null {
+    return this.questionGroups[this.activeGroupIndex] ?? null;
+  }
+
+  get activeGroupQuestions(): Question[] {
+    return this.questions.filter(q => q.groupIndex === this.activeGroupIndex);
   }
 
   get answeredCount(): number {
@@ -307,7 +383,7 @@ private loadTestByLevel(levelId: number): void {
     return (this.answeredCount / this.questions.length) * 100;
   }
 
-  // ====== thao tác khi làm bài ======
+  // ====== interactions ======
   selectOption(q: Question, optionKey: OptionKey): void {
     q.selectedOption = optionKey;
   }
@@ -316,21 +392,55 @@ private loadTestByLevel(levelId: number): void {
     q.flagged = checked;
   }
 
+  goToGroup(groupIndex: number): void {
+    if (groupIndex < 0 || groupIndex >= this.questionGroups.length) return;
+    this.activeGroupIndex = groupIndex;
+    const firstQIdx = this.questions.findIndex(q => q.groupIndex === groupIndex);
+    if (firstQIdx >= 0) {
+      this.activeQuestionIndex = firstQIdx;
+    }
+  }
+
   goToQuestion(index: number): void {
     if (index < 0 || index >= this.questions.length) return;
     this.activeQuestionIndex = index;
+    if (this.isGroupMode) {
+      this.activeGroupIndex = this.questions[index].groupIndex;
+    }
   }
 
   prev(): void {
+    if (this.isGroupMode) {
+      if (this.activeGroupIndex > 0) {
+        this.goToGroup(this.activeGroupIndex - 1);
+      }
+      return;
+    }
     if (this.activeQuestionIndex > 0) {
       this.activeQuestionIndex--;
     }
   }
 
   next(): void {
+    if (this.isGroupMode) {
+      if (this.activeGroupIndex < this.questionGroups.length - 1) {
+        this.goToGroup(this.activeGroupIndex + 1);
+      }
+      return;
+    }
     if (this.activeQuestionIndex < this.questions.length - 1) {
       this.activeQuestionIndex++;
     }
+  }
+
+  isPrevDisabled(): boolean {
+    return this.isGroupMode ? this.activeGroupIndex === 0 : this.activeQuestionIndex === 0;
+  }
+
+  isNextDisabled(): boolean {
+    return this.isGroupMode
+      ? this.activeGroupIndex >= this.questionGroups.length - 1
+      : this.activeQuestionIndex >= this.questions.length - 1;
   }
 
   isAnswered(q: Question): boolean {
@@ -338,113 +448,115 @@ private loadTestByLevel(levelId: number): void {
   }
 
   isCurrent(index: number): boolean {
+    if (this.isGroupMode) {
+      return this.questions[index]?.groupIndex === this.activeGroupIndex;
+    }
     return index === this.activeQuestionIndex;
   }
 
-  // ====== chấm điểm ======
   private calculateScore(): void {
     let correct = 0;
-
     for (const q of this.questions) {
       if (q.correctOption && q.selectedOption === q.correctOption) {
         correct++;
       }
     }
-
     this.correctCount = correct;
     this.totalQuestions = this.questions.length;
-    this.scorePercent =
-      this.totalQuestions > 0
-        ? Math.round((correct / this.totalQuestions) * 100)
-        : 0;
+    this.scorePercent = this.totalQuestions > 0
+      ? Math.round((correct / this.totalQuestions) * 100)
+      : 0;
   }
 
-  // Method to handle test submission
   onSubmit(): void {
-    const total = this.questions.length;
-    const answered = this.answeredCount;
-
-    // Nếu chưa trả lời hết tất cả câu hỏi thì chỉ hiện cảnh báo, không nộp bài
-    if (total > 0 && answered < total) {
-      this.showIncompleteModal = true;
-      return;
-    }
-
-    // Đã trả lời đầy đủ, hiện modal xác nhận trước khi nộp bài
+    this.unansweredCount = this.questions.length - this.answeredCount;
     this.showConfirmModal = true;
   }
 
-  // Method to confirm and actually submit the test
   confirmSubmit(): void {
     this.showConfirmModal = false;
     this.clearTimer();
-
-    // Calculate the score
     this.calculateScore();
 
-    // Prepare the test result data to be sent to the server
     const testResultDTO: TestResultDTO = {
-      userId: this.userId,  // Replace with actual user ID from the session or state
+      userId: this.userId,
       testId: this.testId,
       score: this.scorePercent,
-      submittedAt: new Date().toISOString(),  // Current time in ISO 8601 format
+      submittedAt: new Date().toISOString(),
       answers: this.questions.map(q => ({
         questionId: q.originalId ?? q.id,
-        answerId: this.getAnswerId(q)  // Get the real answer ID based on selected option
+        answerId: this.getAnswerId(q)
       }))
     };
 
-    const request$ = this.hasExistingResult
-      ? this.testResultService.updateTestResult(testResultDTO)
-      : this.testResultService.submitTestResult(testResultDTO);
-
     this.submittingResult = true;
-
-    // Show result modal immediately (optimistic), server submission will follow
     this.showSubmitModal = true;
 
-    // Submit or update the test result on the server
-    request$.subscribe({
-      next: () => {
-        this.hasExistingResult = true;
-      },
-      error: (err) => {
-        console.error('Error submitting test result', err);
-      },
-      complete: () => {
-        this.submittingResult = false;
-      }
-    });
+    if (this.hasExistingResult) {
+      this.testResultService.updateTestResult(testResultDTO).subscribe({
+        next: () => {
+          this.testResultService.getByUserAndTest(this.userId, this.testId)
+            .pipe(finalize(() => (this.submittingResult = false)))
+            .subscribe({
+              next: res => this.applyServerGrade(res),
+              error: () => (this.submittingResult = false)
+            });
+        },
+        error: (err) => {
+          console.error('Error updating test result', err);
+          this.submittingResult = false;
+        }
+      });
+    } else {
+      this.testResultService.submitTestResult(testResultDTO).subscribe({
+        next: (res) => {
+          this.hasExistingResult = true;
+          if (res?.testResultId) {
+            this.testResultService.getById(res.testResultId)
+              .pipe(finalize(() => (this.submittingResult = false)))
+              .subscribe({
+                next: detail => this.applyServerGrade(detail),
+                error: () => (this.submittingResult = false)
+              });
+          } else {
+            this.submittingResult = false;
+          }
+        },
+        error: (err) => {
+          console.error('Error submitting test result', err);
+          this.submittingResult = false;
+        }
+      });
+    }
   }
 
-  // Method to cancel submission
+  private applyServerGrade(res: TestResultDTO): void {
+    this.listeningScore = res.listeningScore ?? null;
+    this.readingScore = res.readingScore ?? null;
+    this.totalScore = res.totalScore ?? null;
+    this.isPassed = res.isPassed ?? null;
+    if (res.correctCount !== undefined) this.correctCount = res.correctCount;
+    if (res.totalQuestions !== undefined) this.totalQuestions = res.totalQuestions;
+  }
+
   cancelSubmit(): void {
     this.showConfirmModal = false;
   }
 
-  // Helper method to map the selected option to the answer ID
   getAnswerId(q: Question): number | null {
-    if (!q.selectedOption) {
-      return null;
-    }
-
+    if (!q.selectedOption) return null;
     const opt = q.options.find(o => o.key === q.selectedOption);
     return opt?.answerId ?? null;
   }
 
   closeModal(): void {
     this.showSubmitModal = false;
-    // Điều hướng về trang lesson page của users
-    this.router.navigate(['users/lessonpage']);
+    this.router.navigate(['/learn/practice']);
   }
 
-  // Hàm gọi chuyển hướng đến trang xem chi tiết bài kiểm tra
   viewDetails(): void {
-    if (this.submittingResult) {
-      return;
-    }
-    // Chuyển hướng đến trang `viewdetails-test` với `testId`
-    this.router.navigate(['users/viewtestdetail', this.testId]);
+    if (this.submittingResult) return;
+    this.router.navigate(['/users/viewtestdetail', this.testId]);
   }
 
   tryAgain(): void {
@@ -462,50 +574,40 @@ private loadTestByLevel(levelId: number): void {
       }))
       .subscribe({
         next: () => {},
-        error: (err) => {
-          console.error('Error resetting test result for retry', err);
-        }
+        error: err => console.error('Error resetting test result for retry', err)
       });
   }
 
   goBack(): void {
-  // Nếu đang ở màn kết quả ➝ quay về đúng lessonpage theo level
-  if (this.showSubmitModal) {
+    if (this.showSubmitModal) {
+      if (this.levelId) {
+        this.router.navigate(['/users/lessonpage'], { queryParams: { levelId: this.levelId } });
+      } else {
+        this.router.navigate(['/users/lessonpage']);
+      }
+      return;
+    }
+
+    this.unansweredCount = this.questions.length - this.answeredCount;
+    this.showExitWarningModal = true;
+  }
+
+  confirmExit(): void {
+    this.showExitWarningModal = false;
     if (this.levelId) {
       this.router.navigate(['/users/lessonpage'], { queryParams: { levelId: this.levelId } });
     } else {
       this.router.navigate(['/users/lessonpage']);
     }
-    return;
   }
 
-  // Ngược lại: đang làm bài ➝ bật modal cảnh báo rời trang
-  const answered = this.questions.filter(q => !!q.selectedOption).length;
-  this.unansweredCount = this.questions.length - answered;
-
-  this.showExitWarningModal = true;
-}
-
-
-  confirmExit(): void {
-  this.showExitWarningModal = false;
-
-  if (this.levelId) {
-    this.router.navigate(['/users/lessonpage'], { queryParams: { levelId: this.levelId } });
-  } else {
-    this.router.navigate(['/users/lessonpage']);
-  }
-}
-
-
-  // Method to cancel exit
   cancelExit(): void {
     this.showExitWarningModal = false;
   }
 
   proceedAfterTimeout(): void {
     this.showTimeoutModal = false;
-    this.showSubmitModal = true;
+    this.confirmSubmit();
   }
 
   onTimeoutTryAgain(): void {
@@ -523,9 +625,7 @@ private loadTestByLevel(levelId: number): void {
   }
 
   private buildResetPayloadForRetry(): TestResultDTO | null {
-    if (!this.testId) {
-      return null;
-    }
+    if (!this.testId) return null;
 
     return {
       userId: this.userId,
@@ -545,11 +645,15 @@ private loadTestByLevel(levelId: number): void {
       q.flagged = false;
     }
     this.activeQuestionIndex = 0;
+    this.activeGroupIndex = 0;
     this.showSubmitModal = false;
     this.scorePercent = 0;
     this.correctCount = 0;
+    this.listeningScore = null;
+    this.readingScore = null;
+    this.totalScore = null;
+    this.isPassed = null;
 
-    // reset lại timer về đúng timeLimit ban đầu
     if (this.initialTotalSeconds > 0) {
       this.totalSeconds = this.initialTotalSeconds;
       this.updateHmsFromTotalSeconds();
@@ -562,15 +666,13 @@ private loadTestByLevel(levelId: number): void {
   }
 
   private fetchExistingResult(): void {
-    if (!this.testId) {
+    if (!this.testId || !this.userId) {
       this.hasExistingResult = false;
       return;
     }
 
     this.testResultService.getByUserAndTest(this.userId, this.testId).subscribe({
-      next: () => {
-        this.hasExistingResult = true;
-      },
+      next: () => (this.hasExistingResult = true),
       error: (err) => {
         if (err?.status === 404) {
           this.hasExistingResult = false;

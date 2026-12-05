@@ -1,4 +1,3 @@
-<!-- src/app/users/pages/viewdetails-test/viewdetails-test.component.html -->
 <div
   class="font-display bg-background-light dark:bg-background-dark text-text-light dark:text-text-dark min-h-screen w-full"
 >
@@ -14,10 +13,10 @@
         </button>
         <div class="flex flex-col">
           <h1 class="text-lg sm:text-xl font-bold leading-tight tracking-[-0.015em]">
-            {{ title || 'Test Result Detail' }}
+            {{ title || 'Chi tiết kết quả bài làm' }}
           </h1>
           <p *ngIf="submittedAt" class="text-xs text-text-muted-light dark:text-text-muted-dark">
-            Submitted at: {{ submittedAt | date:'yyyy-MM-dd HH:mm' }}
+            Nộp bài lúc: {{ submittedAt | date:'yyyy-MM-dd HH:mm' }}
           </p>
         </div>
       </div>
@@ -26,7 +25,7 @@
         class="flex items-center justify-center cursor-pointer rounded-lg h-10 px-4 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em]"
         (click)="retakeTest()"
       >
-        Retake Test
+        Làm lại đề
       </button>
     </header>
 
@@ -40,56 +39,171 @@
     </div>
 
     <ng-container *ngIf="!loading && !loadError">
-      <!-- Summary -->
-      <section
-        class="rounded-xl border border-border-light dark:border-border-dark bg-content-light dark:bg-content-dark p-5 flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between"
-      >
-        <div class="flex flex-col gap-1">
-          <p class="text-xs font-semibold tracking-[0.18em] text-text-muted-light dark:text-text-muted-dark uppercase">
-            OVERVIEW
-          </p>
-          <p class="text-sm">
-            {{ correctCount }} / {{ totalQuestions }} questions answered correctly
-          </p>
-        </div>
-
-        <div class="flex items-center gap-4">
-          <div class="flex flex-col items-center">
+      <!-- TOEIC Scaled Summary Cards -->
+      <section class="rounded-xl border border-border-light dark:border-border-dark bg-content-light dark:bg-content-dark p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
             <p class="text-xs font-semibold tracking-[0.18em] text-text-muted-light dark:text-text-muted-dark uppercase">
-              SCORE
+              TỔNG QUAN ĐIỂM SỐ
             </p>
-            <p
-              class="text-3xl font-extrabold leading-tight tracking-[-0.04em]"
-              [ngClass]="scorePercent >= 50 ? 'text-primary' : 'text-red-500'"
-            >
-              {{ scorePercent }}
+            <p class="text-sm mt-1">
+              Đúng {{ correctCount }} / {{ totalQuestions }} câu hỏi
             </p>
           </div>
 
           <div
-            class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold"
-            [ngClass]="scorePercent >= 50
-              ? 'bg-green-500/10 text-green-700 dark:bg-green-500/10 dark:text-green-400'
-              : 'bg-red-500/10 text-red-700 dark:bg-red-500/10 dark:text-red-400'"
+            class="inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-semibold"
+            [ngClass]="passedDisplay
+              ? 'bg-green-500/10 text-green-700 dark:text-green-400'
+              : 'bg-red-500/10 text-red-700 dark:text-red-400'"
           >
             <span class="material-symbols-outlined text-base mr-1">
-              {{ scorePercent >= 50 ? 'check_circle' : 'cancel' }}
+              {{ passedDisplay ? 'check_circle' : 'cancel' }}
             </span>
-            {{ scorePercent >= 50 ? 'Passed' : 'Failed' }}
+            {{ passedDisplay ? 'Đạt yêu cầu' : 'Cần ôn tập thêm' }}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="rounded-xl border-2 border-primary/40 bg-primary/5 p-4 text-center space-y-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-text-muted-light dark:text-text-muted-dark">
+              {{ totalScore !== null ? 'TOTAL TOEIC SCORE' : 'SCORE' }}
+            </p>
+            <p class="text-3xl font-extrabold text-primary">
+              {{ totalScore !== null ? totalScore : scorePercent }}
+              <span *ngIf="totalScore !== null" class="text-sm font-normal text-text-muted-light dark:text-text-muted-dark">/ 990</span>
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark p-4 text-center space-y-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-text-muted-light dark:text-text-muted-dark">
+              LISTENING
+            </p>
+            <p class="text-2xl font-bold">
+              {{ listeningScore !== null ? listeningScore : '—' }}
+              <span *ngIf="listeningScore !== null" class="text-xs font-normal text-text-muted-light dark:text-text-muted-dark">/ 495</span>
+            </p>
+            <p *ngIf="listeningCorrect !== null" class="text-xs text-text-muted-light dark:text-text-muted-dark">
+              {{ listeningCorrect }} correct
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark p-4 text-center space-y-1">
+            <p class="text-xs font-semibold uppercase tracking-wider text-text-muted-light dark:text-text-muted-dark">
+              READING
+            </p>
+            <p class="text-2xl font-bold">
+              {{ readingScore !== null ? readingScore : '—' }}
+              <span *ngIf="readingScore !== null" class="text-xs font-normal text-text-muted-light dark:text-text-muted-dark">/ 495</span>
+            </p>
+            <p *ngIf="readingCorrect !== null" class="text-xs text-text-muted-light dark:text-text-muted-dark">
+              {{ readingCorrect }} correct
+            </p>
           </div>
         </div>
       </section>
 
-      <!-- Questions -->
-      <section class="space-y-4">
+      <!-- Filter Pills -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" (click)="setFilter('all')"
+                [ngClass]="reviewFilter === 'all' ? 'bg-primary text-white font-bold' : 'bg-content-light dark:bg-content-dark border border-border-light dark:border-border-dark'"
+                class="px-3.5 py-1.5 rounded-lg text-xs transition-colors">
+          Tất cả ({{ totalQuestions }})
+        </button>
+        <button type="button" (click)="setFilter('wrong')"
+                [ngClass]="reviewFilter === 'wrong' ? 'bg-red-600 text-white font-bold' : 'bg-content-light dark:bg-content-dark border border-border-light dark:border-border-dark'"
+                class="px-3.5 py-1.5 rounded-lg text-xs transition-colors">
+          Câu sai
+        </button>
+        <button type="button" (click)="setFilter('blank')"
+                [ngClass]="reviewFilter === 'blank' ? 'bg-yellow-600 text-white font-bold' : 'bg-content-light dark:bg-content-dark border border-border-light dark:border-border-dark'"
+                class="px-3.5 py-1.5 rounded-lg text-xs transition-colors">
+          Unanswered
+        </button>
+      </div>
+
+      <!-- TOEIC GROUPED REVIEW MODE -->
+      <section *ngIf="isGroupMode" class="space-y-5">
+        <ng-container *ngFor="let grp of reviewGroups">
+          <div *ngIf="getFilteredQuestions(grp.questions).length > 0"
+               class="rounded-xl border border-border-light dark:border-border-dark bg-content-light dark:bg-content-dark p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-border-light dark:border-border-dark pb-2">
+              <h3 class="text-sm font-bold text-primary">
+                Part {{ grp.partNumber }} • {{ grp.skill }}{{ grp.title ? ' — ' + grp.title : '' }}
+              </h3>
+            </div>
+
+            <details *ngIf="grp.transcript"
+                     class="rounded-lg border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark p-3 text-xs">
+              <summary class="cursor-pointer font-semibold text-primary">
+                View Transcript (Audio Script)
+              </summary>
+              <pre class="mt-2 whitespace-pre-wrap font-sans leading-relaxed text-text-muted-light dark:text-text-muted-dark">{{ grp.transcript }}</pre>
+            </details>
+
+            <details *ngIf="grp.passageContent"
+                     class="rounded-lg border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark p-3 text-xs">
+              <summary class="cursor-pointer font-semibold text-primary">
+                View Reading Passage
+              </summary>
+              <pre class="mt-2 whitespace-pre-wrap font-sans leading-relaxed">{{ grp.passageContent }}</pre>
+            </details>
+
+            <div *ngFor="let q of getFilteredQuestions(grp.questions)"
+                 class="rounded-xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark p-4 space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <p class="text-sm font-semibold">
+                  <span class="font-mono text-primary mr-1.5">Q{{ q.questionNumber }}.</span>
+                  {{ q.text }}
+                </p>
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold shrink-0"
+                      [ngClass]="q.isBlank
+                        ? 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400'
+                        : q.isCorrect
+                        ? 'bg-green-500/10 text-green-700 dark:text-green-400'
+                        : 'bg-red-500/10 text-red-700 dark:text-red-400'">
+                  {{ q.isBlank ? 'Unanswered' : (q.isCorrect ? 'Correct' : 'Incorrect') }}
+                </span>
+              </div>
+
+              <div class="space-y-2">
+                <div *ngFor="let a of q.answers"
+                     class="flex items-center justify-between gap-3 rounded-lg border p-2.5 text-sm"
+                     [ngClass]="{
+                       'border-green-500 bg-green-500/5': a.isCorrect,
+                       'border-red-500 bg-red-500/5': !a.isCorrect && a.isSelected,
+                       'border-border-light dark:border-border-dark': !a.isCorrect && !a.isSelected
+                     }">
+                  <div>
+                    <span *ngIf="a.label" class="font-bold mr-2">{{ a.label }}.</span>
+                    <span>{{ a.text }}</span>
+                  </div>
+                  <div class="flex gap-2 text-[11px] font-semibold">
+                    <span *ngIf="a.isCorrect" class="rounded-full px-2 py-0.5 bg-green-500/10 text-green-700 dark:text-green-400">Correct</span>
+                    <span *ngIf="a.isSelected" class="rounded-full px-2 py-0.5 bg-primary/10 text-primary">Your choice</span>
+                  </div>
+                </div>
+              </div>
+
+              <div *ngIf="q.explanation"
+                   class="rounded-lg border border-border-light dark:border-border-dark bg-content-light dark:bg-content-dark p-3 text-xs text-text-muted-light dark:text-text-muted-dark">
+                <strong class="text-text-light dark:text-text-dark">Explanation:</strong> {{ q.explanation }}
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </section>
+
+      <!-- LEGACY FLAT REVIEW MODE -->
+      <section *ngIf="!isGroupMode" class="space-y-4">
         <div
-          *ngFor="let q of questions; index as idx"
+          *ngFor="let q of getFilteredQuestions(questions); index as idx"
           class="rounded-xl border border-border-light dark:border-border-dark bg-content-light dark:bg-content-dark p-5 space-y-4"
         >
           <div class="flex items-start justify-between gap-3">
             <div>
               <p class="text-sm font-medium text-text-muted-light dark:text-text-muted-dark mb-1">
-                Question {{ idx + 1 }}
+                Question {{ q.questionNumber || (idx + 1) }}
               </p>
               <p class="text-base font-semibold">
                 {{ q.text }}
@@ -98,14 +212,13 @@
 
             <span
               class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold shrink-0"
-              [ngClass]="q.isCorrect
-                ? 'bg-green-500/10 text-green-700 dark:bg-green-500/10 dark:text-green-400'
-                : 'bg-red-500/10 text-red-700 dark:bg-red-500/10 dark:text-red-400'"
+              [ngClass]="q.isBlank
+                ? 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400'
+                : q.isCorrect
+                ? 'bg-green-500/10 text-green-700 dark:text-green-400'
+                : 'bg-red-500/10 text-red-700 dark:text-red-400'"
             >
-              <span class="material-symbols-outlined text-sm mr-1">
-                {{ q.isCorrect ? 'check' : 'close' }}
-              </span>
-              {{ q.isCorrect ? 'Correct' : 'Incorrect' }}
+              {{ q.isBlank ? 'Unanswered' : (q.isCorrect ? 'Correct' : 'Incorrect') }}
             </span>
           </div>
 
@@ -114,32 +227,20 @@
               *ngFor="let a of q.answers"
               class="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm"
               [ngClass]="{
-                'border-green-500 bg-green-500/5':
-                  a.isCorrect,
-                'border-red-500 bg-red-500/5':
-                  !a.isCorrect && a.isSelected,
-                'border-border-light dark:border-border-dark':
-                  !a.isCorrect && !a.isSelected
+                'border-green-500 bg-green-500/5': a.isCorrect,
+                'border-red-500 bg-red-500/5': !a.isCorrect && a.isSelected,
+                'border-border-light dark:border-border-dark': !a.isCorrect && !a.isSelected
               }"
             >
               <div class="flex-1">
-                <span class="mr-2 font-semibold">
-                  <!-- không có A/B/C/D nên chỉ hiển thị text -->
-                </span>
                 <span>{{ a.text }}</span>
               </div>
 
               <div class="flex gap-2 text-[11px] font-semibold">
-                <span
-                  *ngIf="a.isCorrect"
-                  class="inline-flex items-center rounded-full px-2 py-0.5 bg-green-500/10 text-green-700 dark:bg-green-500/10 dark:text-green-400"
-                >
+                <span *ngIf="a.isCorrect" class="inline-flex items-center rounded-full px-2 py-0.5 bg-green-500/10 text-green-700 dark:text-green-400">
                   Correct
                 </span>
-                <span
-                  *ngIf="a.isSelected"
-                  class="inline-flex items-center rounded-full px-2 py-0.5 bg-primary/10 text-primary"
-                >
+                <span *ngIf="a.isSelected" class="inline-flex items-center rounded-full px-2 py-0.5 bg-primary/10 text-primary">
                   Your choice
                 </span>
               </div>

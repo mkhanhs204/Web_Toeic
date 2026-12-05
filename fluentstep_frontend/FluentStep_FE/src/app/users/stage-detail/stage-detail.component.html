@@ -1,0 +1,501 @@
+<app-header></app-header>
+
+<main class="flex-grow bg-background-light dark:bg-background-dark">
+
+  <!-- 1. STAGE HERO BANNER + QUICK STAGE SWITCHER -->
+  <section class="relative overflow-hidden bg-gradient-to-br from-navy via-[#0D3B6E] to-[#005AD0] text-white">
+    <div class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-sky-400/20 blur-3xl"></div>
+
+    <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-9 sm:py-12 space-y-6">
+      <!-- Top Breadcrumb + Quick Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-sky-200/90">
+          <a routerLink="/" class="hover:text-white transition-colors">Trang chủ</a>
+          <span>/</span>
+          <a [routerLink]="['/users/viewcourse', courseId]" class="hover:text-white transition-colors">
+            {{ course?.title || 'Khóa học TOEIC' }}
+          </a>
+          <span>/</span>
+          <span class="text-white font-bold">{{ currentStage?.badge || ('Chặng ' + stageNumber) }}</span>
+        </div>
+
+        <a [routerLink]="['/users/viewcourse', courseId]"
+           class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 border border-white/20 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition">
+          <span class="material-symbols-outlined !text-base">arrow_back</span>
+          <span>Về tổng quan 3 chặng</span>
+        </a>
+      </div>
+
+      <!-- Stage Switcher Pills -->
+      <div *ngIf="allStages.length > 1" class="flex flex-wrap items-center gap-2">
+        <button *ngFor="let st of allStages"
+                type="button"
+                (click)="switchStage(st.stageNumber)"
+                [ngClass]="st.stageNumber === currentStage?.stageNumber
+                  ? 'bg-white text-navy shadow-md border-white'
+                  : 'bg-white/10 text-sky-100 border-white/15 hover:bg-white/20'"
+                class="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition cursor-pointer">
+          <span>{{ st.badge }}</span>
+          <span class="opacity-75">• Target {{ st.targetScore }}+</span>
+        </button>
+      </div>
+
+      <div *ngIf="currentStage as stage" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-sky-400/25 border border-sky-300/30 px-3 py-1 text-xs font-extrabold text-sky-100">
+              {{ stage.badge }} • Target {{ stage.targetScore }}+
+            </span>
+            <span class="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white">
+              ~{{ stage.durationDays }} ngày lộ trình
+            </span>
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+            {{ stage.title }}
+          </h1>
+
+          <p class="text-sm sm:text-base text-sky-100/85 max-w-3xl leading-relaxed">
+            {{ stage.subtitle }}
+          </p>
+
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <span class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold">
+              <span class="material-symbols-outlined !text-base text-sky-300">layers</span>
+              <span>{{ stage.modules.length }} Học phần chuyên biệt</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold">
+              <span class="material-symbols-outlined !text-base text-emerald-300">menu_book</span>
+              <span>{{ stageTotalLessons }} Bài học ({{ stageTotalSections }} phần)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold">
+              <span class="material-symbols-outlined !text-base text-amber-300">quiz</span>
+              <span>{{ stageTests.length }} Đề kiểm tra</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Quick Start Card -->
+        <div class="lg:col-span-4">
+          <div class="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-5 space-y-3">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-sky-200">Bắt đầu học ngay</p>
+            <p class="text-xs text-sky-100/85 leading-relaxed">
+              Vào thẳng phòng học của học phần đầu tiên hoặc chọn từng học phần chuyên biệt bên dưới.
+            </p>
+            <button type="button"
+                    (click)="goLessonPage(activeModule?.level?.id)"
+                    class="w-full inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-extrabold text-navy shadow-md hover:bg-sky-50 transition cursor-pointer">
+              <span class="material-symbols-outlined !text-xl text-primary">play_circle</span>
+              <span>Vào phòng học {{ stage.badge }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Loading State -->
+  <section *ngIf="isLoading" class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 space-y-4">
+    <div class="h-32 rounded-3xl bg-white border border-border-light animate-pulse"></div>
+    <div class="h-80 rounded-3xl bg-white border border-border-light animate-pulse"></div>
+  </section>
+
+  <!-- Main Stage Content -->
+  <section *ngIf="!isLoading && currentStage as stage"
+           class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-7">
+
+    <!-- 2. STAGE OUTCOMES & STUDY GUIDE CARD (COLLAPSIBLE) -->
+    <div class="rounded-3xl border border-border-light bg-white shadow-card overflow-hidden">
+      <button type="button"
+              (click)="showGuidePanel = !showGuidePanel"
+              class="w-full flex items-center justify-between gap-3 px-6 py-4 bg-slate-50/80 hover:bg-blue-50/40 transition text-left cursor-pointer">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <span class="material-symbols-outlined !text-xl">tips_and_updates</span>
+          </span>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-navy">
+              Mục tiêu đầu ra &amp; Hướng dẫn cách học {{ stage.badge }}
+            </h2>
+            <p class="text-xs text-slate-500">{{ stage.audience }}</p>
+          </div>
+        </div>
+        <span class="inline-flex items-center gap-1 text-xs font-bold text-primary shrink-0">
+          <span>{{ showGuidePanel ? 'Thu gọn' : 'Xem hướng dẫn' }}</span>
+          <span class="material-symbols-outlined !text-lg transition-transform" [class.rotate-180]="showGuidePanel">expand_more</span>
+        </span>
+      </button>
+
+      <div *ngIf="showGuidePanel" class="p-6 border-t border-slate-100 grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Outcomes -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+            Bạn đạt được gì sau {{ stage.badge }}?
+          </h3>
+          <ul class="space-y-2">
+            <li *ngFor="let out of stage.outcomes"
+                class="flex items-start gap-2.5 rounded-xl bg-emerald-50/50 border border-emerald-100 px-3.5 py-2.5 text-xs sm:text-sm text-slate-700">
+              <span class="material-symbols-outlined !text-lg text-emerald-600 shrink-0 mt-0.5">check_circle</span>
+              <span>{{ out }}</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Study Guide -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-primary">
+            Chiến thuật học chặng này hiệu quả
+          </h3>
+          <ol class="space-y-2">
+            <li *ngFor="let tip of stage.studyGuide; index as ti"
+                class="flex items-start gap-2.5 rounded-xl bg-blue-50/50 border border-blue-100 px-3.5 py-2.5 text-xs sm:text-sm text-slate-700">
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-primary text-[11px] font-black text-white mt-0.5">
+                {{ ti + 1 }}
+              </span>
+              <span>{{ tip }}</span>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. VIEW MODE TOOLBAR & SEARCH -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-2xl border border-border-light bg-white p-3.5 shadow-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button"
+                (click)="viewMode = 'modules'"
+                [ngClass]="viewMode === 'modules'
+                  ? 'bg-primary text-white border-primary shadow-xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-primary/40'"
+                class="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          <span class="material-symbols-outlined !text-base">view_agenda</span>
+          <span>Theo Học phần ({{ stage.modules.length }})</span>
+        </button>
+
+        <button type="button"
+                (click)="viewMode = 'weekly'"
+                [ngClass]="viewMode === 'weekly'
+                  ? 'bg-navy text-white border-navy shadow-xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-navy/40'"
+                class="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          <span class="material-symbols-outlined !text-base">calendar_view_week</span>
+          <span>Lịch theo Tuần / Ngày</span>
+        </button>
+
+        <button type="button"
+                (click)="viewMode = 'tests'"
+                [ngClass]="viewMode === 'tests'
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-indigo-300'"
+                class="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs sm:text-sm font-extrabold transition cursor-pointer">
+          <span class="material-symbols-outlined !text-base">quiz</span>
+          <span>Đề kiểm tra ({{ stageTests.length }})</span>
+        </button>
+      </div>
+
+      <div *ngIf="viewMode !== 'tests'" class="relative w-full md:w-80">
+        <span class="material-symbols-outlined !text-lg text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">search</span>
+        <input type="search"
+               [(ngModel)]="searchQuery"
+               placeholder="Tìm bài học, Day, từ vựng, Part..."
+               class="w-full rounded-xl border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs sm:text-sm focus:bg-white focus:border-primary" />
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODE 1: BY SPECIALIZED MODULES (2-COLUMN CURRICULUM LAYOUT)  -->
+    <!-- ============================================================ -->
+    <div *ngIf="viewMode === 'modules'" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Module Picker Sidebar -->
+      <aside class="lg:col-span-4 space-y-3 lg:sticky lg:top-24">
+        <p class="text-xs font-extrabold uppercase tracking-wider text-slate-400 px-1">
+          Chọn học phần trong {{ stage.badge }}
+        </p>
+
+        <button *ngFor="let mod of stage.modules; index as mi"
+                type="button"
+                (click)="selectModule(mod.level.id)"
+                [ngClass]="activeModule?.level?.id === mod.level.id
+                  ? 'border-primary bg-blue-50/70 shadow-sm ring-1 ring-primary/20'
+                  : 'border-border-light bg-white hover:border-primary/40'"
+                class="w-full rounded-2xl border p-4 text-left transition-all cursor-pointer space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span [ngClass]="mod.badgeClass"
+                  class="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-extrabold">
+              <span class="material-symbols-outlined !text-sm">{{ mod.icon }}</span>
+              <span>{{ stage.stageNumber }}.{{ mi + 1 }} • {{ mod.trackLabel }}</span>
+            </span>
+            <span class="text-[11px] font-bold text-slate-500">
+              {{ getRawModuleLessonCount(mod.level.id) }} bài
+            </span>
+          </div>
+
+          <h3 class="text-sm font-extrabold text-navy leading-snug">
+            {{ mod.shortTitle }}
+          </h3>
+
+          <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+            <span>{{ getModuleTests(mod.level.id).length }} đề kiểm tra</span>
+            <span class="font-bold text-primary" *ngIf="activeModule?.level?.id === mod.level.id">Đang xem →</span>
+          </div>
+        </button>
+      </aside>
+
+      <!-- Right Column: Ordered Lessons & Module Tests -->
+      <div *ngIf="activeModule as mod" class="lg:col-span-8 space-y-5">
+        <!-- Module Header Card -->
+        <div class="rounded-3xl border border-border-light bg-white p-6 shadow-card space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div class="space-y-1.5">
+              <span [ngClass]="mod.badgeClass"
+                    class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 text-xs font-extrabold">
+                <span class="material-symbols-outlined !text-sm">{{ mod.icon }}</span>
+                <span>{{ mod.trackLabel }}</span>
+              </span>
+              <h2 class="text-xl sm:text-2xl font-black text-navy">{{ mod.shortTitle }}</h2>
+              <p *ngIf="mod.level.description" class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                {{ mod.level.description }}
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button"
+                      (click)="goLessonPage(mod.level.id)"
+                      class="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-xs sm:text-sm font-extrabold text-white shadow-xs hover:bg-primary-hover transition cursor-pointer">
+                <span class="material-symbols-outlined !text-lg">play_circle</span>
+                <span>Học từ bài đầu</span>
+              </button>
+              <button *ngIf="getModuleTests(mod.level.id).length > 0"
+                      type="button"
+                      (click)="goLevelCheckpoint(mod.level.id)"
+                      class="inline-flex h-10 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 text-xs sm:text-sm font-bold text-indigo-700 hover:bg-indigo-600 hover:text-white transition cursor-pointer">
+                <span class="material-symbols-outlined !text-base">quiz</span>
+                <span>Làm kiểm tra</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Ordered Lessons List -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span class="font-extrabold uppercase tracking-wider text-slate-400">
+                Danh sách bài học theo thứ tự ({{ getModuleLessons(mod.level.id).length }} bài)
+              </span>
+              <span>Bấm vào bài để mở phòng học</span>
+            </div>
+
+            <div *ngIf="getModuleLessons(mod.level.id).length === 0"
+                 class="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
+              Không tìm thấy bài học nào khớp từ khóa "{{ searchQuery }}".
+            </div>
+
+            <div *ngFor="let ls of getModuleLessons(mod.level.id); index as lIdx"
+                 class="rounded-2xl border border-slate-200/90 bg-white hover:border-primary/50 hover:shadow-xs transition overflow-hidden">
+              <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-mono text-sm font-black text-primary">
+                    {{ lIdx + 1 < 10 ? ('0' + (lIdx + 1)) : (lIdx + 1) }}
+                  </span>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                      <span *ngIf="ls.dayNumber"
+                            class="rounded-md bg-blue-50 border border-blue-200/80 px-2 py-0.5 font-mono text-[10px] font-extrabold text-primary">
+                        Day {{ ls.dayNumber }}
+                      </span>
+                      <span *ngIf="ls.skill"
+                            [ngClass]="getSkillBadgeClass(ls.skill)"
+                            class="rounded-md border px-2 py-0.5 text-[10px] font-bold">
+                        {{ ls.skill }}
+                      </span>
+                      <span class="text-[11px] font-semibold text-slate-400">
+                        • {{ getLessonSections(ls.id).length }} phần học • ~{{ ls.estimatedMinutes || 30 }} phút
+                      </span>
+                      <span *ngIf="getLessonVideoCount(ls.id) > 0"
+                            class="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                        🎬 {{ getLessonVideoCount(ls.id) }} video
+                      </span>
+                      <span *ngIf="getLessonPdfCount(ls.id) > 0"
+                            class="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                        📄 {{ getLessonPdfCount(ls.id) }} PDF
+                      </span>
+                    </div>
+
+                    <h3 class="text-sm sm:text-base font-extrabold text-navy leading-snug">
+                      {{ ls.title }}
+                    </h3>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0 sm:pl-2">
+                  <button *ngIf="getLessonSections(ls.id).length > 0"
+                          type="button"
+                          (click)="toggleLessonExpand(ls.id, $event)"
+                          class="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                    <span>Mục lục</span>
+                    <span class="material-symbols-outlined !text-base transition-transform"
+                          [class.rotate-180]="isLessonExpanded(ls.id)">expand_more</span>
+                  </button>
+
+                  <button type="button"
+                          (click)="goLessonPage(mod.level.id, ls.id)"
+                          class="inline-flex h-9 items-center gap-1 rounded-xl bg-primary px-3.5 text-xs font-extrabold text-white hover:bg-primary-hover transition cursor-pointer">
+                    <span>Học bài</span>
+                    <span class="material-symbols-outlined !text-base">play_arrow</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Expandable Sections Preview -->
+              <div *ngIf="isLessonExpanded(ls.id)"
+                   class="border-t border-slate-100 bg-slate-50/75 px-4 py-3 space-y-1.5">
+                <button *ngFor="let sec of getLessonSections(ls.id); index as sIdx"
+                        type="button"
+                        (click)="goLessonPage(mod.level.id, ls.id)"
+                        class="w-full flex items-center justify-between gap-2 rounded-xl bg-white border border-slate-200/80 px-3 py-2 text-left hover:border-primary/50 transition cursor-pointer">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="material-symbols-outlined !text-base text-primary shrink-0">smart_display</span>
+                    <span class="text-xs font-bold text-slate-700 truncate">{{ sec.title }}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 text-[10px] font-bold shrink-0">
+                    <span *ngIf="sec.video_Url" class="text-emerald-600">✓ Video</span>
+                    <span *ngIf="sec.document_Url" class="text-primary">✓ PDF</span>
+                    <span *ngIf="!sec.video_Url && !sec.document_Url" class="text-slate-400">Đang cập nhật</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Module Tests Section -->
+          <div *ngIf="getModuleTests(mod.level.id).length > 0"
+               class="pt-4 border-t border-slate-100 space-y-2.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+              Bài kiểm tra cuối học phần ({{ getModuleTests(mod.level.id).length }})
+            </h3>
+
+            <div *ngFor="let t of getModuleTests(mod.level.id)"
+                 class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-4">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="rounded-md bg-indigo-600 px-2 py-0.5 text-[10px] font-extrabold text-white">TEST</span>
+                  <span class="text-xs font-bold text-indigo-800">{{ t.timeLimit || 15 }} phút • {{ t.totalQuestions || 0 }} câu</span>
+                  <span *ngIf="t.documentUrl" class="rounded bg-white border border-indigo-200 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                    📄 Có PDF đề
+                  </span>
+                </div>
+                <p class="text-sm font-extrabold text-navy">{{ t.title }}</p>
+                <p *ngIf="t.description" class="text-xs text-slate-600">{{ t.description }}</p>
+              </div>
+              <button type="button"
+                      (click)="goStartTest(t.id)"
+                      class="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs sm:text-sm font-extrabold text-white hover:bg-indigo-700 transition shrink-0 cursor-pointer">
+                <span>Vào làm đề</span>
+                <span class="material-symbols-outlined !text-base">arrow_forward</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODE 2: WEEKLY / CHRONOLOGICAL DAY-BY-DAY STUDY PLAN         -->
+    <!-- ============================================================ -->
+    <div *ngIf="viewMode === 'weekly'" class="space-y-5">
+      <div class="rounded-2xl border border-blue-200 bg-blue-50/60 px-5 py-3.5 text-xs sm:text-sm text-navy font-semibold">
+        Lộ trình tự học theo từng tuần chuẩn Study Plan PREP — sắp xếp đan xen hợp lý các học phần trong <strong>{{ stage.badge }}</strong> từ Ngày 1 đến Ngày {{ stage.durationDays }}.
+      </div>
+
+      <div *ngIf="weeklyPlan.length === 0"
+           class="rounded-3xl border border-dashed border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+        Không tìm thấy bài học nào khớp từ khóa "{{ searchQuery }}".
+      </div>
+
+      <div *ngFor="let week of weeklyPlan"
+           class="rounded-3xl border border-border-light bg-white p-5 sm:p-6 shadow-card space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <span class="rounded-xl bg-navy px-3 py-1 text-xs font-extrabold text-white">
+              Tuần {{ week.weekNumber }}
+            </span>
+            <h3 class="text-base font-extrabold text-navy">
+              Ngày {{ week.dayStart }} – Ngày {{ week.dayEnd }}
+            </h3>
+          </div>
+          <span class="text-xs font-bold text-slate-500">{{ week.items.length }} bài học</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <button *ngFor="let item of week.items"
+                  type="button"
+                  (click)="goLessonPage(item.module.level.id, item.lesson.id)"
+                  class="group flex items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 text-left hover:border-primary/50 hover:shadow-xs transition cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="flex h-10 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-mono text-xs font-black text-primary group-hover:bg-primary group-hover:text-white transition">
+                D{{ item.lesson.dayNumber || 1 }}
+              </span>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                  <span [ngClass]="item.module.badgeClass" class="rounded-md border px-1.5 py-0.5 text-[10px] font-extrabold">
+                    {{ item.module.trackLabel }}
+                  </span>
+                  <span class="text-[11px] text-slate-400 font-medium">
+                    • {{ item.sections.length }} phần • {{ item.lesson.estimatedMinutes || 30 }}p
+                  </span>
+                </div>
+                <p class="truncate text-sm font-bold text-navy group-hover:text-primary transition">
+                  {{ item.lesson.title }}
+                </p>
+              </div>
+            </div>
+            <span class="material-symbols-outlined !text-lg text-slate-300 group-hover:text-primary shrink-0">play_arrow</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODE 3: ALL TESTS IN THIS STAGE                              -->
+    <!-- ============================================================ -->
+    <div *ngIf="viewMode === 'tests'" class="space-y-4">
+      <div *ngIf="stageTests.length === 0"
+           class="rounded-3xl border border-dashed border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+        Chặng này hiện chưa có đề kiểm tra nào. Vui lòng quay lại sau.
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div *ngFor="let item of stageTests; index as ti"
+             class="rounded-3xl border border-border-light bg-white p-5 shadow-card flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span [ngClass]="item.module.badgeClass" class="rounded-lg border px-2.5 py-0.5 text-[11px] font-extrabold">
+                {{ item.module.trackLabel }}
+              </span>
+              <span class="font-mono text-xs font-bold text-slate-400">#0{{ ti + 1 }}</span>
+            </div>
+            <h3 class="text-base font-extrabold text-navy leading-snug">{{ item.test.title }}</h3>
+            <p *ngIf="item.test.description" class="text-xs text-slate-600 leading-relaxed">{{ item.test.description }}</p>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500 pt-1">
+              <span>⏱ {{ item.test.timeLimit || 15 }} phút</span>
+              <span>• 📝 {{ item.test.totalQuestions || 0 }} câu hỏi</span>
+              <span *ngIf="item.test.documentUrl" class="text-primary font-bold">• 📄 Có PDF đề</span>
+            </div>
+          </div>
+
+          <button type="button"
+                  (click)="goStartTest(item.test.id)"
+                  class="w-full inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs sm:text-sm font-extrabold text-white hover:bg-indigo-700 transition cursor-pointer">
+            <span>Bắt đầu làm bài</span>
+            <span class="material-symbols-outlined !text-base">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+</main>
+
+<app-footer></app-footer>

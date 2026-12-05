@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ViewtestdetailComponent } from './viewtestdetail.component';
+import { ViewdetailsTestComponent } from './viewtestdetail.component';
 
-describe('ViewtestdetailComponent', () => {
-  let component: ViewtestdetailComponent;
-  let fixture: ComponentFixture<ViewtestdetailComponent>;
+describe('ViewdetailsTestComponent', () => {
+  let component: ViewdetailsTestComponent;
+  let fixture: ComponentFixture<ViewdetailsTestComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ViewtestdetailComponent]
+      imports: [ViewdetailsTestComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(ViewtestdetailComponent);
+    fixture = TestBed.createComponent(ViewdetailsTestComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

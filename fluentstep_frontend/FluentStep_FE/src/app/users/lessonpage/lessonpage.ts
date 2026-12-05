@@ -1,21 +1,23 @@
 import { Component, AfterViewInit, OnInit, OnDestroy, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { SectionService } from '../../core/services/section.service';
+import { MediaService } from '../../core/services/media.service';
 import { CourseService } from '../../core/services/course.service';
+import { LessonService } from '../../core/services/lesson.service';
 import { UserProgressService } from '../../core/services/user-progress.service';
 import { Section } from '../../core/models/section.model';
 import { Course } from '../../core/models/course.model';
 import { Level } from '../../core/models/level.model';
-import { Lesson } from '../../core/models/lesson.model';
+import { Lesson, LessonVocabulary } from '../../core/models/lesson.model';
 import { UserProgress } from '../../core/models/user-progress.model';
 import { AuthService } from '../../core/services/auth.service';
-import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-lessonpage',
-  imports: [CommonModule],
+  imports: [CommonModule, RouterModule, FormsModule],
   templateUrl: './lessonpage.html',
   styleUrl: './lessonpage.css',
 })
@@ -31,9 +33,14 @@ export class Lessonpage implements AfterViewInit, OnInit, OnDestroy {
   allSectionsCache: Map<number, Section[]> = new Map(); // Cache sections theo lessonId
   currentLessonId: number = 0;
   videoEmbedUrl: SafeResourceUrl | null = null;
+  documentEmbedUrl: SafeResourceUrl | null = null;
   loading: boolean = false;
   videoTransitioning: boolean = false; // Trạng thái đang chuyển đổi video
   selectedLevelId: number | null = null; // Level được chọn từ query params
+  selectedLessonId: number | null = null; // Lesson được chọn từ query params
+  lessonSearchQuery: string = '';
+  lessonNoteText: string = '';
+  noteSavedStatus: 'idle' | 'saved' = 'idle';
   
   // Progress tracking
   sectionProgressMap: Map<number, UserProgress> = new Map(); // Map sectionId -> progress
@@ -56,9 +63,19 @@ export class Lessonpage implements AfterViewInit, OnInit, OnDestroy {
   private totalSections: number = 0;
   private completedSections: number = 0;
 
+  // TOEIC Vocabularies / Flashcards & Lesson metadata
+  vocabularies: LessonVocabulary[] = [];
+  vocabLoading: boolean = false;
+  currentVocabIndex: number = 0;
+  isVocabFlipped: boolean = false;
+  masteredVocabIds: Set<number> = new Set<number>();
+  private lessonMetaMap: Map<number, Lesson> = new Map<number, Lesson>();
+
   constructor(
     private sectionService: SectionService,
+    private mediaService: MediaService,
     private courseService: CourseService,
+    private lessonService: LessonService,
     private userProgressService: UserProgressService,
     private sanitizer: DomSanitizer,
     private route: ActivatedRoute,
@@ -84,16 +101,17 @@ export class Lessonpage implements AfterViewInit, OnInit, OnDestroy {
       return;
     }
 
-    // Đọc levelId từ query params
+    // Đọc levelId và lessonId từ query params
     this.route.queryParams.subscribe(params => {
       const levelId = params['levelId'] ? +params['levelId'] : null;
+      const lessonId = params['lessonId'] ? +params['lessonId'] : null;
       this.selectedLevelId = levelId;
+      this.selectedLessonId = lessonId;
       this.loadCourseData();
     });
   }
 
   ngAfterViewInit(): void {
-    this.initAccordion();
     this.loadYouTubeAPI();
   }
 
@@ -167,11 +185,185 @@ export class Lessonpage implements AfterViewInit, OnInit, OnDestroy {
   showTranscript(): void {
   this.showTranscriptBox = !this.showTranscriptBox;
 }
-activeTab: string = 'notes';
+activeTab: string = 'transcript';
 
 setActiveTab(tab: string) {
   this.activeTab = tab;
 }
+
+  getCurrentUser() {
+    return this.authService.getCurrentUser();
+  }
+
+  private getNoteStorageKey(lessonId: number): string {
+    return `fluentstep_note_lesson_${lessonId}`;
+  }
+
+  private loadLessonNote(lessonId: number): void {
+    this.noteSavedStatus = 'idle';
+    if (!lessonId || typeof localStorage === 'undefined') {
+      this.lessonNoteText = '';
+      return;
+    }
+    this.lessonNoteText = localStorage.getItem(this.getNoteStorageKey(lessonId)) ?? '';
+  }
+
+  onLessonNoteChange(value: string): void {
+    this.lessonNoteText = value;
+    if (!this.currentLessonId || typeof localStorage === 'undefined') return;
+    localStorage.setItem(this.getNoteStorageKey(this.currentLessonId), value);
+    this.noteSavedStatus = 'saved';
+  }
+
+  getFilteredLessons(level: Level): Lesson[] {
+    const items = [...(level.lessons || [])].sort(
+      (a, b) => (this.getLessonMeta(a).dayNumber ?? a.sort_Order ?? 0) - (this.getLessonMeta(b).dayNumber ?? b.sort_Order ?? 0)
+    );
+    const query = this.lessonSearchQuery.trim().toLowerCase();
+    if (!query) return items;
+
+    return items.filter((lesson) => {
+      const meta = this.getLessonMeta(lesson);
+      const dayLabel = meta.dayNumber ? `day ${meta.dayNumber}` : '';
+      const skillLabel = (meta.skill || '').toLowerCase();
+      const titleMatch = (lesson.title || '').toLowerCase().includes(query);
+      const metaMatch = dayLabel.includes(query) || skillLabel.includes(query);
+      const cachedSections = lesson.id ? this.allSectionsCache.get(lesson.id) : undefined;
+      const sectionMatch = (cachedSections ?? lesson.sections ?? []).some((s: any) =>
+        (s.title || '').toLowerCase().includes(query)
+      );
+      return titleMatch || metaMatch || sectionMatch;
+    });
+  }
+
+  getSkillBadgeClass(skill?: string): string {
+    const normalized = (skill || '').toLowerCase();
+    if (normalized.includes('listen')) return 'bg-sky-50 text-sky-700 border-sky-200';
+    if (normalized.includes('read')) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    if (normalized.includes('vocab')) return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+    if (normalized.includes('grammar')) return 'bg-amber-50 text-amber-700 border-amber-200';
+    return 'bg-slate-100 text-slate-600 border-slate-200';
+  }
+
+  getVocabMasteryPercent(): number {
+    if (this.vocabularies.length === 0) return 0;
+    return Math.round((this.masteredVocabIds.size / this.vocabularies.length) * 100);
+  }
+
+  private selectInitialLesson(): void {
+    const initialLesson =
+      (this.selectedLessonId
+        ? this.lessons.find((l) => l.id === this.selectedLessonId)
+        : null) ?? this.lessons[0];
+
+    if (initialLesson && initialLesson.id !== undefined) {
+      this.currentLessonId = initialLesson.id;
+      this.loadSections(this.currentLessonId);
+    }
+  }
+
+  get currentVocab(): LessonVocabulary | null {
+    if (this.vocabularies.length === 0) return null;
+    return this.vocabularies[this.currentVocabIndex] ?? this.vocabularies[0];
+  }
+
+  flipVocabCard(): void {
+    this.isVocabFlipped = !this.isVocabFlipped;
+  }
+
+  selectVocabCard(index: number): void {
+    if (index < 0 || index >= this.vocabularies.length) return;
+    this.currentVocabIndex = index;
+    this.isVocabFlipped = false;
+  }
+
+  prevVocabCard(): void {
+    if (this.vocabularies.length === 0) return;
+    this.currentVocabIndex = (this.currentVocabIndex - 1 + this.vocabularies.length) % this.vocabularies.length;
+    this.isVocabFlipped = false;
+  }
+
+  nextVocabCard(): void {
+    if (this.vocabularies.length === 0) return;
+    this.currentVocabIndex = (this.currentVocabIndex + 1) % this.vocabularies.length;
+    this.isVocabFlipped = false;
+  }
+
+  markVocabRemembered(remembered: boolean): void {
+    const vocab = this.currentVocab;
+    if (!vocab) return;
+    if (remembered) {
+      this.masteredVocabIds.add(vocab.id);
+    } else {
+      this.masteredVocabIds.delete(vocab.id);
+    }
+    this.nextVocabCard();
+  }
+
+  speakCurrentVocab(): void {
+    const vocab = this.currentVocab;
+    if (!vocab) return;
+
+    if (vocab.audioUrl) {
+      const audio = new Audio(vocab.audioUrl);
+      audio.play().catch(() => this.speakWithSynthesis(vocab.word));
+      return;
+    }
+
+    this.speakWithSynthesis(vocab.word);
+  }
+
+  private speakWithSynthesis(word: string): void {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(word);
+      utterance.lang = 'en-US';
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  getLessonMeta(lesson: Lesson): Lesson {
+    if (lesson.id !== undefined) {
+      return this.lessonMetaMap.get(lesson.id) ?? lesson;
+    }
+    return lesson;
+  }
+
+  private loadLessonMetadataForLevels(): void {
+    for (const level of this.filteredLevels) {
+      if (!level.id) continue;
+      this.lessonService.getByLevel(level.id).subscribe({
+        next: (items) => {
+          for (const item of items) {
+            if (item.id !== undefined) {
+              this.lessonMetaMap.set(item.id, item);
+            }
+          }
+          this.cdr.detectChanges();
+        },
+        error: () => {}
+      });
+    }
+  }
+
+  private loadVocabularies(lessonId: number): void {
+    this.vocabLoading = true;
+    this.vocabularies = [];
+    this.currentVocabIndex = 0;
+    this.isVocabFlipped = false;
+
+    this.lessonService.getVocabularies(lessonId).subscribe({
+      next: (items) => {
+        this.vocabularies = [...items].sort((a, b) => a.sortOrder - b.sortOrder);
+        this.vocabLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.vocabularies = [];
+        this.vocabLoading = false;
+      }
+    });
+  }
 
   // ================================================================
   //        VIDEO HANDLER (YouTube + Google Drive)
@@ -262,6 +454,8 @@ setActiveTab(tab: string) {
     // Sau khi fade out, cập nhật section và fade in
     setTimeout(() => {
       this.currentSection = section;
+      const docUrl = this.mediaService.toEmbedUrl(section.document_Url);
+      this.documentEmbedUrl = docUrl ? this.sanitizer.bypassSecurityTrustResourceUrl(docUrl) : null;
 
       // Load progress cho section mới
       if (section.id) {
@@ -1313,14 +1507,12 @@ setActiveTab(tab: string) {
           this.filteredLevels.forEach(level => {
             if (level.lessons) this.lessons.push(...level.lessons);
           });
+          this.loadLessonMetadataForLevels();
 
           // Tính tổng số sections
           this.calculateTotalSections();
 
-          if (this.lessons.length > 0 && this.lessons[0].id !== undefined) {
-              this.currentLessonId = this.lessons[0].id;
-              this.loadSections(this.currentLessonId);
-            }
+          this.selectInitialLesson();
 
           // Load course progress
           if (this.currentCourse.id && this.currentUserId) {
@@ -1379,10 +1571,7 @@ setActiveTab(tab: string) {
             if (level.lessons) this.lessons.push(...level.lessons);
           });
 
-          if (this.lessons.length > 0 && this.lessons[0].id !== undefined) {
-              this.currentLessonId = this.lessons[0].id;
-              this.loadSections(this.currentLessonId);
-            }
+          this.selectInitialLesson();
 
           this.loading = false;
         } else {
@@ -1418,11 +1607,9 @@ setActiveTab(tab: string) {
         this.filteredLevels.forEach(level => {
           if (level.lessons) this.lessons.push(...level.lessons);
         });
+        this.loadLessonMetadataForLevels();
 
-        if (this.lessons.length > 0 && this.lessons[0].id !== undefined) {
-              this.currentLessonId = this.lessons[0].id;
-              this.loadSections(this.currentLessonId);
-            }
+        this.selectInitialLesson();
         this.loading = false;
       },
       error: () => this.loadFromCheckSeed()
@@ -1435,6 +1622,8 @@ setActiveTab(tab: string) {
 
   loadSections(lessonId: number, targetSectionId?: number): void {
     this.currentLessonId = lessonId;
+    this.loadVocabularies(lessonId);
+    this.loadLessonNote(lessonId);
 
     // Load progress for this lesson
     this.loadLessonProgress(lessonId);

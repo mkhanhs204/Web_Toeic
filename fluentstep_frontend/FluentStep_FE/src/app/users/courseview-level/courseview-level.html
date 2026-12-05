@@ -1,52 +1,270 @@
 <app-header></app-header>
 
-<main class="flex-grow">
+<main class="flex-grow bg-background-light dark:bg-background-dark">
 
-  <section id="levels" class="flex justify-center py-16 sm:py-20 lg:py-24 bg-card-light dark:bg-card-dark/50">
-    <div class="flex flex-col gap-10 px-4 sm:px-6 lg:px-8 max-w-7xl w-full">
+  <!-- 1. COURSE OVERVIEW HERO BANNER -->
+  <section class="relative overflow-hidden bg-gradient-to-br from-navy via-[#0D3B6E] to-[#005AD0] text-white">
+    <div class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-sky-400/20 blur-3xl"></div>
+    <div class="pointer-events-none absolute bottom-0 left-1/3 h-64 w-64 rounded-full bg-indigo-400/15 blur-3xl"></div>
 
-      <h2
-        class="text-3xl font-bold leading-tight tracking-[-0.015em] text-center text-text-color dark:text-text-color-dark">
-        Course Learning Levels
-      </h2>
-
-      <!-- Loading state -->
-      <div *ngIf="isLoading" class="text-center text-gray-500 text-lg">
-        Loading...
+    <div class="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+      <div class="mb-6 flex flex-wrap items-center gap-2 text-xs font-semibold text-sky-200/90">
+        <a routerLink="/" class="hover:text-white transition-colors">Trang chủ</a>
+        <span>/</span>
+        <span class="text-white">Giới thiệu &amp; Lộ trình khóa học</span>
       </div>
 
-      <!-- Grid -->
-      <div *ngIf="!isLoading" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-6 justify-items-center">
-
-        <div *ngFor="let level of levels"
-          class="flex flex-col items-center gap-4 rounded-xl border border-border-light dark:border-border-dark bg-background-light dark:bg-card-dark p-6 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer w-full max-w-[320px]"
-          (click)="goLessonPage(level.id)">
-
-          <div class="text-secondary text-5xl">
-            <span class="material-symbols-outlined !text-5xl">school</span>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-8 space-y-4">
+          <div class="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3.5 py-1 text-xs font-bold text-sky-200">
+            <span class="material-symbols-outlined !text-sm">route</span>
+            <span>Lộ trình tự học 3 Chặng chuẩn bài bản • Miễn phí</span>
           </div>
 
-          <div class="flex flex-col gap-1 w-full">
-            <h3 class="text-lg font-bold leading-tight text-text-color dark:text-text-color-dark">
-              {{ level.title }}
-            </h3>
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
+            {{ course?.title || 'TOEIC Listening & Reading Roadmap' }}
+          </h1>
 
-            <p class="text-sm font-normal leading-normal text-text-color/70 dark:text-text-color-dark/70">
-              {{ level.description || 'No description available.' }}
-            </p>
+          <p class="max-w-2xl text-sm sm:text-base leading-relaxed text-sky-100/85">
+            {{ course?.description || 'Hệ thống 3 chặng mục tiêu từ 0 đến 800+, tách rõ từng học phần Ngữ pháp/Reading, Từ vựng và Listening kết hợp bài kiểm tra đánh giá từng giai đoạn.' }}
+          </p>
 
-            <button class="mt-3 px-5 py-2 flex items-center justify-center gap-2
-               bg-blue-600 text-white text-sm rounded-md
-               hover:bg-blue-700 transition w-full text-center">
-              <span class="material-symbols-outlined text-base leading-none">play_circle</span>
-              <span class="leading-none">Start Learning</span>
-            </button>
+          <div class="flex flex-wrap items-center gap-2.5 pt-2">
+            <span class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold">
+              <span class="material-symbols-outlined !text-base text-sky-300">layers</span>
+              <span>{{ stageGroups.length }} Chặng • {{ levels.length }} Học phần</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold">
+              <span class="material-symbols-outlined !text-base text-emerald-300">menu_book</span>
+              <span>{{ totalLessonsCount }} Bài học</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold">
+              <span class="material-symbols-outlined !text-base text-amber-300">quiz</span>
+              <span>{{ totalStageTestsCount }} Đề kiểm tra</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold">
+              <span class="material-symbols-outlined !text-base text-indigo-200">calendar_month</span>
+              <span>~{{ totalDurationDays }} Ngày tự học</span>
+            </span>
           </div>
-
         </div>
 
+        <!-- Course Progress Card -->
+        <div class="lg:col-span-4">
+          <div class="rounded-3xl border border-white/15 bg-white/10 backdrop-blur-md p-6 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-200">Tiến độ khóa học</span>
+              <span class="text-2xl font-black text-white">{{ courseProgressPercent }}%</span>
+            </div>
+
+            <div class="h-3 w-full overflow-hidden rounded-full bg-white/15">
+              <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-sky-300 transition-all duration-500"
+                   [style.width.%]="courseProgressPercent">
+              </div>
+            </div>
+
+            <p class="text-xs text-sky-100/80">
+              Đã hoàn thành <strong>{{ completedSectionsCount }}</strong> phần học. Chọn chặng phù hợp bên dưới để mở mục lục chi tiết.
+            </p>
+
+            <button type="button"
+                    [disabled]="stageGroups.length === 0"
+                    (click)="continueFirstStage()"
+                    class="w-full inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-white px-5 text-sm font-extrabold text-navy shadow-md hover:bg-sky-50 disabled:opacity-50 transition-all cursor-pointer">
+              <span class="material-symbols-outlined !text-xl text-primary">explore</span>
+              <span>Khám phá Chặng 1 ngay</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. ROADMAP INTRODUCTION & SELF-STUDY GUIDE -->
+  <section class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14">
+    <div class="rounded-3xl border border-border-light bg-white p-6 sm:p-8 shadow-card space-y-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div class="space-y-1.5">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-extrabold text-primary">
+            HƯỚNG DẪN LỘ TRÌNH TỰ HỌC
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-navy">
+            Cách đi trọn khóa học hiệu quả qua 4 bước
+          </h2>
+          <p class="text-sm text-slate-500 max-w-2xl">
+            Khóa học không trộn lẫn kiến thức mà chia thành 3 chặng tăng dần độ khó. Bên trong mỗi chặng tách riêng Ngữ pháp/Reading, Từ vựng và Listening để bạn dễ kiểm soát tiến độ.
+          </p>
+        </div>
+
+        <!-- Visual Milestone Strip -->
+        <div class="flex items-center gap-2 text-xs font-extrabold shrink-0">
+          <span class="rounded-xl bg-blue-50 border border-blue-200 px-3 py-1.5 text-primary">0–300+</span>
+          <span class="text-slate-300">→</span>
+          <span class="rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-1.5 text-indigo-700">300–600+</span>
+          <span class="text-slate-300">→</span>
+          <span class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-emerald-700">600–800+</span>
+        </div>
       </div>
 
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div *ngFor="let item of studySteps"
+             class="rounded-2xl border border-slate-200/80 bg-background-light/70 p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <span class="material-symbols-outlined !text-xl">{{ item.icon }}</span>
+            </span>
+            <span class="font-mono text-xs font-black text-slate-300">STEP {{ item.step }}</span>
+          </div>
+          <h3 class="text-sm font-extrabold text-navy">{{ item.title }}</h3>
+          <p class="text-xs leading-relaxed text-slate-600">{{ item.desc }}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. THREE STAGES OVERVIEW CARDS (CLICK TO OPEN STAGE DETAIL PAGE) -->
+  <section id="stages" class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div>
+        <span class="text-xs font-extrabold uppercase tracking-wider text-primary">Chọn chặng để xem chi tiết</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-navy mt-1">
+          3 Chặng trong lộ trình khóa học
+        </h2>
+        <p class="text-sm text-slate-500 mt-1">
+          Bấm vào từng chặng để mở trang chi tiết với đầy đủ các học phần chuyên biệt, lịch học theo tuần và danh sách bài kiểm tra.
+        </p>
+      </div>
+    </div>
+
+    <!-- Loading Skeleton -->
+    <div *ngIf="isLoading" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="h-96 rounded-3xl border border-border-light bg-white animate-pulse"></div>
+      <div class="h-96 rounded-3xl border border-border-light bg-white animate-pulse"></div>
+      <div class="h-96 rounded-3xl border border-border-light bg-white animate-pulse"></div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!isLoading && stageGroups.length === 0"
+         class="rounded-3xl border border-dashed border-border-light bg-white p-12 text-center space-y-3">
+      <span class="material-symbols-outlined !text-5xl text-slate-300">inventory_2</span>
+      <h3 class="text-lg font-bold text-navy">Nội dung khóa học đang được cập nhật</h3>
+      <p class="text-sm text-slate-500">Các chặng học sẽ sớm xuất hiện tại đây. Vui lòng quay lại sau giây lát.</p>
+    </div>
+
+    <!-- Stage Cards Grid -->
+    <div *ngIf="!isLoading && stageGroups.length > 0" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+      <article *ngFor="let stage of stageGroups"
+               class="group flex flex-col rounded-3xl border border-border-light bg-white shadow-card hover:border-primary/45 hover:shadow-soft transition-all overflow-hidden">
+
+        <!-- Colored Stage Top Band -->
+        <div class="p-6 pb-5 border-b border-slate-100"
+             [ngClass]="stage.stageNumber === 1
+               ? 'bg-gradient-to-br from-blue-50/90 to-white'
+               : stage.stageNumber === 2
+                 ? 'bg-gradient-to-br from-indigo-50/90 to-white'
+                 : 'bg-gradient-to-br from-emerald-50/85 to-white'">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1 text-xs font-extrabold text-white">
+              {{ stage.badge }}
+            </span>
+            <span class="inline-flex items-center gap-1 rounded-full bg-white border border-slate-200 px-3 py-1 text-xs font-extrabold text-primary shadow-2xs">
+              <span class="material-symbols-outlined !text-sm">flag</span>
+              <span>Target {{ stage.targetScore }}+</span>
+            </span>
+          </div>
+
+          <h3 class="text-xl font-black text-navy group-hover:text-primary transition-colors leading-snug">
+            {{ stage.title }}
+          </h3>
+
+          <p class="text-xs sm:text-sm leading-relaxed text-slate-600 mt-2">
+            {{ stage.subtitle }}
+          </p>
+
+          <!-- Compact Stage KPI Strip -->
+          <div class="grid grid-cols-3 gap-2 mt-4">
+            <div class="rounded-xl bg-white/90 border border-slate-200/80 px-2.5 py-2 text-center">
+              <strong class="block text-sm font-black text-navy">{{ stage.durationDays }} ngày</strong>
+              <span class="text-[10px] font-semibold text-slate-500">Lộ trình</span>
+            </div>
+            <div class="rounded-xl bg-white/90 border border-slate-200/80 px-2.5 py-2 text-center">
+              <strong class="block text-sm font-black text-primary">{{ getStageLessonsCount(stage) }} bài</strong>
+              <span class="text-[10px] font-semibold text-slate-500">{{ stage.modules.length }} học phần</span>
+            </div>
+            <div class="rounded-xl bg-white/90 border border-slate-200/80 px-2.5 py-2 text-center">
+              <strong class="block text-sm font-black text-indigo-700">{{ getStageTestsCount(stage) }} đề</strong>
+              <span class="text-[10px] font-semibold text-slate-500">Kiểm tra</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage Details Body -->
+        <div class="p-6 flex-1 flex flex-col justify-between space-y-5">
+          <div class="space-y-4">
+            <!-- Audience -->
+            <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3">
+              <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Phù hợp với</span>
+              <p class="text-xs font-semibold text-slate-700 mt-0.5 leading-relaxed">{{ stage.audience }}</p>
+            </div>
+
+            <!-- Modules Breakdown inside Stage -->
+            <div class="space-y-2">
+              <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                Học phần bên trong ({{ stage.modules.length }})
+              </span>
+              <div class="space-y-1.5">
+                <button *ngFor="let mod of stage.modules; index as mi"
+                        type="button"
+                        (click)="openStageDetail(stage.stageNumber, mod.level.id)"
+                        class="w-full flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-3 py-2 text-left hover:border-primary/50 hover:bg-blue-50/40 transition cursor-pointer">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span [ngClass]="mod.badgeClass"
+                          class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border">
+                      <span class="material-symbols-outlined !text-base">{{ mod.icon }}</span>
+                    </span>
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold text-navy truncate">{{ stage.stageNumber }}.{{ mi + 1 }} {{ mod.trackLabel }}</p>
+                      <p class="text-[11px] text-slate-500 truncate">{{ mod.shortTitle }}</p>
+                    </div>
+                  </div>
+                  <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 shrink-0">
+                    {{ getModuleLessonCount(mod.level.id) }} bài
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Outcomes -->
+            <div class="space-y-1.5">
+              <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                Đầu ra sau chặng
+              </span>
+              <ul class="space-y-1.5">
+                <li *ngFor="let out of stage.outcomes" class="flex items-start gap-2 text-xs text-slate-600 leading-relaxed">
+                  <span class="material-symbols-outlined !text-base text-emerald-500 shrink-0 mt-0.5">check_circle</span>
+                  <span>{{ out }}</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Primary CTA to open Stage Detail Page -->
+          <div class="pt-4 border-t border-slate-100 flex flex-col gap-2">
+            <button type="button"
+                    (click)="openStageDetail(stage.stageNumber)"
+                    class="w-full inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-extrabold text-white shadow-sm shadow-primary/25 hover:bg-primary-hover transition-all cursor-pointer">
+              <span>Vào chi tiết {{ stage.badge }}</span>
+              <span class="material-symbols-outlined !text-lg">arrow_forward</span>
+            </button>
+            <button type="button"
+                    (click)="goLessonPage(stage.modules[0]?.level?.id)"
+                    class="w-full inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-600 hover:border-primary/40 hover:text-primary transition cursor-pointer">
+              <span class="material-symbols-outlined !text-base">play_circle</span>
+              <span>Vào thẳng phòng học bài đầu tiên</span>
+            </button>
+          </div>
+        </div>
+      </article>
     </div>
   </section>
 
