@@ -1,6 +1,9 @@
 using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
+using FluentStep.DAL.Caching;
+using FluentStep.DAL.Data;
 using FluentStep.Shared.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FluentStep.Controllers;
@@ -10,10 +13,14 @@ namespace FluentStep.Controllers;
 public class CourseController : ControllerBase
 {
     private readonly ICourseService _service;
+    private readonly SendData _seedData;
+    private readonly ICacheService _cacheService;
 
-    public CourseController(ICourseService service)
+    public CourseController(ICourseService service, SendData seedData, ICacheService cacheService)
     {
         _service = service;
+        _seedData = seedData;
+        _cacheService = cacheService;
     }
 
     [HttpGet]
@@ -71,5 +78,18 @@ public class CourseController : ControllerBase
     {
         var details = await _service.GetFirstCourseDetailsAsync(ct);
         return Ok(ApiResponse<CourseDetailsDto>.Ok(details));
+    }
+
+    [HttpPost("seed-drive-outline")]
+    [Authorize(Roles = "admin")]
+    public async Task<ActionResult<ApiResponse<DriveOutlineSeedResult>>> SeedDriveOutline(CancellationToken ct)
+    {
+        var result = await _seedData.SeedDriveOutlineAsync(ct);
+        await _cacheService.RemoveByPrefixAsync("courses:", ct);
+        await _cacheService.RemoveByPrefixAsync("levels:", ct);
+        await _cacheService.RemoveByPrefixAsync("tests:", ct);
+        return Ok(ApiResponse<DriveOutlineSeedResult>.Ok(
+            result,
+            $"Đã đồng bộ cấu trúc TOEIC PREP (+{result.LevelsCreated} học phần mới, +{result.LessonsCreated} bài mới, chuyển {result.LessonsMoved} bài, +{result.SectionsCreated} phần học, +{result.TestsCreated} đề, dọn {result.LegacyItemsCleaned} mục cũ)."));
     }
 }

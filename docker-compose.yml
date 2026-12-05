@@ -56,6 +56,8 @@ services:
       GoogleAuth__ClientId: "${GOOGLE_CLIENT_ID}"
     ports:
       - "5275:8080"
+    volumes:
+      - uploads_data:/app/wwwroot/uploads
 
   frontend:
     build:
@@ -70,3 +72,4 @@ services:
 volumes:
   sqlserver_data:
   redis_data:
+  uploads_data:

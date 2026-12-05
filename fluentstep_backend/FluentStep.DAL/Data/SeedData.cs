@@ -17,6 +17,16 @@ public class SendData
         _logger = logger;
     }
 
+    public async Task<DriveOutlineSeedResult> SeedDriveOutlineAsync(CancellationToken ct = default)
+    {
+        _logger.LogInformation("Đang khởi tạo đầu mục TOEIC PREP (Drive outline)...");
+        var result = await ToeicDriveOutlineSeeder.SeedAsync(_context, ct);
+        _logger.LogInformation(
+            "Khởi tạo đầu mục hoàn tất: +{Levels} Levels, +{Lessons} Lessons, +{Sections} Sections, +{Tests} Tests.",
+            result.LevelsCreated, result.LessonsCreated, result.SectionsCreated, result.TestsCreated);
+        return result;
+    }
+
     public async Task SeedSampleSectionsAsync()
     {
         _logger.LogInformation("Kiểm tra dữ liệu mẫu TOEIC Prep...");

@@ -12,6 +12,7 @@ public class Test : SoftDeletableEntity
 
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
+    public string? DocumentUrl { get; set; }
     public ExamType ExamType { get; set; } = ExamType.Toeic;
     public TestType TestType { get; set; } = TestType.LessonPractice;
     public int TimeLimitMinutes { get; set; }

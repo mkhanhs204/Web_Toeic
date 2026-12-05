@@ -53,7 +53,9 @@ public class LevelService : ILevelService
             Title = dto.Title.Trim(),
             Description = dto.Description,
             Difficulty = dto.Difficulty,
-            TargetScore = dto.Difficulty switch { 1 => 300, 2 => 600, _ => 800 },
+            TargetScore = dto.TargetScore > 0
+                ? dto.TargetScore
+                : (dto.Difficulty switch { 1 => 450, 2 => 650, _ => 850 }),
             SortOrder = maxSortOrder + 1,
             IsActive = true
         };
@@ -93,6 +95,10 @@ public class LevelService : ILevelService
         level.Title = dto.Title.Trim();
         level.Description = dto.Description;
         level.Difficulty = dto.Difficulty;
+        if (dto.TargetScore > 0)
+        {
+            level.TargetScore = dto.TargetScore;
+        }
         level.SortOrder = newSortOrder;
 
         await _unitOfWork.SaveChangesAsync(ct);

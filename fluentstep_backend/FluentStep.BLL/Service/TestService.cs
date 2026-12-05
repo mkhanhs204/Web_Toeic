@@ -76,6 +76,144 @@ public class TestService : ITestService
         return test.ToDetailDto();
     }
 
+    public async Task<TestDetailDto> CreateToeicTestAsync(ToeicTestUpsertDto dto, CancellationToken ct = default)
+    {
+        var (groups, totalQuestions) = BuildToeicQuestionGroups(dto.QuestionGroups);
+
+        var examType = Enum.TryParse<ExamType>(dto.ExamType, ignoreCase: true, out var parsedExam)
+            ? parsedExam
+            : ExamType.Toeic;
+
+        var testType = Enum.TryParse<TestType>(dto.TestType, ignoreCase: true, out var parsedType)
+            ? parsedType
+            : (dto.LessonId > 0 ? TestType.LessonPractice : TestType.LevelCheckpoint);
+
+        var test = new Test
+        {
+            CourseId = dto.CourseId > 0 ? dto.CourseId : null,
+            LevelId = dto.LevelId > 0 ? dto.LevelId : null,
+            LessonId = dto.LessonId > 0 ? dto.LessonId : null,
+            Title = dto.Title.Trim(),
+            Description = dto.Description,
+            DocumentUrl = string.IsNullOrWhiteSpace(dto.DocumentUrl) ? null : dto.DocumentUrl.Trim(),
+            ExamType = examType,
+            TestType = testType,
+            TimeLimitMinutes = dto.TimeLimitMinutes,
+            TotalQuestions = totalQuestions,
+            PassScore = dto.PassScore,
+            IsPublished = dto.IsPublished,
+            QuestionGroups = groups
+        };
+
+        await _unitOfWork.Tests.AddAsync(test, ct);
+        await _unitOfWork.SaveChangesAsync(ct);
+        await _cacheService.RemoveByPrefixAsync("tests:", ct);
+
+        return test.ToDetailDto();
+    }
+
+    public async Task<TestDetailDto> UpdateToeicTestAsync(int id, ToeicTestUpsertDto dto, CancellationToken ct = default)
+    {
+        var test = await _unitOfWork.Tests.GetWithQuestionsAndAnswersAsync(
+                id,
+                activeOnly: true,
+                asNoTracking: false,
+                ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy bài test với ID {id}.");
+
+        var (groups, totalQuestions) = BuildToeicQuestionGroups(dto.QuestionGroups);
+
+        test.CourseId = dto.CourseId > 0 ? dto.CourseId : null;
+        test.LevelId = dto.LevelId > 0 ? dto.LevelId : null;
+        test.LessonId = dto.LessonId > 0 ? dto.LessonId : null;
+        test.Title = dto.Title.Trim();
+        test.Description = dto.Description;
+        test.DocumentUrl = string.IsNullOrWhiteSpace(dto.DocumentUrl) ? null : dto.DocumentUrl.Trim();
+        if (Enum.TryParse<ExamType>(dto.ExamType, ignoreCase: true, out var parsedExam))
+            test.ExamType = parsedExam;
+        if (Enum.TryParse<TestType>(dto.TestType, ignoreCase: true, out var parsedType))
+            test.TestType = parsedType;
+        test.TimeLimitMinutes = dto.TimeLimitMinutes;
+        test.PassScore = dto.PassScore;
+        test.IsPublished = dto.IsPublished;
+        test.TotalQuestions = totalQuestions;
+
+        if (test.QuestionGroups.Count > 0)
+        {
+            _unitOfWork.Tests.RemoveQuestionGroupsAndChildren(test.QuestionGroups);
+        }
+
+        test.QuestionGroups = groups;
+
+        await _unitOfWork.SaveChangesAsync(ct);
+        await _cacheService.RemoveByPrefixAsync("tests:", ct);
+
+        var statsMap = await _unitOfWork.TestResults.GetAttemptStatsByTestIdsAsync(new[] { id }, ct);
+        statsMap.TryGetValue(id, out var stats);
+        return test.ToDetailDto(stats);
+    }
+
+    private static (List<QuestionGroup> Groups, int TotalQuestions) BuildToeicQuestionGroups(
+        List<QuestionGroupUpsertDto> groupDtos)
+    {
+        int runningQuestionNum = 1;
+        var groups = new List<QuestionGroup>();
+
+        for (int gi = 0; gi < groupDtos.Count; gi++)
+        {
+            var g = groupDtos[gi];
+            var skill = Enum.TryParse<SkillType>(g.Skill, ignoreCase: true, out var parsedSkill)
+                ? parsedSkill
+                : (g.PartNumber <= 4 ? SkillType.Listening : SkillType.Reading);
+
+            var questions = new List<Question>();
+            foreach (var q in g.Questions)
+            {
+                var qNum = q.QuestionNumber > 0 ? q.QuestionNumber : runningQuestionNum;
+                runningQuestionNum = Math.Max(runningQuestionNum + 1, qNum + 1);
+
+                var qType = Enum.TryParse<QuestionType>(q.QuestionType, ignoreCase: true, out var parsedQType)
+                    ? parsedQType
+                    : QuestionType.SingleChoice;
+
+                questions.Add(new Question
+                {
+                    QuestionNumber = qNum,
+                    QuestionType = qType,
+                    QuestionText = q.QuestionText?.Trim(),
+                    AudioUrl = q.AudioUrl?.Trim(),
+                    ImageUrl = q.ImageUrl?.Trim(),
+                    Explanation = q.Explanation?.Trim(),
+                    Answers = q.Answers.Select((a, aIndex) => new Answer
+                    {
+                        OptionLabel = !string.IsNullOrWhiteSpace(a.OptionLabel)
+                            ? a.OptionLabel.Trim().ToUpperInvariant()
+                            : (aIndex < OptionLabels.Length ? OptionLabels[aIndex] : (aIndex + 1).ToString()),
+                        AnswerText = a.AnswerText.Trim(),
+                        IsCorrect = a.IsCorrect
+                    }).ToList()
+                });
+            }
+
+            groups.Add(new QuestionGroup
+            {
+                PartNumber = g.PartNumber,
+                Skill = skill,
+                Title = g.Title?.Trim(),
+                Directions = g.Directions?.Trim(),
+                PassageContent = g.PassageContent?.Trim(),
+                AudioUrl = g.AudioUrl?.Trim(),
+                ImageUrl = g.ImageUrl?.Trim(),
+                Transcript = g.Transcript?.Trim(),
+                SortOrder = g.SortOrder > 0 ? g.SortOrder : gi + 1,
+                Questions = questions
+            });
+        }
+
+        int totalQuestions = groups.Sum(grp => grp.Questions.Count);
+        return (groups, totalQuestions);
+    }
+
     public async Task<List<TestDetailDto>> GetAllAsync(CancellationToken ct = default)
     {
         var cached = await _cacheService.GetAsync<List<TestDetailDto>>(CacheKeys.TestsAll, ct);
@@ -169,6 +307,7 @@ public class TestService : ITestService
         test.LevelId = dto.Level_Id > 0 ? dto.Level_Id : null;
         test.Title = dto.Title.Trim();
         test.Description = dto.Description;
+        test.DocumentUrl = string.IsNullOrWhiteSpace(dto.DocumentUrl) ? null : dto.DocumentUrl.Trim();
         test.TimeLimitMinutes = dto.TimeLimit;
         test.TotalQuestions = dto.Questions.Count;
 

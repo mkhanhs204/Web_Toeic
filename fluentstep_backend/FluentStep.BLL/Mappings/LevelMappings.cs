@@ -12,6 +12,7 @@ public static class LevelMappings
         Title = level.Title,
         Description = level.Description,
         Difficulty = level.Difficulty,
+        TargetScore = level.TargetScore,
         Price = 0,
         Sort_Order = level.SortOrder,
         Is_Active = level.IsActive

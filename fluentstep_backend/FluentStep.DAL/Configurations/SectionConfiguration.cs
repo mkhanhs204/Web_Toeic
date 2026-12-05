@@ -13,6 +13,7 @@ public class SectionConfiguration : IEntityTypeConfiguration<Section>
 
         builder.Property(s => s.Title).IsRequired().HasMaxLength(200);
         builder.Property(s => s.VideoUrl).HasMaxLength(500);
+        builder.Property(s => s.DocumentUrl).HasMaxLength(500);
 
         builder.HasOne(s => s.Lesson)
             .WithMany(l => l.Sections)

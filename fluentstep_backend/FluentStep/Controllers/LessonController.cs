@@ -76,4 +76,31 @@ public class LessonController : ControllerBase
         var items = await _service.GetVocabulariesAsync(lessonId, ct);
         return Ok(ApiResponse<IEnumerable<LessonVocabularyDto>>.Ok(items));
     }
+
+    [HttpPost("{lessonId:int}/vocabularies")]
+    public async Task<ActionResult<ApiResponse<LessonVocabularyDto>>> AddVocabulary(
+        int lessonId,
+        [FromBody] LessonVocabularyUpsertDto dto,
+        CancellationToken ct)
+    {
+        var created = await _service.AddVocabularyAsync(lessonId, dto, ct);
+        return Ok(ApiResponse<LessonVocabularyDto>.Ok(created, "Vocabulary added successfully"));
+    }
+
+    [HttpPut("vocabularies/{vocabId:int}")]
+    public async Task<ActionResult<ApiResponse<LessonVocabularyDto>>> UpdateVocabulary(
+        int vocabId,
+        [FromBody] LessonVocabularyUpsertDto dto,
+        CancellationToken ct)
+    {
+        var updated = await _service.UpdateVocabularyAsync(vocabId, dto, ct);
+        return Ok(ApiResponse<LessonVocabularyDto>.Ok(updated, "Vocabulary updated successfully"));
+    }
+
+    [HttpDelete("vocabularies/{vocabId:int}")]
+    public async Task<IActionResult> DeleteVocabulary(int vocabId, CancellationToken ct)
+    {
+        await _service.DeleteVocabularyAsync(vocabId, ct);
+        return NoContent();
+    }
 }

@@ -139,6 +139,38 @@ public class TestUploadDtoValidator : AbstractValidator<TestUploadDto>
     }
 }
 
+public class ToeicTestUpsertDtoValidator : AbstractValidator<ToeicTestUpsertDto>
+{
+    public ToeicTestUpsertDtoValidator()
+    {
+        RuleFor(x => x.Title)
+            .NotEmpty().WithMessage("Tên bài test không được để trống.")
+            .MaximumLength(250).WithMessage("Tên bài test tối đa 250 ký tự.");
+
+        RuleFor(x => x.TimeLimitMinutes)
+            .GreaterThan(0).WithMessage("Thời gian làm bài phải lớn hơn 0 phút.");
+
+        RuleFor(x => x.QuestionGroups)
+            .NotEmpty().WithMessage("Bài test TOEIC phải có ít nhất 1 nhóm câu hỏi (Part).");
+
+        RuleForEach(x => x.QuestionGroups).ChildRules(group =>
+        {
+            group.RuleFor(g => (int)g.PartNumber)
+                .InclusiveBetween(1, 7).WithMessage("PartNumber của đề TOEIC phải từ 1 đến 7.");
+
+            group.RuleFor(g => g.Questions)
+                .NotEmpty().WithMessage("Mỗi nhóm Part phải có ít nhất 1 câu hỏi.");
+
+            group.RuleForEach(g => g.Questions).ChildRules(q =>
+            {
+                q.RuleFor(item => item.Answers)
+                    .Must(a => a != null && a.Count >= 2 && a.Any(ans => ans.IsCorrect))
+                    .WithMessage("Mỗi câu hỏi phải có ít nhất 2 đáp án và 1 đáp án đúng.");
+            });
+        });
+    }
+}
+
 public class ProgressUpdateDtoValidator : AbstractValidator<ProgressUpdateDto>
 {
     public ProgressUpdateDtoValidator()

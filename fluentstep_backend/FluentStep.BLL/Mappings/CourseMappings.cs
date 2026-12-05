@@ -28,6 +28,7 @@ public static class CourseMappings
                 Title = l.Title,
                 Description = l.Description,
                 Difficulty = l.Difficulty,
+                TargetScore = l.TargetScore,
                 Sort_Order = l.SortOrder,
                 Lessons = l.Lessons?
                     .OrderBy(les => les.SortOrder)
@@ -35,6 +36,9 @@ public static class CourseMappings
                     {
                         Id = les.Id,
                         Title = les.Title,
+                        DayNumber = les.DayNumber,
+                        Skill = les.Skill.ToString(),
+                        EstimatedMinutes = les.EstimatedMinutes,
                         Sort_Order = les.SortOrder,
                         Sections = les.Sections?
                             .OrderBy(s => s.SortOrder)
@@ -43,6 +47,7 @@ public static class CourseMappings
                                 Id = s.Id,
                                 Title = s.Title,
                                 Video_Url = s.VideoUrl ?? string.Empty,
+                                Document_Url = s.DocumentUrl,
                                 Theory_Content = s.TheoryContent ?? string.Empty,
                                 Sort_Order = s.SortOrder,
                                 Duration = s.DurationSeconds

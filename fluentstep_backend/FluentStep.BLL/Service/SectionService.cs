@@ -42,6 +42,7 @@ public class SectionService : ISectionService
             Title = dto.Title.Trim(),
             SectionType = string.IsNullOrWhiteSpace(dto.Video_Url) ? SectionType.Theory : SectionType.Video,
             VideoUrl = dto.Video_Url,
+            DocumentUrl = string.IsNullOrWhiteSpace(dto.Document_Url) ? null : dto.Document_Url.Trim(),
             TheoryContent = dto.Theory_Content,
             SortOrder = dto.Sort_Order,
             DurationSeconds = dto.Duration
@@ -83,6 +84,7 @@ public class SectionService : ISectionService
 
         section.Title = dto.Title.Trim();
         section.VideoUrl = dto.Video_Url;
+        section.DocumentUrl = string.IsNullOrWhiteSpace(dto.Document_Url) ? null : dto.Document_Url.Trim();
         section.TheoryContent = dto.Theory_Content;
         section.DurationSeconds = dto.Duration;
         section.SortOrder = newOrder;

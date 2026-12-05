@@ -7,6 +7,7 @@ namespace FluentStep.BLL.DTOs
         public int? Level_Id { get; set; }
         public string Title { get; set; } = string.Empty;
         public string? Description { get; set; }
+        public string? DocumentUrl { get; set; }
         public int TimeLimit { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
@@ -20,8 +21,12 @@ namespace FluentStep.BLL.DTOs
     public class ToeicTestViewDto
     {
         public int Id { get; set; }
+        public int? CourseId { get; set; }
+        public int? LevelId { get; set; }
+        public int? LessonId { get; set; }
         public string Title { get; set; } = string.Empty;
         public string? Description { get; set; }
+        public string? DocumentUrl { get; set; }
         public string ExamType { get; set; } = "Toeic";
         public string TestType { get; set; } = string.Empty;
         public int TimeLimitMinutes { get; set; }

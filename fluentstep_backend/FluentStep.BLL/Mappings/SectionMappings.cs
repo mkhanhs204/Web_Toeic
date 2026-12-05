@@ -11,6 +11,7 @@ public static class SectionMappings
         Lesson_Id = section.LessonId,
         Title = section.Title,
         Video_Url = section.VideoUrl ?? string.Empty,
+        Document_Url = section.DocumentUrl,
         Theory_Content = section.TheoryContent ?? string.Empty,
         Sort_Order = section.SortOrder,
         Duration = section.DurationSeconds

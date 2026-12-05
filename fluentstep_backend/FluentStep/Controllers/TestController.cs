@@ -86,4 +86,23 @@ public class TestController : ControllerBase
         var dto = await _service.GetToeicViewAsync(id, ct);
         return Ok(ApiResponse<ToeicTestViewDto>.Ok(dto));
     }
+
+    [HttpPost("toeic")]
+    public async Task<ActionResult<ApiResponse<TestDetailDto>>> CreateToeicTest(
+        [FromBody] ToeicTestUpsertDto dto,
+        CancellationToken ct)
+    {
+        var created = await _service.CreateToeicTestAsync(dto, ct);
+        return Ok(ApiResponse<TestDetailDto>.Ok(created, "TOEIC test created successfully"));
+    }
+
+    [HttpPut("{id:int}/toeic")]
+    public async Task<ActionResult<ApiResponse<TestDetailDto>>> UpdateToeicTest(
+        int id,
+        [FromBody] ToeicTestUpsertDto dto,
+        CancellationToken ct)
+    {
+        var updated = await _service.UpdateToeicTestAsync(id, dto, ct);
+        return Ok(ApiResponse<TestDetailDto>.Ok(updated, "TOEIC test updated successfully"));
+    }
 }

@@ -13,6 +13,7 @@ public class TestConfiguration : IEntityTypeConfiguration<Test>
 
         builder.Property(t => t.Title).IsRequired().HasMaxLength(250);
         builder.Property(t => t.Description).HasMaxLength(1000);
+        builder.Property(t => t.DocumentUrl).HasMaxLength(500);
 
         builder.HasOne(t => t.Course)
             .WithMany(c => c.Tests)

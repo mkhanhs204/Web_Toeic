@@ -10,6 +10,7 @@ public class Section : SoftDeletableEntity
     public string Title { get; set; } = string.Empty;
     public SectionType SectionType { get; set; } = SectionType.Video;
     public string? VideoUrl { get; set; }
+    public string? DocumentUrl { get; set; }
     public string? TheoryContent { get; set; }
     public int? PracticeTestId { get; set; }
     public int DurationSeconds { get; set; }

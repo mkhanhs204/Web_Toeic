@@ -14,4 +14,6 @@ public interface ITestService
     Task<List<TestDetailDto>> GetAllAsync(CancellationToken ct = default);
     Task<List<TestDetailDto>> GetByCourseAsync(int courseId, CancellationToken ct = default);
     Task<TestDetailDto> UploadTestAsync(TestUploadDto testUploadDto, int courseId, int levelId, int lessonId, CancellationToken ct = default);
+    Task<TestDetailDto> CreateToeicTestAsync(ToeicTestUpsertDto dto, CancellationToken ct = default);
+    Task<TestDetailDto> UpdateToeicTestAsync(int id, ToeicTestUpsertDto dto, CancellationToken ct = default);
 }

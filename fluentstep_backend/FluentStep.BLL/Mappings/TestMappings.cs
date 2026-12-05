@@ -13,6 +13,7 @@ public static class TestMappings
         Level_Id = test.LevelId,
         Title = test.Title,
         Description = test.Description,
+        DocumentUrl = test.DocumentUrl,
         TimeLimit = test.TimeLimitMinutes,
         IsActive = test.IsPublished,
         CreatedAt = test.CreatedAt,
@@ -56,8 +57,12 @@ public static class TestMappings
     public static ToeicTestViewDto ToToeicViewDto(this Test test) => new()
     {
         Id = test.Id,
+        CourseId = test.CourseId,
+        LevelId = test.LevelId,
+        LessonId = test.LessonId,
         Title = test.Title,
         Description = test.Description,
+        DocumentUrl = test.DocumentUrl,
         ExamType = test.ExamType.ToString(),
         TestType = test.TestType.ToString(),
         TimeLimitMinutes = test.TimeLimitMinutes,
