@@ -1,0 +1,297 @@
+@if (page === 'home') {
+  <!-- 1. HERO SECTION -->
+  <section class="home-hero">
+    <div class="hero-copy">
+      <div class="kicker"><i></i> KHÔNG GIAN TỰ HỌC FLUENTSTEP</div>
+      <h1>Học có lộ trình.<br><em>Luyện có mục tiêu.</em></h1>
+      <p>Lộ trình TOEIC 2 kỹ năng bài bản qua 3 chặng từ 0 đến 800+, tách rõ Ngữ pháp, Từ vựng và Listening kèm video bài giảng, tài liệu PDF và đề kiểm tra thực chiến.</p>
+      <div class="actions">
+        <a class="btn primary" [routerLink]="['/users/viewcourse', primaryBackendCourse?.id || 1]">Bắt đầu lộ trình TOEIC</a>
+        <a class="btn outline" routerLink="/learn/practice">Thư viện đề luyện</a>
+      </div>
+    </div>
+
+    <div class="hero-stage" aria-hidden="true">
+      <div class="stage-orb orb-a"></div>
+      <div class="stage-orb orb-b"></div>
+
+      <div class="stage-chip chip-top">
+        <span class="pulse-dot"></span>
+        <span>Lộ trình bài bản · <b>3 chặng 0 → 800+</b></span>
+      </div>
+
+      <div class="stage-card">
+        <div class="stage-head">
+          <div>
+            <small>LỘ TRÌNH TỰ HỌC</small>
+            <strong>TOEIC 0 → 800+</strong>
+          </div>
+          <div class="stage-ring">
+            <svg viewBox="0 0 64 64">
+              <circle class="ring-bg" cx="32" cy="32" r="26"></circle>
+              <circle class="ring-fg" cx="32" cy="32" r="26"></circle>
+            </svg>
+            <span>800+</span>
+          </div>
+        </div>
+
+        <div class="stage-wave-box">
+          <div class="stage-wave-meta">
+            <span class="stage-play">▶</span>
+            <div>
+              <b>Video bài giảng + Tài liệu PDF</b>
+              <small>Ngữ pháp · Từ vựng · Listening Part 1–4</small>
+            </div>
+          </div>
+          <div class="stage-eq">
+            <i style="--h:42%;--d:0s"></i><i style="--h:80%;--d:.1s"></i><i style="--h:55%;--d:.2s"></i>
+            <i style="--h:96%;--d:.3s"></i><i style="--h:62%;--d:.15s"></i><i style="--h:88%;--d:.25s"></i>
+            <i style="--h:48%;--d:.05s"></i><i style="--h:76%;--d:.35s"></i><i style="--h:92%;--d:.18s"></i>
+            <i style="--h:52%;--d:.28s"></i>
+          </div>
+        </div>
+
+        <div class="stage-skills">
+          <div><span>Ngữ pháp &amp; Reading</span><b><i style="--w:84%"></i></b></div>
+          <div><span>Từ vựng chuyên đề</span><b><i style="--w:78%"></i></b></div>
+          <div><span>Listening Part 1–4</span><b><i style="--w:72%"></i></b></div>
+        </div>
+      </div>
+
+      <div class="stage-chip chip-bottom">
+        <span class="chip-icon">✓</span>
+        <span>Tách rõ từng học phần · <b>Dễ theo dõi mỗi ngày</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. THREE PILLARS STRIP -->
+  <section class="stat-strip" aria-label="Ba trọng tâm tự học">
+    <div class="stat-box">
+      <small>01 · LỘ TRÌNH 3 CHẶNG</small>
+      <b>Đi chắc từ 0 lên 800+</b>
+      <small>Chia rõ Nền tảng (0–300+), Trung cấp (300–600+) và Chuyên sâu (600–800+).</small>
+    </div>
+    <div class="stat-box">
+      <small>02 · HỌC PHẦN CHUYÊN BIỆT</small>
+      <b>Tách riêng từng mảng học</b>
+      <small>Học tập trung Ngữ pháp, Từ vựng, Listening hoặc theo lịch từng tuần.</small>
+    </div>
+    <div class="stat-box">
+      <small>03 · KIỂM TRA &amp; ĐÁNH GIÁ</small>
+      <b>Mini Test &amp; Final Test chuẩn</b>
+      <small>Chốt kiến thức cuối mỗi học phần để phát hiện sớm lỗ hổng cần ôn.</small>
+    </div>
+  </section>
+
+  <!-- 3. REAL COURSES SECTION -->
+  <section>
+    <div class="section-head">
+      <div>
+        <div class="kicker">CHƯƠNG TRÌNH HỌC</div>
+        <h2>Chọn khóa học phù hợp với mục tiêu</h2>
+      </div>
+      <span class="meta">Lộ trình chuẩn hóa</span>
+    </div>
+
+    <div class="program-grid">
+      @for (bc of store.backendCourses(); track bc.id) {
+        <a class="program-card" [routerLink]="['/users/viewcourse', bc.id]">
+          <fs-course-art [program]="bc.title.toLowerCase().includes('ielts') ? 'ielts' : 'toeic'"/>
+          <div class="program-copy">
+            <span class="tag ok">{{getBackendStages(bc).length}} chặng · {{bc.levels.length}} học phần · {{getCourseTotalLessons(bc)}} bài học</span>
+            <h3>{{bc.title}}</h3>
+            <p>{{bc.description || 'Lộ trình tự học TOEIC 2 kỹ năng từ mất gốc đến 800+ với video bài giảng, tài liệu PDF và bộ đề kiểm tra theo chặng.'}}</p>
+            <strong>Xem giới thiệu &amp; 3 chặng học →</strong>
+          </div>
+        </a>
+      }
+
+      <a class="program-card" routerLink="/commingsoon">
+        <fs-course-art program="ielts"/>
+        <div class="program-copy">
+          <span class="tag purple">IELTS Academic · Sắp mở</span>
+          <h3>IELTS 6.5+ · Phát triển bốn kỹ năng</h3>
+          <p>Lộ trình 4 kỹ năng Listening, Reading, Writing và Speaking đang được hoàn thiện cho giai đoạn tiếp theo.</p>
+          <strong>Xem thông tin lộ trình →</strong>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- 4. QUICK JUMP INTO THE 3 STAGES OF PRIMARY TOEIC COURSE -->
+  @if (primaryBackendCourse; as pc) {
+    <section>
+      <div class="section-head">
+        <div>
+          <div class="kicker">LỘ TRÌNH TOEIC 0 → 800+</div>
+          <h2>Vào nhanh từng chặng học</h2>
+        </div>
+        <a class="text-link" [routerLink]="['/users/viewcourse', pc.id]">Xem hướng dẫn toàn lộ trình →</a>
+      </div>
+
+      @for (stage of getBackendStages(pc); track stage.key) {
+        <a class="list-row" [routerLink]="['/users/viewcourse', pc.id, 'stage', stage.stageNumber]">
+          <div class="row-main">
+            <span class="ordinal">{{stage.badge}}</span>
+            <span>
+              <b>{{stage.title}}</b>
+              <small>Mục tiêu {{stage.targetScore}}+ · ~{{stage.durationDays}} ngày · {{stage.modules.length}} học phần chuyên biệt</small>
+            </span>
+          </div>
+          <strong class="text-link">Xem chi tiết chặng →</strong>
+        </a>
+      }
+    </section>
+  }
+} @else if (page === 'courses') {
+  <div class="section-head" style="margin-top:0">
+    <div>
+      <div class="kicker">LỘ TRÌNH TỰ HỌC</div>
+      <h1>Khóa học của bạn</h1>
+    </div>
+  </div>
+
+  @for (bc of store.backendCourses(); track bc.id) {
+    <article class="panel" style="margin-bottom:1.2rem">
+      <div class="actions" style="justify-content:space-between;align-items:flex-start">
+        <div>
+          <span class="tag ok">{{getBackendStages(bc).length}} chặng · {{bc.levels.length}} học phần · {{getCourseTotalLessons(bc)}} bài học</span>
+          <h2 style="margin-top:.5rem">{{bc.title}}</h2>
+          <p style="margin:.25rem 0">{{bc.description || 'Lộ trình học bài bản chia nhỏ theo Ngữ pháp, Từ vựng và Listening.'}}</p>
+        </div>
+        <a class="btn primary btn-sm" [routerLink]="['/users/viewcourse', bc.id]">Tổng quan 3 chặng →</a>
+      </div>
+
+      @for (stage of getBackendStages(bc); track stage.key) {
+        <a class="list-row" [routerLink]="['/users/viewcourse', bc.id, 'stage', stage.stageNumber]">
+          <div class="row-main">
+            <span class="ordinal">{{stage.badge}}</span>
+            <span>
+              <b>{{stage.title}}</b>
+              <small>Target {{stage.targetScore}}+ · {{stage.durationDays}} ngày · {{stage.modules.length}} học phần</small>
+            </span>
+          </div>
+          <strong class="text-link">Mở chi tiết chặng →</strong>
+        </a>
+      }
+    </article>
+  } @empty {
+    <div class="panel">
+      <p>Danh sách khóa học đang được tải. Vui lòng thử lại sau giây lát.</p>
+    </div>
+  }
+} @else if (page === 'today') {
+  <div class="section-head" style="margin-top:0">
+    <div>
+      <div class="kicker">{{todayWeekday}} · KẾ HOẠCH TỰ HỌC HÔM NAY</div>
+      <h1>Hôm nay</h1>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <section class="focus-card">
+      <div class="kicker">LỘ TRÌNH TOEIC 0 → 800+</div>
+      <h2>Tiếp tục hành trình tự học của bạn</h2>
+      <p>Mở đúng chặng đang theo học để xem video bài giảng, tài liệu PDF và hoàn thành bài kiểm tra từng học phần.</p>
+      <div class="actions">
+        <a class="btn light" [routerLink]="['/users/viewcourse', primaryBackendCourse?.id || 1]">Mở lộ trình 3 chặng</a>
+        <a class="btn ghost" routerLink="/learn/practice">Vào thư viện đề thi</a>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="kicker">NHỊP HỌC TUẦN NÀY</div>
+      <h3>Duy trì thói quen mỗi ngày</h3>
+      <p><b>{{weekCount}}/{{store.state().weeklyGoal ?? 5}} buổi</b> đã ghi nhận trong tuần này</p>
+      <div class="week">
+        @for (d of week; track d.key) {
+          <span [class.active]="store.state().days.includes(d.key)">
+            {{d.name}}
+            <b [attr.aria-label]="store.state().days.includes(d.key) ? 'Đã học' : 'Chưa học'">
+              {{store.state().days.includes(d.key) ? '✓' : '·'}}
+            </b>
+          </span>
+        }
+      </div>
+    </aside>
+  </div>
+
+  @if (primaryBackendCourse; as pc) {
+    <div class="section-head">
+      <h2>Chọn nhanh chặng học hôm nay</h2>
+      <a class="text-link" [routerLink]="['/users/viewcourse', pc.id]">Xem hướng dẫn lộ trình →</a>
+    </div>
+
+    @for (stage of getBackendStages(pc); track stage.key) {
+      <a class="list-row" [routerLink]="['/users/viewcourse', pc.id, 'stage', stage.stageNumber]">
+        <div class="row-main">
+          <span class="ordinal">{{stage.badge}}</span>
+          <span>
+            <b>{{stage.title}}</b>
+            <small>{{stage.subtitle}}</small>
+          </span>
+        </div>
+        <strong class="text-link">Vào chặng →</strong>
+      </a>
+    }
+  }
+} @else if (page === 'practice') {
+  <div class="section-head" style="margin-top:0">
+    <div>
+      <div class="kicker">PHÒNG LUYỆN ĐỀ TOEIC</div>
+      <h1>Thư viện đề kiểm tra &amp; thi thử</h1>
+    </div>
+    <span class="meta">{{filteredBackendTests.length}} đề luyện</span>
+  </div>
+  <p class="lead">Hệ thống Mini Test, Progress Test và Final Test bám sát từng chặng học giúp bạn đánh giá năng lực chính xác.</p>
+
+  <div class="filters">
+    <label>Lọc theo Chặng
+      <select [value]="practiceStageFilter" (change)="practiceStageFilter = $any($event.target).value">
+        <option value="ALL">Tất cả các chặng</option>
+        <option value="1">Chặng 1 · Nền tảng (0 – 300+)</option>
+        <option value="2">Chặng 2 · Trung cấp (300 – 600+)</option>
+        <option value="3">Chặng 3 · Chuyên sâu (600 – 800+)</option>
+      </select>
+    </label>
+    <label style="flex:1;min-width:220px">Tìm đề thi
+      <input type="search"
+             [value]="practiceSearch"
+             (input)="practiceSearch = $any($event.target).value"
+             placeholder="Nhập tên Mini Test, Progress Test, Final Test..." />
+    </label>
+  </div>
+
+  <div class="test-grid">
+    @for (bt of filteredBackendTests; track bt.id) {
+      <a class="panel test-card" [routerLink]="['/users/start-test', bt.id]">
+        <div class="actions" style="justify-content:space-between">
+          <span class="tag ok">{{getTestStageBadge(bt.title)}}</span>
+          @if (bt.documentUrl) {
+            <span class="tag">Có PDF đề</span>
+          }
+        </div>
+        <h3>{{bt.title}}</h3>
+        <p>{{bt.totalQuestions || bt.questions.length || 0}} câu · {{bt.timeLimit}} phút</p>
+        @if (bt.description) {
+          <small style="display:block;margin-bottom:.6rem;color:var(--muted)">{{bt.description}}</small>
+        }
+        <strong>Bắt đầu làm bài →</strong>
+      </a>
+    } @empty {
+      <div class="panel">
+        <p>Chưa tìm thấy đề thi phù hợp với bộ lọc hiện tại.</p>
+      </div>
+    }
+  </div>
+} @else {
+  <section class="panel narrow">
+    <h1>Không tìm thấy trang</h1>
+    <p>Bạn có thể quay về trang chủ hoặc mở trực tiếp lộ trình học TOEIC.</p>
+    <div class="actions">
+      <a class="btn primary" routerLink="/">Về trang chủ</a>
+      <a class="btn outline" routerLink="/users/viewcourse/1">Lộ trình TOEIC</a>
+    </div>
+  </section>
+}

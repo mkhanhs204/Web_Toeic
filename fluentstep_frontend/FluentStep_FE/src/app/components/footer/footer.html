@@ -1,64 +1,72 @@
-<!-- Footer -->
-<footer class="flex justify-center py-16 bg-gray-900 text-gray-300">
-    <div class="flex flex-col md:flex-row justify-between gap-12 px-4 sm:px-6 lg:px-8 max-w-7xl w-full">
+<footer class="bg-navy text-slate-300 border-t border-slate-800">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-10">
 
-        <div class="flex flex-col gap-4 max-w-sm">
-            <div class="flex items-center gap-3 text-white">
-                <div class="size-8 text-primary">
-                    <span class="material-symbols-outlined !text-4xl">school</span>
-                </div>
-                <h2 class="text-xl font-bold leading-tight tracking-[-0.015em]">LearnPlatform</h2>
-            </div>
-            <p class="text-sm text-gray-400">Empowering minds through accessible, high-quality online education for everyone, everywhere.</p>
-        </div>
+      <!-- Brand Intro -->
+      <div class="md:col-span-5 space-y-4">
+        <a routerLink="/" class="inline-flex items-center gap-2.5 text-white">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
+            <span class="material-symbols-outlined !text-2xl">auto_stories</span>
+          </div>
+          <div>
+            <span class="text-xl font-extrabold tracking-tight">Fluent<span class="text-sky-400">Step</span></span>
+            <p class="text-[11px] font-medium text-slate-400">Không gian tự học TOEIC &amp; IELTS theo lộ trình</p>
+          </div>
+        </a>
+        <p class="text-sm leading-relaxed text-slate-400 max-w-md">
+          Luyện thi TOEIC 2 kỹ năng bài bản theo 3 chặng từ nền tảng đến 800+, kết hợp video bài giảng, tài liệu PDF, Flashcards từ vựng và đề kiểm tra thực chiến.
+        </p>
+      </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-8">
-            <div>
-                <h4 class="font-bold mb-4 text-white">Platform</h4>
-                <ul class="space-y-2">
-                    <li><a class="text-sm text-gray-400 hover:text-primary transition" href="#">Courses</a></li>
-                    <li><a class="text-sm text-gray-400 hover:text-primary transition" href="#">About Us</a></li>
-                    <li><a class="text-sm text-gray-400 hover:text-primary transition" href="#">Pricing</a></li>
-                    <li><a class="text-sm text-gray-400 hover:text-primary transition" href="#">Instructors</a></li>
-                </ul>
-            </div>
+      <!-- Quick Links -->
+      <div class="md:col-span-3 space-y-3">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-white">Điều hướng nhanh</h4>
+        <ul class="space-y-2.5 text-sm">
+          <li>
+            <a routerLink="/" class="text-slate-400 hover:text-white transition-colors">Trang chủ</a>
+          </li>
+          <li>
+            <a routerLink="/users/viewcourse/1" class="text-slate-400 hover:text-white transition-colors">Lộ trình TOEIC (0 – 800+)</a>
+          </li>
+          <li>
+            <a routerLink="/learn/practice" class="text-slate-400 hover:text-white transition-colors">Thư viện đề luyện</a>
+          </li>
+          <li>
+            <a routerLink="/commingsoon" class="text-slate-400 hover:text-white transition-colors">IELTS Academic (Sắp mở)</a>
+          </li>
+        </ul>
+      </div>
 
-            <div>
-                <h4 class="font-bold mb-4 text-white">Support</h4>
-                <ul class="space-y-2">
-                    <li><a class="text-sm text-gray-400 hover:text-primary transition" href="#">FAQ</a></li>
-                    <li><a class="text-sm text-gray-400 hover:text-primary transition" href="#">Contact</a></li>
-                    <li><a class="text-sm text-gray-400 hover:text-primary transition" href="#">Help Center</a></li>
-                </ul>
-            </div>
-
-            <div>
-                <h4 class="font-bold mb-4 text-white">Legal</h4>
-                <ul class="space-y-2">
-                    <li><a class="text-sm text-gray-400 hover:text-primary transition" href="#">Terms of Service</a></li>
-                    <li><a class="text-sm text-gray-400 hover:text-primary transition" href="#">Privacy Policy</a></li>
-                </ul>
-            </div>
-        </div>
+      <!-- Features -->
+      <div class="md:col-span-4 space-y-3">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-white">Cấu trúc tự học</h4>
+        <ul class="space-y-2.5 text-sm text-slate-400">
+          <li class="flex items-center gap-2">
+            <span class="material-symbols-outlined !text-base text-sky-400">check_circle</span>
+            <span>3 chặng rõ ràng: 0–300+ → 300–600+ → 600–800+</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="material-symbols-outlined !text-base text-sky-400">check_circle</span>
+            <span>Tách riêng Ngữ pháp, Từ vựng và Listening</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="material-symbols-outlined !text-base text-sky-400">check_circle</span>
+            <span>Xem video, đọc tài liệu PDF &amp; luyện Flashcards</span>
+          </li>
+          <li class="flex items-center gap-2">
+            <span class="material-symbols-outlined !text-base text-sky-400">check_circle</span>
+            <span>Hệ thống Mini Test, Progress Test &amp; Final Test</span>
+          </li>
+        </ul>
+      </div>
 
     </div>
+  </div>
+
+  <div class="border-t border-white/10 bg-[#06182B]">
+    <div class="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-5 text-xs text-slate-400">
+      <p>© {{ currentYear }} FluentStep. Đồng hành tự học tiếng Anh mỗi ngày.</p>
+      <p class="text-slate-500">TOEIC Listening &amp; Reading • IELTS Academic</p>
+    </div>
+  </div>
 </footer>
-
-<div class="flex justify-center py-6 bg-gray-950 text-gray-500">
-    <div class="flex flex-col sm:flex-row justify-between items-center gap-4 px-4 sm:px-6 lg:px-8 max-w-7xl w-full text-sm">
-        <p>© 2024 LearnPlatform. All Rights Reserved.</p>
-        <div class="flex gap-4">
-            <a class="hover:text-primary transition" href="#">
-                <svg class="w-6 h-6" data-alt="Twitter social media icon" fill="currentColor" viewBox="0 0 24 24"><path d="M22.46,6C21.69,6.35 20.86,6.58 20,6.69C20.88,6.16 21.56,5.32 21.88,4.31C21.05,4.81 20.13,5.16 19.16,5.36C18.37,4.5 17.26,4 16,4C13.65,4 11.73,5.92 11.73,8.29C11.73,8.63 11.77,8.96 11.84,9.27C8.28,9.09 5.11,7.38 3,4.79C2.63,5.42 2.42,6.16 2.42,6.94C2.42,8.43 3.17,9.75 4.33,10.5C3.62,10.5 2.96,10.3 2.38,10C2.38,10 2.38,10 2.38,10.03C2.38,12.11 3.86,13.85 5.82,14.24C5.46,14.34 5.08,14.39 4.69,14.39C4.42,14.39 4.15,14.36 3.89,14.31C4.43,16 6,17.26 7.89,17.29C6.43,18.45 4.58,19.13 2.56,19.13C2.22,19.13 1.88,19.11 1.54,19.07C3.44,20.29 5.7,21 8.12,21C16,21 20.33,14.46 20.33,8.79C20.33,8.6 20.33,8.42 20.32,8.23C21.16,7.63 21.88,6.87 22.46,6Z"></path></svg>
-            </a>
-
-            <a class="hover:text-primary transition" href="#">
-                <svg class="w-6 h-6" data-alt="Facebook social media icon" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.32 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 12 2.04Z"></path></svg>
-            </a>
-
-            <a class="hover:text-primary transition" href="#">
-                <svg class="w-6 h-6" data-alt="LinkedIn social media icon" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 6 7.78 5.2 6.88 5.2A1.68 1.68 0 0 0 5.2 6.88C5.2 7.78 6 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z"></path></svg>
-            </a>
-        </div>
-    </div>
-</div>

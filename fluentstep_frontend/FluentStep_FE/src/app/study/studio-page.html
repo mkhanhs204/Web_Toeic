@@ -1,0 +1,259 @@
+<div class="kicker">FLUENTSTEP STUDIO</div>
+<h1>Không gian quản trị</h1>
+<nav class="studio-nav" aria-label="Điều hướng quản trị">
+  @for (link of links; track link.key) {
+    <a [routerLink]="['/studio', link.key]" routerLinkActive="selected" (click)="message = ''">{{link.name}}</a>
+  }
+</nav>
+
+@if (section === 'overview') {
+  <div class="stat-strip">
+    <div class="stat-box">
+      <small>CHƯƠNG TRÌNH HỌC</small>
+      <b>{{store.state().catalog.length}} chương trình</b>
+      <small>TOEIC Listening &amp; Reading · IELTS Academic</small>
+    </div>
+    <div class="stat-box">
+      <small>NGÂN HÀNG ĐỀ</small>
+      <b>{{store.state().bank.length}} đề luyện</b>
+      <small>Dùng chung cho Luyện nhanh, Chặng &amp; Thi thử</small>
+    </div>
+    <div class="stat-box">
+      <small>HOẠT ĐỘNG HỌC VIÊN</small>
+      <b>{{store.state().attempts.length}} lượt làm</b>
+      <small>{{store.state().completed.length}} bài học đã hoàn thành</small>
+    </div>
+  </div>
+
+  <div class="test-grid">
+    <a class="panel test-card" routerLink="/studio/curriculum">
+      <span class="tag">Biên soạn nội dung</span>
+      <h3>Chương trình học</h3>
+      <p>Biên soạn cây khóa học theo Chặng → Bài học, sắp xếp thứ tự, gắn đề cuối chặng và xem trước.</p>
+      <strong>Mở trình biên soạn →</strong>
+    </a>
+    <a class="panel test-card" routerLink="/studio/bank">
+      <span class="tag purple">Đề dùng chung</span>
+      <h3>Ngân hàng đề</h3>
+      <p>Lọc theo Chương trình → Kỹ năng → Dạng bài, tạo đề một lần và xem nơi đang sử dụng.</p>
+      <strong>Mở ngân hàng đề →</strong>
+    </a>
+  </div>
+} @else if (section === 'users') {
+  <section class="panel">
+    <div class="kicker">QUẢN LÝ HỌC VIÊN (TRÊN THIẾT BỊ)</div>
+    <h2>Hồ sơ học tập hiện tại</h2>
+    <div class="list-row">
+      <span>
+        <b>{{store.state().profile || 'Người học khách'}}</b>
+        <small>Mục tiêu: {{store.state().weeklyGoal ?? 5}} buổi/tuần · Chương trình: {{store.state().program.toUpperCase()}}</small>
+      </span>
+      <span class="tag ok">{{store.state().completed.length}} bài đã học · {{store.state().attempts.length}} lượt làm</span>
+    </div>
+  </section>
+} @else {
+  <label class="program-select">Chọn chương trình
+    <select [ngModel]="program" (ngModelChange)="selectProgram($event)">
+      <option value="toeic">TOEIC Listening &amp; Reading</option>
+      <option value="ielts">IELTS Academic</option>
+    </select>
+  </label>
+
+  @if (section === 'curriculum') {
+    <div class="section-head" style="margin-top:.8rem">
+      <div>
+        <div class="actions">
+          <span class="tag" [class.purple]="program === 'ielts'">{{draft.target}}</span>
+          <span class="tag" [class.warn]="hasDraft" [class.ok]="!hasDraft">
+            {{hasDraft ? 'Nháp · chưa xuất bản' : '✓ Đã xuất bản'}}
+          </span>
+        </div>
+        <h2 style="margin-top:.4rem">{{draft.name}}</h2>
+      </div>
+      <div class="actions">
+        <a class="btn outline" [routerLink]="['/learn/course', program]" [queryParams]="{preview: 1}" (click)="save()">Xem trước giao diện học viên</a>
+        <button type="button" class="btn primary" (click)="save(true)">Xuất bản</button>
+      </div>
+    </div>
+
+    <div class="editor">
+      <aside class="panel">
+        <h3>Cấu trúc khóa</h3>
+        @for (ch of draft.chapters; track ch.id; let i = $index) {
+          <div class="tree-row">
+            <button type="button" class="tree-select" [class.current]="ch.id === chapterId" (click)="pickChapter(ch.id)">
+              {{ch.id === chapterId ? '▾' : '▸'}} Chặng {{i + 1}} · {{ch.title}}
+            </button>
+            <button type="button" aria-label="Đưa chặng lên" [disabled]="!i" (click)="move(draft.chapters, i, -1)">↑</button>
+            <button type="button" aria-label="Đưa chặng xuống" [disabled]="$last" (click)="move(draft.chapters, i, 1)">↓</button>
+            <button type="button" aria-label="Xóa chặng" [disabled]="draft.chapters.length <= 1" (click)="removeChapter(i)">✕</button>
+          </div>
+
+          @if (ch.id === chapterId) {
+            @for (l of ch.lessons; track l.id; let j = $index) {
+              <div class="tree-row indent">
+                <button type="button" class="tree-select" [class.current]="l.id === lessonId" (click)="lessonId = l.id">
+                  {{l.id === lessonId ? '› ' : ''}}Bài {{j + 1}} · {{l.title}}
+                </button>
+                <button type="button" aria-label="Đưa bài lên" [disabled]="!j" (click)="move(ch.lessons, j, -1)">↑</button>
+                <button type="button" aria-label="Đưa bài xuống" [disabled]="$last" (click)="move(ch.lessons, j, 1)">↓</button>
+                <button type="button" aria-label="Xóa bài" (click)="removeLesson(j)">✕</button>
+              </div>
+            }
+            <div class="tree-check">
+              <span>◇ Kiểm tra cuối chặng</span>
+              <small>{{testTitle(ch.test)}}</small>
+            </div>
+            <div class="indent" style="margin:.45rem 0 .85rem">
+              <button type="button" class="text-link" (click)="addLesson()">+ Thêm bài học</button>
+            </div>
+          }
+        }
+        <hr>
+        <button type="button" class="btn outline" style="width:100%" (click)="addChapter()">+ Thêm chặng</button>
+      </aside>
+
+      <article class="panel">
+        @if (chapter; as ch) {
+          <div class="kicker">NỘI DUNG ĐANG CHỌN</div>
+          <h3>Thông tin chặng</h3>
+          <label>Tên chặng<input [(ngModel)]="ch.title"/></label>
+          <label>Kiểm tra cuối chặng
+            <select [(ngModel)]="ch.test">
+              <option value="">Chọn đề kiểm tra</option>
+              @for (t of tests; track t.id) { <option [value]="t.id">{{t.title}}</option> }
+            </select>
+          </label>
+        }
+
+        @if (lesson; as l) {
+          <hr>
+          <h3>Nội dung bài học</h3>
+          <label>Tên bài học<input [(ngModel)]="l.title"/></label>
+          <label>Mục tiêu bài học<textarea [(ngModel)]="l.goal" rows="2"></textarea></label>
+          <label>Nội dung mẫu &amp; chiến thuật<textarea [(ngModel)]="l.content" rows="3"></textarea></label>
+          <label>Ví dụ minh họa<textarea [(ngModel)]="l.example" rows="2"></textarea></label>
+          <div class="filters" style="margin:.5rem 0">
+            <label>Thời lượng (phút)<input type="number" min="1" [(ngModel)]="l.minutes"/></label>
+            <label>Bài luyện nhanh
+              <select [(ngModel)]="l.practice">
+                <option value="">Chọn đề</option>
+                @for (t of tests; track t.id) { <option [value]="t.id">{{t.title}}</option> }
+              </select>
+            </label>
+          </div>
+          <p><a class="text-link" [routerLink]="['/learn/lesson', program, l.id]" [queryParams]="{preview: 1}" (click)="save()">Xem trước đúng bài học này →</a></p>
+        }
+
+        <div class="actions" style="margin-top:1rem">
+          <button type="button" class="btn primary" (click)="save()">Lưu bản nháp</button>
+          <button type="button" class="btn outline" (click)="save(true)">Xuất bản ngay</button>
+        </div>
+      </article>
+    </div>
+  } @else if (section === 'bank') {
+    <div class="section-head" style="margin-top:.8rem">
+      <div>
+        <div class="kicker">NGÂN HÀNG ĐỀ DÙNG CHUNG · {{program.toUpperCase()}}</div>
+        <h2>Danh sách đề ({{filtered.length}})</h2>
+      </div>
+      <button type="button" class="btn primary" (click)="openTest()">+ Tạo đề mới</button>
+    </div>
+
+    @if (editTest; as t) {
+      <section class="panel">
+        <h3>Biên soạn đề</h3>
+        <label>Tên đề<input [(ngModel)]="t.title" placeholder="Ví dụ: Luyện Part 2 · Hỏi đáp gián tiếp"/></label>
+        <div class="filters">
+          <label>Hình thức
+            <select [(ngModel)]="t.type">
+              <option>Theo dạng bài</option>
+              <option>Thi thử</option>
+            </select>
+          </label>
+          <label>Thời gian (phút)<input type="number" min="1" [(ngModel)]="t.minutes"/></label>
+        </div>
+
+        @for (q of t.questions; track q.id; let i = $index) {
+          <fieldset>
+            <legend>Câu {{i + 1}}</legend>
+            <div class="actions" style="justify-content:space-between;margin-bottom:.5rem">
+              <small>Kỹ năng &amp; dạng bài</small>
+              @if (t.questions.length > 1) {
+                <button type="button" class="btn danger-btn btn-sm" (click)="removeQuestion(i)">Xóa câu {{i + 1}}</button>
+              }
+            </div>
+            <label>Kỹ năng
+              <select [ngModel]="q.skill" (ngModelChange)="changeSkill(q, $event)">
+                @for (s of draft.skills; track s) { <option>{{s}}</option> }
+              </select>
+            </label>
+            <label>Dạng bài<input [(ngModel)]="q.topic" placeholder="Ví dụ: Part 2 · Địa điểm"/></label>
+            <label>Câu hỏi / Yêu cầu<input [(ngModel)]="q.prompt"/></label>
+            <label>Ngữ liệu / Transcript / Đề bài<textarea [(ngModel)]="q.material"></textarea></label>
+
+            @for (o of q.options; track $index; let j = $index) {
+              <label>Phương án {{j + 1}}<input [(ngModel)]="q.options[j]"/></label>
+            }
+            @if (q.options.length) {
+              <label>Đáp án đúng
+                <select [(ngModel)]="q.correct">
+                  @for (o of q.options; track $index; let j = $index) {
+                    <option [ngValue]="j">Phương án {{j + 1}}</option>
+                  }
+                </select>
+              </label>
+            }
+            <label>Giải thích / Tiêu chí tự đánh giá<textarea [(ngModel)]="q.explanation"></textarea></label>
+            <label>Bài ôn liên quan
+              <select [(ngModel)]="q.lesson">
+                @for (l of allLessons; track l.id) { <option [value]="l.id">{{l.title}}</option> }
+              </select>
+            </label>
+          </fieldset>
+        }
+
+        <div class="actions">
+          <button type="button" class="btn outline" (click)="t.questions.push(newQuestion())">+ Thêm câu hỏi</button>
+          <button type="button" class="btn primary" (click)="saveTest()">Lưu đề</button>
+          <button type="button" class="text-link" (click)="editTest = undefined">Hủy</button>
+        </div>
+      </section>
+    } @else {
+      <div class="filters">
+        <label>Kỹ năng
+          <select [(ngModel)]="skillFilter" (ngModelChange)="topicFilter = ''">
+            <option value="">Tất cả kỹ năng</option>
+            @for (s of draft.skills; track s) { <option>{{s}}</option> }
+          </select>
+        </label>
+        <label>Dạng bài
+          <select [(ngModel)]="topicFilter">
+            <option value="">Tất cả dạng bài</option>
+            @for (topic of topics; track topic) { <option>{{topic}}</option> }
+          </select>
+        </label>
+      </div>
+
+      @for (t of filtered; track t.id) {
+        <div class="list-row">
+          <span>
+            <b>{{t.title}}</b>
+            <small>{{t.type}} · {{t.questions.length}} câu · {{t.minutes}} phút</small>
+            <small>Đang dùng ở: {{usage(t.id)}}</small>
+          </span>
+          <div class="actions">
+            <a class="btn outline btn-sm" [routerLink]="['/exam/intro', t.id]" [queryParams]="{preview: 1, fromStudio: 'bank'}">Xem trước</a>
+            <button type="button" class="btn primary btn-sm" (click)="openTest(t)">Biên tập</button>
+          </div>
+        </div>
+      } @empty {
+        <div class="panel"><p>Chưa có đề nào khớp với bộ lọc.</p></div>
+      }
+    }
+  }
+}
+
+@if (message) {
+  <p class="notice" [class.ok]="messageType === 'ok'" [class.wrong]="messageType === 'wrong'" role="status">{{message}}</p>
+}

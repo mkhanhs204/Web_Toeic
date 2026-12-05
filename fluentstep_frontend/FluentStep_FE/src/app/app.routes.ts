@@ -1,7 +1,11 @@
 import { Routes } from '@angular/router';
-import { Homepage } from './components/homepage/homepage';
 import { AdminLayout } from './admin/admin-layout/admin-layout';
 import { AdminDashboard } from './admin/pages/dashboard/dashboard';
+import { AdminContentHubComponent } from './admin/pages/content-hub/content-hub.component';
+import { AdminUploadLevelsComponent } from './admin/pages/upload-studio/upload-levels.component';
+import { AdminUploadLessonsComponent } from './admin/pages/upload-studio/upload-lessons.component';
+import { AdminUploadVideosComponent } from './admin/pages/upload-studio/upload-videos.component';
+import { AdminUploadDocumentsComponent } from './admin/pages/upload-studio/upload-documents.component';
 import { Userlist } from './admin/pages/usermanager/userlist/userlist';
 import { Adduser } from './admin/pages/usermanager/adduser/adduser';
 import { Userdetail } from './admin/pages/usermanager/userdetail/userdetail';
@@ -19,6 +23,7 @@ import { Login } from './components/login/login';
 import { Register } from './components/register/register';
 import { adminGuard, authGuard } from './core/guards/auth.guard';
 import { CourseviewLevel } from './users/courseview-level/courseview-level';
+import { StageDetailComponent } from './users/stage-detail/stage-detail.component';
 import { Commingsoon } from './components/commingsoon/commingsoon';
 import { Lessonpage } from './users/lessonpage/lessonpage';
 
@@ -42,17 +47,24 @@ export const routes: Routes = [
   },
   
   // USER UI
-  {
-    path: '',
-    component: Homepage
-  },
+  { path: '', loadChildren: () => import('./study/study.routes').then(m => m.studyRoutes) },
   
   {
     path: 'commingsoon',
     component: Commingsoon
   },
  
-  //USER LAYOUT
+  // PUBLIC COURSE OVERVIEW & STAGE DETAIL (syllabus viewable before login)
+  {
+    path: 'users/viewcourse/:id',
+    component: CourseviewLevel
+  },
+  {
+    path: 'users/viewcourse/:id/stage/:stageNumber',
+    component: StageDetailComponent
+  },
+
+  // PROTECTED USER LEARNING & EXAM ROUTES
   {
     path: 'users',
     canActivate: [authGuard],
@@ -66,26 +78,22 @@ export const routes: Routes = [
         component: Lessonpage
       },
       {
-        path: 'viewcourse/:id',
-        component: CourseviewLevel
+        path: 'start-test/lesson/:lessonId',
+        component: StartTestComponent
       },
       {
-  path: 'start-test/lesson/:lessonId',
-  component: StartTestComponent
-},
-{
-  path: 'start-test/level/:levelId',
-  component: StartTestComponent
-},
-
+        path: 'start-test/level/:levelId',
+        component: StartTestComponent
+      },
+      {
+        path: 'start-test/:testId',
+        component: StartTestComponent
+      },
       {
         path: 'viewtestdetail/:testId',
         component: ViewdetailsTestComponent
       }
-
-    
     ]
-    
   },
   // ADMIN LAYOUT
   {
@@ -96,6 +104,26 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         component: AdminDashboard
+      },
+      {
+        path: 'content-hub',
+        component: AdminContentHubComponent
+      },
+      {
+        path: 'upload/levels',
+        component: AdminUploadLevelsComponent
+      },
+      {
+        path: 'upload/lessons',
+        component: AdminUploadLessonsComponent
+      },
+      {
+        path: 'upload/videos',
+        component: AdminUploadVideosComponent
+      },
+      {
+        path: 'upload/documents',
+        component: AdminUploadDocumentsComponent
       },
       {
         path: 'users',

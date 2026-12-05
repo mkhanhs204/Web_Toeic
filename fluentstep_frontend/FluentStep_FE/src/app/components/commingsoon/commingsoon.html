@@ -1,25 +1,35 @@
-<div class="coming-soon-container">
-  <div class="coming-soon-content">
-    <h1>Coming Soon</h1>
-    <p>We're working hard to bring you something amazing. Stay tuned!</p>
-    <div class="countdown">
-      <div class="countdown-item">
-        <span>00</span>
-        <small>Days</small>
-      </div>
-      <div class="countdown-item">
-        <span>00</span>
-        <small>Hours</small>
-      </div>
-      <div class="countdown-item">
-        <span>00</span>
-        <small>Minutes</small>
-      </div>
-      <div class="countdown-item">
-        <span>00</span>
-        <small>Seconds</small>
-      </div>
+<app-header></app-header>
+
+<main class="min-h-[70vh] bg-background-light flex items-center justify-center px-4 py-16">
+  <div class="max-w-xl w-full rounded-3xl border border-border-light bg-white p-8 sm:p-10 text-center shadow-card space-y-5">
+    <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 border border-indigo-200 text-secondary">
+      <span class="material-symbols-outlined !text-4xl">school</span>
     </div>
-    <button class="notify-btn">Notify Me</button>
+
+    <div class="space-y-2">
+      <span class="inline-flex items-center rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-xs font-extrabold text-secondary">
+        IELTS Academic • Sắp ra mắt
+      </span>
+      <h1 class="text-2xl sm:text-3xl font-black text-navy">
+        Khóa học IELTS 4 kỹ năng đang được chuẩn bị
+      </h1>
+      <p class="text-sm leading-relaxed text-slate-600">
+        Lộ trình IELTS Listening, Reading, Writing và Speaking sẽ sớm mở khóa. Trong thời gian này, bạn có thể bắt đầu ngay với lộ trình TOEIC 0 → 800+ hoàn chỉnh.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+      <a routerLink="/users/viewcourse/1"
+         class="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-extrabold text-white shadow-sm hover:bg-primary-hover transition">
+        <span>Khám phá lộ trình TOEIC</span>
+        <span class="material-symbols-outlined !text-lg">arrow_forward</span>
+      </a>
+      <a routerLink="/"
+         class="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border-light bg-white px-5 text-sm font-bold text-navy hover:bg-background-light transition">
+        <span>Về trang chủ</span>
+      </a>
+    </div>
   </div>
-</div>
+</main>
+
+<app-footer></app-footer>

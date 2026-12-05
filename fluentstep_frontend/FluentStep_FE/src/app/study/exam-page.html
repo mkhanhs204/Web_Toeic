@@ -1,0 +1,254 @@
+@if (test; as t) {
+  @if (page === 'intro') {
+    <a class="crumb" routerLink="/learn/practice">← Luyện đề / {{t.program.toUpperCase()}}</a>
+    <section class="panel narrow">
+      <div class="actions" style="justify-content:space-between">
+        <span class="tag" [class.purple]="t.program === 'ielts'">{{t.program.toUpperCase()}} · {{t.type}}</span>
+        <small>{{t.questions.length}} câu · {{t.minutes}} phút</small>
+      </div>
+      <h1>{{t.title}}</h1>
+
+      <div class="pills" style="margin:.6rem 0 1rem">
+        @for (sk of skills; track sk) { <span>{{sk}}</span> }
+        <span>{{objective === t.questions.length ? 'Chấm tự động ngay sau khi nộp' : 'Trắc nghiệm + Tự đối chiếu tiêu chí'}}</span>
+      </div>
+
+      <h3>Các dạng bài trong đề</h3>
+      @for (topic of topics; track topic) {
+        <div class="list-row">
+          <div class="row-main"><span class="status-dot check" aria-hidden="true">◇</span><span>{{topic}}</span></div>
+        </div>
+      }
+
+      <div class="notice">
+        <b>Lưu ý trước khi bắt đầu</b>
+        <p>Đồng hồ đếm ngược bắt đầu khi bạn bấm <b>Bắt đầu làm đề</b>. Mỗi lần bắt đầu tạo một lượt làm riêng để bạn so sánh tiến bộ giữa các lần làm.</p>
+        @if (objective < t.questions.length) {
+          <p>Phần Writing/Speaking sẽ được lưu để bạn xem lại và tự đối chiếu tiêu chí (hiển thị trạng thái <b>Chưa có điểm giám khảo</b>).</p>
+        }
+      </div>
+
+      @if (route.snapshot.queryParamMap.get('preview') === '1') {
+        <a class="btn outline" [routerLink]="previewBackLink" [queryParams]="{program: t.program}">← Quay lại biên soạn</a>
+      } @else {
+        <div class="actions">
+          <button type="button" class="btn primary" (click)="start()">Bắt đầu làm đề</button>
+          <a class="btn outline" routerLink="/learn/practice">Chọn đề khác</a>
+        </div>
+      }
+    </section>
+  } @else if (a; as attempt) {
+    @if (page === 'take' && q && !attempt.finished) {
+      <div class="section-head" style="margin-top:0">
+        <div>
+          <div class="kicker">{{t.program.toUpperCase()}} · {{t.type}} · Câu {{index + 1}}/{{t.questions.length}}</div>
+          <h1>{{t.title}}</h1>
+        </div>
+        <b class="timer" aria-live="off">Còn {{clock}}</b>
+      </div>
+
+      <div class="two-col">
+        <article class="panel exam-pane">
+          <div class="actions" style="justify-content:space-between">
+            <span class="tag" [class.purple]="t.program === 'ielts'">{{q.skill}} · {{q.topic}}</span>
+            <button type="button" class="text-link" (click)="mark()" [attr.aria-pressed]="attempt.marked.includes(q.id)">
+              {{attempt.marked.includes(q.id) ? '★ Đã đánh dấu xem lại' : '☆ Đánh dấu xem lại'}}
+            </button>
+          </div>
+
+          @if (q.skill === 'Reading') {
+            <div class="mobile-reading">
+              <div class="reading-tabs" role="tablist" aria-label="Chuyển đổi đoạn đọc và câu hỏi">
+                <button type="button" role="tab" [attr.aria-selected]="passage" [class.tab-active]="passage" (click)="setMobileReadingTab(true)">
+                  Đoạn đọc
+                </button>
+                <button type="button" role="tab" [attr.aria-selected]="!passage" [class.tab-active]="!passage" (click)="setMobileReadingTab(false)">
+                  Câu hỏi
+                </button>
+              </div>
+            </div>
+          }
+
+          <div [class.reading]="q.skill === 'Reading'"
+               [class.writing-split]="q.skill === 'Writing'"
+               [class.show-passage]="passage"
+               style="margin-top:.85rem">
+            @if (q.skill !== 'Listening') {
+              <blockquote #passageBox class="passage" lang="en" (scroll)="onPassageScroll($event)">{{q.material}}</blockquote>
+            }
+            <div class="question">
+              <h3 lang="en">{{q.prompt}}</h3>
+              <fs-response [q]="q" [value]="attempt.answers[q.id] || ''" (answered)="answer($event)"/>
+            </div>
+          </div>
+
+          <hr>
+          <div class="actions" style="justify-content:space-between">
+            <button type="button" class="btn outline" [disabled]="!index" (click)="select(index - 1)">← Câu trước</button>
+            @if (index + 1 < t.questions.length) {
+              <button type="button" class="btn primary" (click)="select(index + 1)">Câu tiếp →</button>
+            } @else {
+              <button type="button" class="btn primary" (click)="confirm = true">Nộp bài</button>
+            }
+          </div>
+        </article>
+
+        <aside class="panel">
+          <h3>Bản đồ câu hỏi</h3>
+          <div class="question-map" role="navigation" aria-label="Bản đồ câu hỏi">
+            @for (item of t.questions; track item.id; let i = $index) {
+              <button type="button"
+                      [class.current]="i === index"
+                      [class.answered]="!!attempt.answers[item.id]?.trim()"
+                      (click)="select(i)"
+                      [attr.aria-label]="'Câu ' + (i + 1) + (attempt.answers[item.id] ? ', đã trả lời' : ', còn trống') + (attempt.marked.includes(item.id) ? ', đã đánh dấu' : '')">
+                {{i + 1}}{{attempt.answers[item.id]?.trim() ? '✓' : ''}}{{attempt.marked.includes(item.id) ? '★' : ''}}
+              </button>
+            }
+          </div>
+          <p><small>{{blanks}} câu còn trống · {{attempt.marked.length}} câu đánh dấu</small></p>
+          <button type="button" class="btn outline" style="width:100%" (click)="confirm = true">Kiểm tra &amp; nộp bài</button>
+        </aside>
+      </div>
+
+      @if (confirm) {
+        <section class="confirm panel" role="alertdialog" aria-labelledby="confirm-title">
+          <h3 id="confirm-title">Xác nhận nộp bài?</h3>
+          <p>
+            @if (blanks > 0) {
+              Bạn còn <b>{{blanks}} câu chưa trả lời</b>. Bạn có thể quay lại hoàn thiện hoặc nộp bài ngay để xem đáp án và giải thích.
+            } @else {
+              Bạn đã trả lời đủ tất cả {{t.questions.length}} câu. Nộp bài để xem kết quả và chữa bài chi tiết.
+            }
+          </p>
+          <div class="actions">
+            <button type="button" class="btn outline" (click)="confirm = false">Quay lại làm tiếp</button>
+            <button type="button" class="btn primary" (click)="finish()">Xác nhận nộp bài</button>
+          </div>
+        </section>
+      }
+    } @else if (page === 'result' && attempt.finished) {
+      <a class="crumb" routerLink="/learn/progress">← Tiến độ / Lịch sử lượt làm</a>
+      <section class="focus-card">
+        <div class="kicker">✓ ĐÃ NỘP BÀI · {{t.program.toUpperCase()}} · {{t.type}}</div>
+        <h1>{{t.title}}</h1>
+        @if (objective) {
+          <h2>{{score(attempt)}} / {{objective}} câu trắc nghiệm đúng</h2>
+        }
+        @if (objective < t.questions.length) {
+          <p>Writing / Speaking · <b>Chưa có điểm giám khảo</b> (mở Chữa bài để tự đối chiếu tiêu chí)</p>
+        }
+        <p>Thời gian hoàn thành: {{durationLabel}} · Số câu trắc nghiệm sai: {{wrongIndexes.length}}</p>
+        <div class="actions">
+          <a class="btn light" [routerLink]="['/exam/review', attempt.id]" [queryParams]="wrongIndexes.length ? {q: wrongIndexes[0], onlyWrong: 1} : {}">
+            {{wrongIndexes.length ? ('Chữa ' + wrongIndexes.length + ' câu sai') : 'Xem chữa bài chi tiết'}}
+          </a>
+          <a class="btn ghost" [routerLink]="['/exam/intro', t.id]" [queryParams]="{chapter: attempt.chapter}">Làm lại lượt mới</a>
+        </div>
+      </section>
+
+      <h2>Kết quả theo dạng bài</h2>
+      @for (topic of topics; track topic) {
+        <div class="list-row">
+          <span><b>{{topic}}</b></span>
+          <span class="tag">{{topicResult(topic)}}</span>
+        </div>
+      }
+    } @else if (page === 'review' && q && attempt.finished) {
+      <a class="crumb" [routerLink]="['/exam/result', attempt.id]">← Kết quả / {{t.title}}</a>
+      <div class="section-head" style="margin-top:0">
+        <div>
+          <div class="kicker">CHỮA BÀI · {{t.program.toUpperCase()}}</div>
+          <h1>{{t.title}}</h1>
+        </div>
+        <span class="tag"
+              [class.ok]="currentIsCorrect === true"
+              [class.wrong]="currentIsCorrect === false">
+          @if (currentIsCorrect === true) { ✓ Đúng }
+          @else if (currentIsCorrect === false) { ✕ Sai }
+          @else { ◈ Tự đánh giá · Chưa có điểm giám khảo }
+        </span>
+      </div>
+
+      <div class="two-col">
+        <article class="panel">
+          <div class="kicker">{{q.topic}} · Câu {{index + 1}}/{{t.questions.length}}</div>
+          <h3 lang="en">{{q.prompt}}</h3>
+
+          @if (q.skill === 'Listening') {
+            <fs-response [q]="q" [value]="attempt.answers[q.id] || ''" [readonly]="true"/>
+            <small>Bằng chứng transcript:</small>
+            <blockquote class="passage" lang="en">{{q.material}}</blockquote>
+          } @else {
+            <small>Đoạn đọc / Đề bài:</small>
+            <blockquote class="passage" lang="en">{{q.material}}</blockquote>
+          }
+
+          @if (q.correct !== undefined) {
+            <div class="list-row">
+              <span>Lựa chọn của bạn</span>
+              <span class="tag" [class.ok]="currentIsCorrect === true" [class.wrong]="currentIsCorrect === false">
+                {{currentIsCorrect ? '✓ ' : '✕ '}}{{q.options[+attempt.answers[q.id]] || 'Chưa trả lời'}}
+              </span>
+            </div>
+            <div class="list-row">
+              <span>Đáp án đúng</span>
+              <span class="tag ok">✓ {{q.options[q.correct]}}</span>
+            </div>
+          } @else {
+            <fs-response [q]="q" [value]="attempt.answers[q.id] || ''" [readonly]="true"/>
+            <p><span class="tag warn">◈ Chưa có điểm giám khảo</span></p>
+          }
+
+          <div class="notice" [class.ok]="currentIsCorrect === true" [class.wrong]="currentIsCorrect === false">
+            <b>{{q.correct === undefined ? 'Tiêu chí tự đối chiếu' : 'Giải thích chi tiết'}}</b>
+            <p>{{q.explanation}}</p>
+          </div>
+
+          <div class="actions" style="justify-content:space-between;margin-top:1rem">
+            <a class="btn primary" [routerLink]="['/learn/lesson', t.program, q.lesson]" [queryParams]="{from: attempt.id, q: index}">
+              Ôn bài liên quan →
+            </a>
+            <div class="actions">
+              <button type="button" class="btn outline btn-sm" [disabled]="!index" (click)="select(index - 1)">← Câu trước</button>
+              <button type="button" class="btn outline btn-sm" [disabled]="index + 1 >= t.questions.length" (click)="select(index + 1)">Câu tiếp →</button>
+            </div>
+          </div>
+        </article>
+
+        <aside class="panel">
+          <h3>Danh sách câu ({{t.questions.length}})</h3>
+          <label class="inline-label">
+            <input type="checkbox" [checked]="onlyWrong" (change)="toggleOnlyWrong()">
+            <span>Chỉ xem câu sai ({{wrongIndexes.length}})</span>
+          </label>
+          @for (item of t.questions; track item.id; let i = $index) {
+            @if (!onlyWrong || wrongIndexes.includes(i)) {
+              <button type="button" class="list-row" [class.current]="index === i" (click)="select(i)">
+                <span><b>Câu {{i + 1}}</b> · {{item.topic}}</span>
+                @if (item.correct === undefined) {
+                  <span class="tag">◈ Tự đối chiếu</span>
+                } @else if (wrongIndexes.includes(i)) {
+                  <span class="tag wrong">✕ Sai</span>
+                } @else {
+                  <span class="tag ok">✓ Đúng</span>
+                }
+              </button>
+            }
+          }
+          @if (onlyWrong && !wrongIndexes.length) {
+            <p class="notice ok">✓ Không có câu trắc nghiệm sai trong lượt làm này!</p>
+          }
+        </aside>
+      </div>
+    } @else {
+      <a class="btn primary" routerLink="/learn/progress">Về lịch sử lượt làm</a>
+    }
+  }
+} @else {
+  <section class="panel narrow">
+    <h1>Không tìm thấy đề hoặc lượt làm</h1>
+    <p>Lịch sử làm bài bản mẫu được lưu trên trình duyệt hiện tại.</p>
+    <a class="btn primary" routerLink="/learn/practice">Về thư viện đề</a>
+  </section>
+}
