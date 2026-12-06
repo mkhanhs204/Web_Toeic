@@ -1,3 +1,4 @@
+using FluentStep.DAL.Caching;
 using FluentStep.DAL.Data;
 using FluentStep.Extensions;
 using FluentStep.Middlewares;
@@ -32,7 +33,17 @@ public class Program
             var dbContext = services.GetRequiredService<FsaDbContext>();
             dbContext.Database.Migrate();
             var sendData = services.GetRequiredService<SendData>();
-            sendData.SeedSampleSectionsAsync().GetAwaiter().GetResult();
+            var seeded = sendData.SeedSampleSectionsAsync().GetAwaiter().GetResult();
+            if (seeded)
+            {
+                var cache = services.GetService<ICacheService>();
+                if (cache is not null)
+                {
+                    cache.RemoveByPrefixAsync("courses:").GetAwaiter().GetResult();
+                    cache.RemoveByPrefixAsync("levels:").GetAwaiter().GetResult();
+                    cache.RemoveByPrefixAsync("tests:").GetAwaiter().GetResult();
+                }
+            }
         }
 
         app.UseMiddleware<GlobalExceptionMiddleware>();

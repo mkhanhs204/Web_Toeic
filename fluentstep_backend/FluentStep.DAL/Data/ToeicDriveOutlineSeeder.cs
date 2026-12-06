@@ -62,14 +62,28 @@ public static class ToeicDriveOutlineSeeder
         "Bài 9: Advanced Angular Patterns",
         "Bài 10: Performance Optimization",
         "Bài 11: Deployment và CI/CD",
-        "Bài 12: Security Best Practices"
+        "Bài 12: Security Best Practices",
+        "Lesson 1: Giới thiệu lộ trình & Cấu trúc câu",
+        "Lesson 3: Động từ & Các thì cơ bản",
+        "Lesson 7: Bổ ngữ & Các mẫu câu TOEIC",
+        "Lesson 8: Chiến thuật Part 1 — Mô tả tranh",
+        "Lesson 9: Chiến thuật Part 2 — Hỏi & Đáp",
+        "Lesson 10: Part 5 — Bẫy Từ loại & Chia thì",
+        "Lesson 11: Từ vựng TOEIC chủ đề Văn phòng & Nhân sự",
+        "Lesson 12: Part 3 & 4 — Paraphrase và Câu hỏi biểu đồ",
+        "Lesson 13: Part 6 — Điền câu vào đoạn văn",
+        "Lesson 14: Part 7 — Đọc hiểu đoạn đơn & Đa đoạn",
+        "Lesson 15: Chiến thuật phân bổ 120 phút phòng thi thật"
     };
 
     public static async Task<DriveOutlineSeedResult> SeedAsync(FsaDbContext context, CancellationToken ct = default)
     {
         var result = new DriveOutlineSeedResult();
 
-        await using var transaction = await context.Database.BeginTransactionAsync(ct);
+        bool ownsTransaction = context.Database.CurrentTransaction is null;
+        var transaction = ownsTransaction
+            ? await context.Database.BeginTransactionAsync(ct)
+            : null;
         try
         {
             // 1. Find or create primary TOEIC course
@@ -344,13 +358,20 @@ public static class ToeicDriveOutlineSeeder
             }
 
             await context.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
+            if (transaction is not null)
+                await transaction.CommitAsync(ct);
             return result;
         }
         catch
         {
-            await transaction.RollbackAsync(ct);
+            if (transaction is not null)
+                await transaction.RollbackAsync(ct);
             throw;
+        }
+        finally
+        {
+            if (transaction is not null)
+                await transaction.DisposeAsync();
         }
     }
 
