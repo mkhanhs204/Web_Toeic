@@ -9,7 +9,7 @@ namespace FluentStep.BLL.DTOs
     public class SectionDto
     {
         public int Lesson_Id { get; set; }
-        public string Title { get; set; }
+        public string Title { get; set; } = string.Empty;
         public string Video_Url { get; set; } = string.Empty;
         public string? Document_Url { get; set; }
         public string Theory_Content { get; set; } = string.Empty;
@@ -21,7 +21,7 @@ namespace FluentStep.BLL.DTOs
     {
         public int Id { get; set; }
         public int Lesson_Id { get; set; }
-        public string Title { get; set; }
+        public string Title { get; set; } = string.Empty;
         public string Video_Url { get; set; } = string.Empty;
         public string? Document_Url { get; set; }
         public string Theory_Content { get; set; } = string.Empty;

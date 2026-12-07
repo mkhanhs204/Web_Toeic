@@ -13,6 +13,6 @@ export const API_CONFIG = {
   timeout: 30000,
 
   // Google OAuth 2.0 Client ID (khớp với GoogleAuth__ClientId bên Backend)
-  googleClientId: ''
+  googleClientId: '875682580771-jfv66dnfhtnaif7oqqgn4abcudljuns9.apps.googleusercontent.com'
 };
 

@@ -1,12 +1,15 @@
 using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
 using FluentStep.Shared.Common;
+using FluentStep.Shared.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FluentStep.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize(Roles = Roles.Admin)]
 public class UsersController : ControllerBase
 {
     private readonly IUserService _userService;

@@ -3,6 +3,7 @@ using FluentStep.BLL.IService;
 using FluentStep.DAL.Caching;
 using FluentStep.DAL.Data;
 using FluentStep.Shared.Common;
+using FluentStep.Shared.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -38,6 +39,7 @@ public class CourseController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<CourseResponseDto>>> Create(
         [FromBody] CourseDTOs dto,
         CancellationToken ct)
@@ -50,6 +52,7 @@ public class CourseController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<CourseResponseDto>>> Update(
         int id,
         [FromBody] CourseDTOs dto,
@@ -60,6 +63,7 @@ public class CourseController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         await _service.DeleteAsync(id, ct);

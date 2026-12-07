@@ -1,6 +1,8 @@
 using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
 using FluentStep.Shared.Common;
+using FluentStep.Shared.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FluentStep.Controllers;
@@ -31,6 +33,7 @@ public class LevelController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<LevelResponseDto>>> Create(
         [FromBody] LevelCreateDto dto,
         CancellationToken ct)
@@ -43,6 +46,7 @@ public class LevelController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<LevelResponseDto>>> Update(
         int id,
         [FromBody] LevelUpdateDto dto,
@@ -53,6 +57,7 @@ public class LevelController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         await _service.DeleteAsync(id, ct);
@@ -69,6 +74,7 @@ public class LevelController : ControllerBase
     }
 
     [HttpPut("restore/{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<object>>> Restore(int id, CancellationToken ct)
     {
         await _service.RestoreAsync(id, ct);

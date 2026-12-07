@@ -1,6 +1,8 @@
 using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
 using FluentStep.Shared.Common;
+using FluentStep.Shared.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FluentStep.Controllers;
@@ -17,6 +19,7 @@ public class TestController : ControllerBase
     }
 
     [HttpPost("courses/{courseId:int}/levels/{levelId:int}/lessons/{lessonId:int}/tests/upload")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<TestDetailDto>>> UploadTest(
         int courseId,
         int levelId,
@@ -57,6 +60,7 @@ public class TestController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<TestDetailDto>>> Update(
         int id,
         [FromBody] TestUploadDto dto,
@@ -67,6 +71,7 @@ public class TestController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         await _service.DeleteAsync(id, ct);
@@ -74,6 +79,7 @@ public class TestController : ControllerBase
     }
 
     [HttpGet("details/{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<TestUploadDto>>> GetTest(int id, CancellationToken ct)
     {
         var dto = await _service.GetDetailsForEditAsync(id, ct);
@@ -88,6 +94,7 @@ public class TestController : ControllerBase
     }
 
     [HttpPost("toeic")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<TestDetailDto>>> CreateToeicTest(
         [FromBody] ToeicTestUpsertDto dto,
         CancellationToken ct)
@@ -97,6 +104,7 @@ public class TestController : ControllerBase
     }
 
     [HttpPut("{id:int}/toeic")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<TestDetailDto>>> UpdateToeicTest(
         int id,
         [FromBody] ToeicTestUpsertDto dto,

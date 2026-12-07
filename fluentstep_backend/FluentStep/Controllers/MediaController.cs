@@ -13,7 +13,13 @@ public class MediaController : ControllerBase
         ".pdf", ".mp3", ".wav", ".m4a", ".ogg", ".png", ".jpg", ".jpeg", ".webp"
     };
 
+    private static readonly HashSet<string> AvatarExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".png", ".jpg", ".jpeg", ".webp"
+    };
+
     private const long MaxFileSizeBytes = 25 * 1024 * 1024; // 25 MB
+    private const long MaxAvatarSizeBytes = 5 * 1024 * 1024; // 5 MB
 
     private readonly IWebHostEnvironment _env;
 
@@ -25,20 +31,49 @@ public class MediaController : ControllerBase
     [HttpPost("upload")]
     [Authorize(Roles = "admin")]
     [RequestSizeLimit(MaxFileSizeBytes)]
-    public async Task<ActionResult<ApiResponse<object>>> Upload(
+    public Task<ActionResult<ApiResponse<object>>> Upload(
         IFormFile? file,
         [FromQuery] string category = "documents",
         CancellationToken ct = default)
+        => SaveUploadedFileAsync(
+            file,
+            category,
+            AllowedExtensions,
+            MaxFileSizeBytes,
+            "Định dạng tệp không được hỗ trợ. Chỉ chấp nhận PDF, MP3/WAV/M4A và PNG/JPG/WEBP.",
+            ct);
+
+    [HttpPost("upload-avatar")]
+    [Authorize]
+    [RequestSizeLimit(MaxAvatarSizeBytes)]
+    public Task<ActionResult<ApiResponse<object>>> UploadAvatar(
+        IFormFile? file,
+        CancellationToken ct = default)
+        => SaveUploadedFileAsync(
+            file,
+            "avatars",
+            AvatarExtensions,
+            MaxAvatarSizeBytes,
+            "Ảnh đại diện chỉ chấp nhận định dạng PNG, JPG, JPEG hoặc WEBP.",
+            ct);
+
+    private async Task<ActionResult<ApiResponse<object>>> SaveUploadedFileAsync(
+        IFormFile? file,
+        string category,
+        HashSet<string> allowedExtensions,
+        long maxSizeBytes,
+        string unsupportedExtMessage,
+        CancellationToken ct)
     {
         if (file == null || file.Length == 0)
             return BadRequest(ApiResponse<object>.Fail("Vui lòng chọn tệp để tải lên."));
 
-        if (file.Length > MaxFileSizeBytes)
-            return BadRequest(ApiResponse<object>.Fail("Kích thước tệp vượt quá giới hạn 25 MB."));
+        if (file.Length > maxSizeBytes)
+            return BadRequest(ApiResponse<object>.Fail($"Kích thước tệp vượt quá giới hạn {maxSizeBytes / (1024 * 1024)} MB."));
 
         var ext = Path.GetExtension(file.FileName);
-        if (string.IsNullOrWhiteSpace(ext) || !AllowedExtensions.Contains(ext))
-            return BadRequest(ApiResponse<object>.Fail("Định dạng tệp không được hỗ trợ. Chỉ chấp nhận PDF, MP3/WAV/M4A và PNG/JPG/WEBP."));
+        if (string.IsNullOrWhiteSpace(ext) || !allowedExtensions.Contains(ext))
+            return BadRequest(ApiResponse<object>.Fail(unsupportedExtMessage));
 
         var safeCategory = new string(category
             .Where(c => char.IsLetterOrDigit(c) || c == '-' || c == '_')

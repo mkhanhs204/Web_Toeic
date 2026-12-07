@@ -1,12 +1,14 @@
 using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
 using FluentStep.Shared.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FluentStep.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class TestResultsController : ControllerBase
 {
     private readonly ITestResultService _testResultService;

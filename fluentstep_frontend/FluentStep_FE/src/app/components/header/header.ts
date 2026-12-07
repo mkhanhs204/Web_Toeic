@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { MediaService } from '../../core/services/media.service';
 
 @Component({
   standalone: true,
@@ -15,6 +16,7 @@ export class Header {
 
   constructor(
     public authService: AuthService,
+    public mediaService: MediaService,
     private router: Router
   ) {}
 

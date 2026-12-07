@@ -1,6 +1,8 @@
 using FluentStep.BLL.DTOs;
 using FluentStep.BLL.IService;
 using FluentStep.Shared.Common;
+using FluentStep.Shared.Constants;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FluentStep.Controllers;
@@ -31,6 +33,7 @@ public class LessonController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<LessonResponseDto>>> Create(
         [FromBody] LessonDtos dto,
         CancellationToken ct)
@@ -43,6 +46,7 @@ public class LessonController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<LessonResponseDto>>> Update(
         int id,
         [FromBody] LessonDtos dto,
@@ -53,6 +57,7 @@ public class LessonController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         await _service.DeleteAsync(id, ct);
@@ -78,6 +83,7 @@ public class LessonController : ControllerBase
     }
 
     [HttpPost("{lessonId:int}/vocabularies")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<LessonVocabularyDto>>> AddVocabulary(
         int lessonId,
         [FromBody] LessonVocabularyUpsertDto dto,
@@ -88,6 +94,7 @@ public class LessonController : ControllerBase
     }
 
     [HttpPut("vocabularies/{vocabId:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<ActionResult<ApiResponse<LessonVocabularyDto>>> UpdateVocabulary(
         int vocabId,
         [FromBody] LessonVocabularyUpsertDto dto,
@@ -98,6 +105,7 @@ public class LessonController : ControllerBase
     }
 
     [HttpDelete("vocabularies/{vocabId:int}")]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> DeleteVocabulary(int vocabId, CancellationToken ct)
     {
         await _service.DeleteVocabularyAsync(vocabId, ct);

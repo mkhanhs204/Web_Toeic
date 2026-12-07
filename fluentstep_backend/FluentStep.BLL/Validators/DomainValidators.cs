@@ -189,3 +189,39 @@ public class TestResultDTOValidator : AbstractValidator<TestResultDTO>
         RuleFor(x => x.TestId).GreaterThan(0).WithMessage("TestId không hợp lệ.");
     }
 }
+
+public class UpdateProfileDtoValidator : AbstractValidator<UpdateProfileDto>
+{
+    public UpdateProfileDtoValidator()
+    {
+        RuleFor(x => x.Full_Name)
+            .NotEmpty().WithMessage("Họ tên không được để trống.")
+            .MaximumLength(150).WithMessage("Họ tên tối đa 150 ký tự.");
+
+        When(x => !string.IsNullOrWhiteSpace(x.AvatarUrl), () =>
+        {
+            RuleFor(x => x.AvatarUrl!)
+                .MaximumLength(500).WithMessage("Đường dẫn ảnh đại diện tối đa 500 ký tự.");
+        });
+
+        When(x => x.TargetScore.HasValue, () =>
+        {
+            RuleFor(x => x.TargetScore!.Value)
+                .InclusiveBetween(10, 990).WithMessage("Mục tiêu điểm TOEIC phải nằm trong khoảng 10 đến 990.");
+        });
+    }
+}
+
+public class ChangePasswordDtoValidator : AbstractValidator<ChangePasswordDto>
+{
+    public ChangePasswordDtoValidator()
+    {
+        RuleFor(x => x.NewPassword)
+            .NotEmpty().WithMessage("Mật khẩu mới không được để trống.")
+            .MinimumLength(6).WithMessage("Mật khẩu mới phải có ít nhất 6 ký tự.")
+            .MaximumLength(64).WithMessage("Mật khẩu mới tối đa 64 ký tự.");
+
+        RuleFor(x => x.ConfirmPassword)
+            .Equal(x => x.NewPassword).WithMessage("Mật khẩu xác nhận không khớp.");
+    }
+}

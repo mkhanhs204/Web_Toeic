@@ -33,6 +33,7 @@ import { UploadTestLessonComponent } from './admin/pages/testmanager/upload-test
 import { UploadTestLevelComponent } from './admin/pages/testmanager/upload-test/upload-test-level';
 import { StartTestComponent } from './users/start-test/start-test.component';
 import { ViewdetailsTestComponent } from './users/viewtestdetail/viewtestdetail.component';
+import { ProfileComponent } from './users/profile/profile.component';
 
 
 export const routes: Routes = [
@@ -92,6 +93,10 @@ export const routes: Routes = [
       {
         path: 'viewtestdetail/:testId',
         component: ViewdetailsTestComponent
+      },
+      {
+        path: 'profile',
+        component: ProfileComponent
       }
     ]
   },

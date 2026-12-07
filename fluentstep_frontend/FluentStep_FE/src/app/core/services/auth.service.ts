@@ -123,6 +123,18 @@ export class AuthService {
     return user ? JSON.parse(user) : null;
   }
 
+  updateCurrentUserProfile(fullName: string, avatarUrl?: string | null): void {
+    const current = this.getCurrentUser();
+    if (!current) return;
+
+    const updated: AuthResponse = {
+      ...current,
+      full_Name: fullName,
+      avatarUrl: avatarUrl ?? undefined
+    };
+    localStorage.setItem(this.USER_KEY, JSON.stringify(updated));
+  }
+
   isLoggedIn(): boolean {
     return !!this.getToken();
   }

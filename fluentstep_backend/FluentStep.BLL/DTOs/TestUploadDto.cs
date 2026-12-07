@@ -8,11 +8,11 @@ namespace FluentStep.BLL.DTOs
 {
     public class TestUploadDto
     {
-        public string Title { get; set; }
+        public string Title { get; set; } = string.Empty;
         public int Duration { get; set; }
-        public string Description { get; set; }
+        public string Description { get; set; } = string.Empty;
         public string? DocumentUrl { get; set; }
-        public List<QuestionDto> Questions { get; set; }
+        public List<QuestionDto> Questions { get; set; } = new();
         public int? Lesson_Id { get; set; }
         public int Level_Id { get; set; }
         public int TimeLimit { get; set; }
@@ -22,14 +22,14 @@ namespace FluentStep.BLL.DTOs
     public class QuestionDto
     {
         public int Id { get; set; }
-        public string QuestionText { get; set; }
-        public List<AnswerDto> Answers { get; set; }
+        public string QuestionText { get; set; } = string.Empty;
+        public List<AnswerDto> Answers { get; set; } = new();
     }
 
     public class AnswerDto
     {
         public int Id { get; set; }
-        public string AnswerText { get; set; }
+        public string AnswerText { get; set; } = string.Empty;
         public bool IsCorrect { get; set; }
     }
 

@@ -86,4 +86,43 @@ public class UserService : IUserService
         _unitOfWork.Users.Remove(user);
         await _unitOfWork.SaveChangesAsync(ct);
     }
+
+    public async Task<ProfileResponseDto> GetProfileAsync(int userId, CancellationToken ct = default)
+    {
+        var user = await _unitOfWork.Users.GetByIdAsync(userId, asNoTracking: true, ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy người dùng với ID {userId}.");
+
+        return user.ToProfileDto();
+    }
+
+    public async Task<ProfileResponseDto> UpdateProfileAsync(int userId, UpdateProfileDto dto, CancellationToken ct = default)
+    {
+        var user = await _unitOfWork.Users.GetByIdAsync(userId, asNoTracking: false, ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy người dùng với ID {userId}.");
+
+        user.FullName = dto.Full_Name.Trim();
+        user.AvatarUrl = string.IsNullOrWhiteSpace(dto.AvatarUrl) ? null : dto.AvatarUrl.Trim();
+        user.TargetScore = dto.TargetScore;
+
+        await _unitOfWork.SaveChangesAsync(ct);
+        return user.ToProfileDto();
+    }
+
+    public async Task ChangePasswordAsync(int userId, ChangePasswordDto dto, CancellationToken ct = default)
+    {
+        var user = await _unitOfWork.Users.GetByIdAsync(userId, asNoTracking: false, ct: ct)
+            ?? throw new NotFoundException($"Không tìm thấy người dùng với ID {userId}.");
+
+        if (!string.IsNullOrWhiteSpace(user.PasswordHash))
+        {
+            if (string.IsNullOrWhiteSpace(dto.CurrentPassword) ||
+                !BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash))
+            {
+                throw new BadRequestException("Mật khẩu hiện tại không chính xác.");
+            }
+        }
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+        await _unitOfWork.SaveChangesAsync(ct);
+    }
 }
