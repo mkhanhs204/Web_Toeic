@@ -527,6 +527,10 @@ namespace FluentStep.DAL.Migrations
                     b.Property<int>("TestResultId")
                         .HasColumnType("int");
 
+                    b.Property<string>("TextAnswer")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("QuestionId");

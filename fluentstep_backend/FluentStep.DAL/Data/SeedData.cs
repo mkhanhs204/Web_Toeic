@@ -96,7 +96,16 @@ public class SendData
 
         if (hasModularOutline)
         {
-            _logger.LogInformation("Database đã có cấu trúc 8 học phần TOEIC Prep -> bỏ qua seed.");
+            int backfilled = await ToeicDriveOutlineSeeder.BackfillMissingVideoUrlsAsync(_context);
+            if (backfilled > 0)
+            {
+                _logger.LogInformation("Đã đồng bộ thêm {Count} VideoUrl mặc định vào các section còn trống.", backfilled);
+                changed = true;
+            }
+            else
+            {
+                _logger.LogInformation("Database đã có cấu trúc 8 học phần TOEIC Prep -> bỏ qua seed.");
+            }
             return changed;
         }
 

@@ -6,6 +6,7 @@ public class TestAnswer
     public int TestResultId { get; set; }
     public int QuestionId { get; set; }
     public int? SelectedAnswerId { get; set; }
+    public string? TextAnswer { get; set; }
     public bool IsCorrect { get; set; }
     public bool IsFlagged { get; set; }
 

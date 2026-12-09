@@ -104,6 +104,21 @@
         Bài học này chưa có phần Video nào. Bạn có thể tạo mới ở khung bên dưới.
       </div>
 
+      <!-- Bulk Save Bar -->
+      <div *ngIf="!loading && currentSections.length > 0"
+           class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+        <span class="text-xs sm:text-sm font-extrabold text-[#0A2540]">
+          Danh sách phần Video ({{ currentSections.length }} phần)
+        </span>
+        <button type="button"
+                (click)="saveAllVideos()"
+                [disabled]="savingAll || savingSectionId !== null"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white shadow-xs disabled:opacity-50 transition cursor-pointer">
+          <i class="fas fa-save"></i>
+          <span>{{ savingAll ? 'Đang lưu tất cả...' : 'Lưu tất cả Video' }}</span>
+        </button>
+      </div>
+
       <!-- Existing Video Slots -->
       <div *ngFor="let sec of currentSections; index as idx"
            class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
@@ -241,4 +256,106 @@
     </aside>
 
   </div>
+
+  <!-- EMBEDDED QUIZ BUILDER RIGHT UNDER VIDEO UPLOAD -->
+  <section *ngIf="selectedLessonId > 0"
+           class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+      <div>
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#0071F9]">
+          Bài tập tương ứng sau khi xem Video
+        </span>
+        <h2 class="text-lg font-black text-[#0A2540]">
+          Quiz của bài học: {{ selectedLessonTitle || ('Lesson #' + selectedLessonId) }}
+        </h2>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Tạo hoặc cập nhật ngay câu hỏi Trắc nghiệm / Điền từ (hỗ trợ Import file .csv / .json) mà không cần chuyển trang.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button"
+                (click)="startNewLessonQuiz()"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-extrabold text-[#0071F9] hover:bg-[#0071F9] hover:text-white transition cursor-pointer">
+          <i class="fas fa-plus"></i>
+          <span>+ Tạo Quiz mới</span>
+        </button>
+
+        <button type="button"
+                (click)="saveLessonQuiz()"
+                [disabled]="savingQuiz || loadingQuizzes"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-extrabold text-white shadow-xs disabled:opacity-50 transition cursor-pointer">
+          <i class="fas fa-save"></i>
+          <span>{{ savingQuiz ? 'Đang lưu Quiz...' : (editingQuizId ? 'Cập nhật Quiz này' : 'Lưu Quiz bài học') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Existing Quizzes Selector -->
+    <div *ngIf="lessonQuizzes.length > 0" class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-bold text-slate-500">Quiz đã có ({{ lessonQuizzes.length }}):</span>
+      <div *ngFor="let qz of lessonQuizzes"
+           class="inline-flex items-center rounded-xl border overflow-hidden"
+           [ngClass]="editingQuizId === qz.id ? 'border-[#0071F9] bg-blue-50' : 'border-slate-200 bg-slate-50'">
+        <button type="button"
+                (click)="selectLessonQuizForEdit(qz.id)"
+                class="px-3 py-1.5 text-xs font-bold cursor-pointer"
+                [ngClass]="editingQuizId === qz.id ? 'text-[#0071F9]' : 'text-slate-700 hover:text-[#0071F9]'">
+          {{ qz.title }} ({{ qz.totalQuestions || 0 }} câu)
+        </button>
+        <button type="button"
+                (click)="deleteLessonQuiz(qz)"
+                title="Xóa Quiz này"
+                class="px-2 py-1.5 text-xs text-red-500 hover:bg-red-500 hover:text-white transition cursor-pointer">
+          ×
+        </button>
+      </div>
+    </div>
+
+    <!-- Quiz Metadata -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+      <div class="md:col-span-5 space-y-1">
+        <label class="block text-[11px] font-bold text-slate-600">Tên bài Quiz</label>
+        <input type="text" [(ngModel)]="quizTitle" placeholder="VD: Quiz — Lesson 2: Danh từ"
+               class="w-full rounded-xl border-slate-300 text-sm font-bold text-[#0A2540]" />
+      </div>
+
+      <div class="md:col-span-2 space-y-1">
+        <label class="block text-[11px] font-bold text-slate-600">Thời gian (phút)</label>
+        <input type="number" [(ngModel)]="quizTimeLimit" min="1"
+               class="w-full rounded-xl border-slate-300 text-sm" />
+      </div>
+
+      <div class="md:col-span-2 space-y-1">
+        <label class="block text-[11px] font-bold text-slate-600">Điểm đạt (tuỳ chọn)</label>
+        <input type="number" [(ngModel)]="quizPassScore" min="0" max="990" placeholder="VD: 600"
+               class="w-full rounded-xl border-slate-300 text-sm" />
+      </div>
+
+      <div class="md:col-span-3 space-y-1">
+        <label class="block text-[11px] font-bold text-slate-600">PDF bài tập đính kèm</label>
+        <div class="flex gap-1.5">
+          <input type="text" [(ngModel)]="quizDocumentUrl" placeholder="Link PDF hoặc Upload"
+                 class="flex-1 min-w-0 rounded-xl border-slate-300 text-xs font-mono" />
+          <label class="shrink-0 inline-flex items-center px-2.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-[#0071F9] hover:bg-[#0071F9] hover:text-white text-xs font-bold cursor-pointer">
+            <span>{{ uploadingQuizPdf ? '...' : 'PDF' }}</span>
+            <input type="file" accept=".pdf,application/pdf" (change)="uploadQuizPdf($event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toeic Group Builder (CSV/JSON Import + SingleChoice & FillInBlank) -->
+    <app-toeic-group-builder [(groups)]="quizQuestionGroups"></app-toeic-group-builder>
+
+    <div class="flex justify-end pt-2 border-t border-slate-100">
+      <button type="button"
+              (click)="saveLessonQuiz()"
+              [disabled]="savingQuiz || loadingQuizzes"
+              class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm disabled:opacity-50 transition cursor-pointer">
+        <i class="fas fa-save"></i>
+        <span>{{ savingQuiz ? 'Đang lưu Quiz...' : (editingQuizId ? 'Cập nhật Quiz này' : 'Lưu Quiz bài học') }}</span>
+      </button>
+    </div>
+  </section>
 </div>

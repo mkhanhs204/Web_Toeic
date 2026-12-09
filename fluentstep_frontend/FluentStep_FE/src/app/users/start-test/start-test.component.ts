@@ -27,6 +27,7 @@ interface QuestionOption {
 interface Question {
   id: number;
   questionNumber: number;
+  questionType?: string;
   partNumber?: number;
   skill?: string;
   groupIndex: number;
@@ -35,6 +36,8 @@ interface Question {
   imageUrl?: string;
   options: QuestionOption[];
   selectedOption?: OptionKey;
+  textAnswer?: string;
+  acceptedTexts?: string[];
   flagged?: boolean;
   correctOption?: OptionKey;
   originalId?: number;
@@ -241,9 +244,16 @@ export class StartTestComponent implements OnInit, OnDestroy {
               };
             });
 
+            const acceptedTexts = (q.questionType === 'FillInBlank')
+              ? (q.answers || [])
+                  .filter(a => a.isCorrect && a.answerText)
+                  .flatMap(a => a.answerText.split('|').map(v => this.normalizeBlankText(v)).filter(Boolean))
+              : undefined;
+
             flattened.push({
               id: seq++,
               questionNumber: q.questionNumber || seq - 1,
+              questionType: q.questionType || 'SingleChoice',
               partNumber: group.partNumber,
               skill: group.skill,
               groupIndex,
@@ -252,6 +262,8 @@ export class StartTestComponent implements OnInit, OnDestroy {
               imageUrl: this.mediaService.toDirectMediaUrl(q.imageUrl) || undefined,
               options,
               selectedOption: undefined,
+              textAnswer: '',
+              acceptedTexts,
               flagged: false,
               correctOption,
               originalId: q.id
@@ -375,7 +387,7 @@ export class StartTestComponent implements OnInit, OnDestroy {
   }
 
   get answeredCount(): number {
-    return this.questions.filter(q => !!q.selectedOption).length;
+    return this.questions.filter(q => this.isAnswered(q)).length;
   }
 
   get progressPercent(): number {
@@ -444,7 +456,14 @@ export class StartTestComponent implements OnInit, OnDestroy {
   }
 
   isAnswered(q: Question): boolean {
+    if (q.questionType === 'FillInBlank') {
+      return !!q.textAnswer?.trim();
+    }
     return !!q.selectedOption;
+  }
+
+  private normalizeBlankText(raw?: string | null): string {
+    return (raw || '').trim().replace(/\s+/g, ' ').toLowerCase();
   }
 
   isCurrent(index: number): boolean {
@@ -457,7 +476,12 @@ export class StartTestComponent implements OnInit, OnDestroy {
   private calculateScore(): void {
     let correct = 0;
     for (const q of this.questions) {
-      if (q.correctOption && q.selectedOption === q.correctOption) {
+      if (q.questionType === 'FillInBlank') {
+        const normalized = this.normalizeBlankText(q.textAnswer);
+        if (normalized && q.acceptedTexts?.includes(normalized)) {
+          correct++;
+        }
+      } else if (q.correctOption && q.selectedOption === q.correctOption) {
         correct++;
       }
     }
@@ -483,10 +507,19 @@ export class StartTestComponent implements OnInit, OnDestroy {
       testId: this.testId,
       score: this.scorePercent,
       submittedAt: new Date().toISOString(),
-      answers: this.questions.map(q => ({
-        questionId: q.originalId ?? q.id,
-        answerId: this.getAnswerId(q)
-      }))
+      answers: this.questions.map(q =>
+        q.questionType === 'FillInBlank'
+          ? {
+              questionId: q.originalId ?? q.id,
+              answerId: null,
+              textAnswer: q.textAnswer?.trim() || null
+            }
+          : {
+              questionId: q.originalId ?? q.id,
+              answerId: this.getAnswerId(q),
+              textAnswer: null
+            }
+      )
     };
 
     this.submittingResult = true;
@@ -634,7 +667,8 @@ export class StartTestComponent implements OnInit, OnDestroy {
       submittedAt: new Date().toISOString(),
       answers: this.questions.map(q => ({
         questionId: q.originalId ?? q.id,
-        answerId: null
+        answerId: null,
+        textAnswer: null
       }))
     };
   }
@@ -642,6 +676,7 @@ export class StartTestComponent implements OnInit, OnDestroy {
   private resetClientStateForRetry(): void {
     for (const q of this.questions) {
       q.selectedOption = undefined;
+      q.textAnswer = '';
       q.flagged = false;
     }
     this.activeQuestionIndex = 0;

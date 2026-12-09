@@ -10,6 +10,7 @@ public class TestAnswerConfiguration : IEntityTypeConfiguration<TestAnswer>
     {
         builder.ToTable("TestAnswers");
         builder.HasKey(ta => ta.Id);
+        builder.Property(ta => ta.TextAnswer).HasMaxLength(500);
 
         builder.HasOne(ta => ta.TestResult)
             .WithMany(tr => tr.TestAnswers)

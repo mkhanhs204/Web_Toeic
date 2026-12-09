@@ -122,19 +122,40 @@
       </div>
     </div>
 
-    <!-- Quick CSV Import per Group -->
+    <!-- Quick Bulk Import (JSON / CSV) per Group -->
     <details class="rounded-lg border border-dashed border-gray-300 dark:border-slate-600 p-3 bg-white dark:bg-slate-800">
       <summary class="cursor-pointer text-xs font-semibold text-primary">
-        Quick Import CSV vào Group này
+        Import nhanh hàng loạt (JSON hoặc CSV — hỗ trợ Trắc nghiệm &amp; Điền từ)
       </summary>
       <div class="mt-2 space-y-2">
-        <textarea [(ngModel)]="csvDrafts[gi]" [ngModelOptions]="{standalone: true}" rows="3"
-                  placeholder="question_text, optA, optB, optC, optD, A|B|C|D, explanation(optional)"
-                  class="w-full rounded-md border-gray-300 dark:bg-slate-700 dark:border-slate-600 text-xs"></textarea>
-        <button type="button" (click)="importCsvToGroup(gi)"
-                class="px-3 py-1 rounded bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
-          Import CSV into Part {{ g.partNumber }}
-        </button>
+        <p class="text-[11px] text-gray-500">
+          • <strong>JSON (khuyên dùng):</strong> <code>[{{"{"}}"type":"SingleChoice"|"FillInBlank","question":"...","options":["..."],"correct":"A","answer":"từ cần điền","explanation":"..."&#125;]</code><br />
+          • <strong>CSV Trắc nghiệm:</strong> <code>question, optA, optB, optC, optD, A|B|C|D, explanation</code><br />
+          • <strong>CSV Điền từ:</strong> <code>FILL, question, answer1|answer2, explanation</code>
+        </p>
+        <textarea [(ngModel)]="csvDrafts[gi]" [ngModelOptions]="{standalone: true}" rows="4"
+                  placeholder='Dán JSON hoặc CSV vào đây, hoặc bấm "Chọn file .csv / .json" bên dưới...'
+                  class="w-full rounded-md border-gray-300 dark:bg-slate-700 dark:border-slate-600 text-xs font-mono"></textarea>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" (click)="importCsvToGroup(gi)"
+                  class="px-3 py-1.5 rounded bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 cursor-pointer">
+            Import vào Part {{ g.partNumber }}
+          </button>
+
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-600 hover:text-white transition text-xs font-semibold cursor-pointer">
+            <i class="fas fa-file-csv"></i>
+            <span>Chọn file .csv / .json</span>
+            <input type="file"
+                   accept=".csv,.json,text/csv,application/json"
+                   (change)="onImportFileSelected($event, gi)"
+                   class="hidden" />
+          </label>
+
+          <button type="button" (click)="downloadSampleCsv()"
+                  class="px-3 py-1.5 rounded border border-gray-300 dark:border-slate-600 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-700 cursor-pointer">
+            Tải file CSV mẫu
+          </button>
+        </div>
       </div>
     </details>
 
@@ -142,10 +163,19 @@
     <div class="space-y-3">
       <div *ngFor="let q of g.questions; index as qi"
            class="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold px-2 py-0.5 rounded bg-primary/15 text-primary">
-            Question {{ q.questionNumber }}
-          </span>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-primary/15 text-primary">
+              Question {{ q.questionNumber }}
+            </span>
+            <select [(ngModel)]="q.questionType"
+                    [ngModelOptions]="{standalone: true}"
+                    (ngModelChange)="onQuestionTypeChanged(q)"
+                    class="rounded-md border-gray-300 dark:bg-slate-700 dark:border-slate-600 text-xs font-semibold py-1">
+              <option value="SingleChoice">Trắc nghiệm (A/B/C/D)</option>
+              <option value="FillInBlank">Điền từ (Fill in Blank)</option>
+            </select>
+          </div>
           <button type="button" (click)="removeQuestion(gi, qi)" *ngIf="g.questions.length > 1"
                   class="text-xs text-red-600 hover:underline font-semibold">
             Delete Question
@@ -155,11 +185,24 @@
         <div>
           <label class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Question Text</label>
           <input type="text" [(ngModel)]="q.questionText" [ngModelOptions]="{standalone: true}"
-                 placeholder="Nhập nội dung câu hỏi..."
+                 placeholder="Nhập nội dung câu hỏi (VD: She ____ to school yesterday.)"
                  class="w-full rounded-md border-gray-300 dark:bg-slate-700 dark:border-slate-600 text-sm" />
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+        <!-- FillInBlank Answer Input -->
+        <div *ngIf="q.questionType === 'FillInBlank' && q.answers.length > 0" class="space-y-1">
+          <label class="block text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            Đáp án đúng (ngăn cách nhiều đáp án chấp nhận bằng dấu <code>|</code>, VD: <code>goes|went</code>)
+          </label>
+          <input type="text"
+                 [(ngModel)]="q.answers[0].answerText"
+                 [ngModelOptions]="{standalone: true}"
+                 placeholder="Nhập từ / cụm từ đáp án đúng..."
+                 class="w-full rounded-md border-emerald-300 dark:bg-slate-700 dark:border-emerald-600 text-sm font-semibold" />
+        </div>
+
+        <!-- SingleChoice Options -->
+        <div *ngIf="q.questionType !== 'FillInBlank'" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           <div *ngFor="let ans of q.answers; index as ai" class="flex items-center gap-2">
             <input type="radio"
                    [name]="'correct_' + gi + '_' + qi"

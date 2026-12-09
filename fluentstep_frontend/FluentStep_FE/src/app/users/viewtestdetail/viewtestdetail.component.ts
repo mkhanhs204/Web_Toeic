@@ -24,9 +24,12 @@ interface ViewAnswer {
 interface ViewQuestion {
   id: number;
   questionNumber: number;
+  questionType?: string;
   text: string;
   explanation?: string;
   answers: ViewAnswer[];
+  userTextAnswer?: string | null;
+  acceptedTextDisplay?: string;
   isCorrect: boolean;
   isBlank: boolean;
 }
@@ -143,9 +146,9 @@ export class ViewdetailsTestComponent implements OnInit {
     this.title = toeic.title;
     this.applyResultSummary(result);
 
-    const answerMap = new Map<number, number | null>();
+    const answerMap = new Map<number, { answerId: number | null; textAnswer?: string | null }>();
     for (const a of result.answers || []) {
-      answerMap.set(a.questionId, a.answerId);
+      answerMap.set(a.questionId, { answerId: a.answerId, textAnswer: a.textAnswer });
     }
 
     const allQuestions: ViewQuestion[] = [];
@@ -155,7 +158,8 @@ export class ViewdetailsTestComponent implements OnInit {
       const qs = [...(g.questions || [])]
         .sort((a, b) => a.questionNumber - b.questionNumber)
         .map((q) => {
-          const selectedAnswerId = answerMap.get(q.id) ?? null;
+          const submitted = answerMap.get(q.id);
+          const selectedAnswerId = submitted?.answerId ?? null;
           const viewAnswers: ViewAnswer[] = (q.answers || []).map((ans) => ({
             id: ans.id,
             label: ans.optionLabel,
@@ -164,16 +168,39 @@ export class ViewdetailsTestComponent implements OnInit {
             isSelected: selectedAnswerId === ans.id
           }));
 
-          const correctOpt = viewAnswers.find(a => a.isCorrect);
-          const isCorrect = !!correctOpt && selectedAnswerId === correctOpt.id;
-          const isBlank = selectedAnswerId === null || selectedAnswerId === undefined;
+          const isFillBlank = q.questionType === 'FillInBlank';
+          let isCorrect: boolean;
+          let isBlank: boolean;
+          let userTextAnswer: string | null = null;
+          let acceptedTextDisplay: string | undefined;
+
+          if (isFillBlank) {
+            userTextAnswer = submitted?.textAnswer?.trim() || null;
+            isBlank = !userTextAnswer;
+            const acceptedList = (q.answers || [])
+              .filter(a => a.isCorrect && a.answerText)
+              .flatMap(a => a.answerText.split('|').map(v => v.trim().replace(/\s+/g, ' ').toLowerCase()).filter(Boolean));
+            const normalizedInput = (userTextAnswer || '').replace(/\s+/g, ' ').toLowerCase();
+            isCorrect = !!normalizedInput && acceptedList.includes(normalizedInput);
+            acceptedTextDisplay = (q.answers || [])
+              .filter(a => a.isCorrect && a.answerText)
+              .map(a => a.answerText)
+              .join(' | ');
+          } else {
+            const correctOpt = viewAnswers.find(a => a.isCorrect);
+            isCorrect = !!correctOpt && selectedAnswerId === correctOpt.id;
+            isBlank = selectedAnswerId === null || selectedAnswerId === undefined;
+          }
 
           const item: ViewQuestion = {
             id: q.id,
             questionNumber: q.questionNumber,
+            questionType: q.questionType,
             text: q.questionText || `Question ${q.questionNumber}`,
             explanation: q.explanation,
             answers: viewAnswers,
+            userTextAnswer,
+            acceptedTextDisplay,
             isCorrect,
             isBlank
           };

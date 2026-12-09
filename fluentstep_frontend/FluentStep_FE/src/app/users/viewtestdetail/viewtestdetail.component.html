@@ -166,7 +166,29 @@
                 </span>
               </div>
 
-              <div class="space-y-2">
+              <!-- FillInBlank Review -->
+              <div *ngIf="q.questionType === 'FillInBlank'" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div class="rounded-lg border p-3"
+                     [ngClass]="q.isBlank
+                       ? 'border-yellow-400 bg-yellow-500/5'
+                       : q.isCorrect
+                       ? 'border-green-500 bg-green-500/5'
+                       : 'border-red-500 bg-red-500/5'">
+                  <p class="text-[11px] font-semibold uppercase text-text-muted-light dark:text-text-muted-dark mb-1">
+                    Câu trả lời của bạn
+                  </p>
+                  <p class="font-semibold">{{ q.userTextAnswer || '(Chưa trả lời)' }}</p>
+                </div>
+                <div class="rounded-lg border border-green-500 bg-green-500/5 p-3">
+                  <p class="text-[11px] font-semibold uppercase text-green-700 dark:text-green-400 mb-1">
+                    Đáp án đúng
+                  </p>
+                  <p class="font-semibold text-green-700 dark:text-green-400">{{ q.acceptedTextDisplay || '—' }}</p>
+                </div>
+              </div>
+
+              <!-- SingleChoice Review -->
+              <div *ngIf="q.questionType !== 'FillInBlank'" class="space-y-2">
                 <div *ngFor="let a of q.answers"
                      class="flex items-center justify-between gap-3 rounded-lg border p-2.5 text-sm"
                      [ngClass]="{

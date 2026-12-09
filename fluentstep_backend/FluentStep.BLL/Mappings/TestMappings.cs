@@ -127,7 +127,8 @@ public static class TestMappings
         Answers = result.TestAnswers?.Select(ta => new AnswerDTO
         {
             QuestionId = ta.QuestionId,
-            AnswerId = ta.SelectedAnswerId
+            AnswerId = ta.SelectedAnswerId,
+            TextAnswer = ta.TextAnswer
         }).ToList() ?? new()
     };
 }

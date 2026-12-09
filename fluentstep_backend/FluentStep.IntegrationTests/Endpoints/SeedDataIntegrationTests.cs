@@ -26,6 +26,7 @@ public class SeedDataIntegrationTests
         Assert.Equal(8, await db.Levels.CountAsync());
         Assert.Equal(91, await db.Lessons.CountAsync());
         Assert.Equal(162, await db.Sections.CountAsync());
+        Assert.Equal(56, await db.Sections.CountAsync(s => !string.IsNullOrEmpty(s.VideoUrl)));
         Assert.Equal(16, await db.Tests.CountAsync()); // 15 modular outline tests + 1 sample Mini Test 01
         Assert.Equal(5, await db.LessonVocabularies.CountAsync());
 
@@ -35,6 +36,7 @@ public class SeedDataIntegrationTests
         Assert.Equal(8, await db.Levels.CountAsync());
         Assert.Equal(91, await db.Lessons.CountAsync());
         Assert.Equal(162, await db.Sections.CountAsync());
+        Assert.Equal(56, await db.Sections.CountAsync(s => !string.IsNullOrEmpty(s.VideoUrl)));
         Assert.Equal(16, await db.Tests.CountAsync());
     }
 }

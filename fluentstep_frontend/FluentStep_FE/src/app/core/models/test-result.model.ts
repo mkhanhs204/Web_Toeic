@@ -1,6 +1,7 @@
 export interface AnswerDTO {
   questionId: number;
   answerId: number | null;
+  textAnswer?: string | null;
 }
 
 export interface TestResultDTO {

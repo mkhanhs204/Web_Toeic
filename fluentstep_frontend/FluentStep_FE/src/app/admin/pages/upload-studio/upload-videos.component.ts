@@ -3,20 +3,24 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { Course } from '../../../core/models/course.model';
 import { Level } from '../../../core/models/level.model';
 import { Lesson } from '../../../core/models/lesson.model';
 import { Section } from '../../../core/models/section.model';
+import { QuestionGroupUpsertDto, TestDto, ToeicTestUpsertDto } from '../../../core/models/test.model';
 import { CourseService } from '../../../core/services/course.service';
 import { SectionService } from '../../../core/services/section.service';
 import { MediaService } from '../../../core/services/media.service';
+import { TestService } from '../../../core/services/test.service';
 import { StageGroup, groupLevelsIntoStages } from '../../../core/utils/stage-grouping.util';
 import { UploadWorkflowNavComponent } from './upload-workflow-nav.component';
+import { ToeicGroupBuilderComponent } from '../testmanager/toeic-group-builder/toeic-group-builder.component';
 
 @Component({
   standalone: true,
   selector: 'app-admin-upload-videos',
-  imports: [CommonModule, FormsModule, RouterModule, UploadWorkflowNavComponent],
+  imports: [CommonModule, FormsModule, RouterModule, UploadWorkflowNavComponent, ToeicGroupBuilderComponent],
   templateUrl: './upload-videos.component.html'
 })
 export class AdminUploadVideosComponent implements OnInit {
@@ -47,8 +51,22 @@ export class AdminUploadVideosComponent implements OnInit {
 
   loading = false;
   savingSectionId: number | 'new' | null = null;
+  savingAll = false;
   notice = '';
   noticeType: 'ok' | 'err' = 'ok';
+
+  // Embedded Lesson Quiz Builder state
+  lessonQuizzes: TestDto[] = [];
+  loadingQuizzes = false;
+  savingQuiz = false;
+  uploadingQuizPdf = false;
+  editingQuizId: number | null = null;
+  quizTitle = '';
+  quizTimeLimit = 15;
+  quizPassScore: number | null = null;
+  quizDescription = '';
+  quizDocumentUrl = '';
+  quizQuestionGroups: QuestionGroupUpsertDto[] = [ToeicGroupBuilderComponent.createEmptyGroup(1, 5)];
 
   private initialLevelId = 0;
   private initialLessonId = 0;
@@ -57,6 +75,7 @@ export class AdminUploadVideosComponent implements OnInit {
     private courseService: CourseService,
     private sectionService: SectionService,
     private mediaService: MediaService,
+    private testService: TestService,
     private sanitizer: DomSanitizer,
     private route: ActivatedRoute,
     private router: Router
@@ -192,6 +211,7 @@ export class AdminUploadVideosComponent implements OnInit {
     }
     this.resetNewSection();
     this.autoPreviewFirstVideo();
+    this.loadLessonQuizzes();
   }
 
   onStageChange(): void {
@@ -207,6 +227,7 @@ export class AdminUploadVideosComponent implements OnInit {
   onLessonChange(): void {
     this.resetNewSection();
     this.autoPreviewFirstVideo();
+    this.loadLessonQuizzes();
   }
 
   onToggleMissingFilter(): void {
@@ -345,6 +366,32 @@ export class AdminUploadVideosComponent implements OnInit {
     });
   }
 
+  saveAllVideos(): void {
+    const sectionsToSave = this.currentSections.filter((s) => !!s.id);
+    if (sectionsToSave.length === 0) {
+      this.showNotice('Bài học này chưa có phần Video nào để lưu.', 'err');
+      return;
+    }
+
+    if (sectionsToSave.some((s) => !s.title?.trim())) {
+      this.showNotice('Tên phần học không được để trống.', 'err');
+      return;
+    }
+
+    this.savingAll = true;
+    forkJoin(sectionsToSave.map((sec) => this.sectionService.update(sec.id!, sec))).subscribe({
+      next: () => {
+        this.savingAll = false;
+        this.showNotice(`Đã lưu toàn bộ ${sectionsToSave.length} phần Video của bài học.`);
+        this.autoPreviewFirstVideo();
+      },
+      error: (err) => {
+        this.savingAll = false;
+        this.showNotice(err?.error?.message || 'Lưu toàn bộ Video thất bại.', 'err');
+      }
+    });
+  }
+
   addVideoSection(): void {
     if (!this.selectedLessonId || !this.newSection.title.trim()) {
       this.showNotice('Vui lòng chọn bài học và nhập tên phần Video mới.', 'err');
@@ -392,6 +439,197 @@ export class AdminUploadVideosComponent implements OnInit {
         levelId: this.selectedLevelId,
         lessonId: this.selectedLessonId
       }
+    });
+  }
+
+  // ================================================================
+  // EMBEDDED LESSON QUIZ BUILDER
+  // ================================================================
+
+  get selectedLessonTitle(): string {
+    const ls = (this.lessonsByLevel[this.selectedLevelId] || []).find((l) => l.id === this.selectedLessonId);
+    return ls?.title || '';
+  }
+
+  loadLessonQuizzes(keepQuizId?: number | null): void {
+    if (!this.selectedLessonId) {
+      this.lessonQuizzes = [];
+      this.startNewLessonQuiz();
+      return;
+    }
+
+    this.loadingQuizzes = true;
+    this.testService.getByLesson(this.selectedLessonId).subscribe({
+      next: (list) => {
+        this.lessonQuizzes = list || [];
+        this.loadingQuizzes = false;
+        const targetId = keepQuizId && this.lessonQuizzes.some((q) => q.id === keepQuizId)
+          ? keepQuizId
+          : this.lessonQuizzes[0]?.id;
+
+        if (targetId) {
+          this.selectLessonQuizForEdit(targetId);
+        } else {
+          this.startNewLessonQuiz();
+        }
+      },
+      error: () => {
+        this.lessonQuizzes = [];
+        this.loadingQuizzes = false;
+        this.startNewLessonQuiz();
+      }
+    });
+  }
+
+  startNewLessonQuiz(): void {
+    this.editingQuizId = null;
+    this.quizTitle = this.selectedLessonTitle ? `Quiz — ${this.selectedLessonTitle}` : '';
+    this.quizTimeLimit = 15;
+    this.quizPassScore = null;
+    this.quizDescription = '';
+    this.quizDocumentUrl = '';
+    this.quizQuestionGroups = [ToeicGroupBuilderComponent.createEmptyGroup(1, 5)];
+  }
+
+  selectLessonQuizForEdit(testId: number): void {
+    this.loadingQuizzes = true;
+    this.testService.getToeicTest(testId).subscribe({
+      next: (toeic) => {
+        this.editingQuizId = toeic.id;
+        this.quizTitle = toeic.title || '';
+        this.quizTimeLimit = toeic.timeLimitMinutes || 15;
+        this.quizPassScore = toeic.passScore ?? null;
+        this.quizDescription = toeic.description || '';
+        this.quizDocumentUrl = toeic.documentUrl || '';
+        this.quizQuestionGroups = (toeic.questionGroups && toeic.questionGroups.length > 0)
+          ? toeic.questionGroups.map((g, gi) => ({
+              partNumber: g.partNumber,
+              skill: g.skill,
+              title: g.title || `Part ${g.partNumber}`,
+              directions: g.directions || '',
+              passageContent: g.passageContent || '',
+              audioUrl: g.audioUrl || '',
+              imageUrl: g.imageUrl || '',
+              transcript: g.transcript || '',
+              sortOrder: g.sortOrder || (gi + 1),
+              questions: (g.questions || []).map((q, qi) => ({
+                questionNumber: q.questionNumber || (qi + 1),
+                questionType: q.questionType || 'SingleChoice',
+                questionText: q.questionText || '',
+                audioUrl: q.audioUrl || '',
+                imageUrl: q.imageUrl || '',
+                explanation: q.explanation || '',
+                answers: (q.answers || []).map((a) => ({
+                  optionLabel: a.optionLabel,
+                  answerText: a.answerText,
+                  isCorrect: a.isCorrect
+                }))
+              }))
+            }))
+          : [ToeicGroupBuilderComponent.createEmptyGroup(1, 5)];
+        this.loadingQuizzes = false;
+      },
+      error: () => {
+        this.loadingQuizzes = false;
+        this.showNotice('Không tải được chi tiết Quiz để sửa.', 'err');
+      }
+    });
+  }
+
+  uploadQuizPdf(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.uploadingQuizPdf = true;
+    this.mediaService.uploadFile(file, 'documents').subscribe({
+      next: (res) => {
+        this.quizDocumentUrl = res.relativePath || res.url;
+        this.uploadingQuizPdf = false;
+        input.value = '';
+      },
+      error: (err) => {
+        this.uploadingQuizPdf = false;
+        this.showNotice(err?.error?.message || 'Upload file PDF thất bại.', 'err');
+        input.value = '';
+      }
+    });
+  }
+
+  saveLessonQuiz(): void {
+    if (!this.selectedLessonId) {
+      this.showNotice('Vui lòng chọn Bài học trước khi lưu Quiz.', 'err');
+      return;
+    }
+
+    if (!this.quizTitle.trim()) {
+      this.showNotice('Vui lòng nhập Tên bài Quiz.', 'err');
+      return;
+    }
+
+    for (const grp of this.quizQuestionGroups) {
+      if (!grp.questions || grp.questions.length === 0) {
+        this.showNotice(`Nhóm Part ${grp.partNumber} chưa có câu hỏi nào.`, 'err');
+        return;
+      }
+      for (const q of grp.questions) {
+        if (q.questionType === 'FillInBlank') {
+          if (!q.answers?.some((a) => a.isCorrect && a.answerText?.trim())) {
+            this.showNotice(`Câu ${q.questionNumber} (Điền từ) chưa nhập đáp án đúng.`, 'err');
+            return;
+          }
+        } else if (!q.answers || q.answers.length < 2 || !q.answers.some((a) => a.isCorrect)) {
+          this.showNotice(`Câu ${q.questionNumber} (Trắc nghiệm) cần ít nhất 2 lựa chọn và 1 đáp án đúng.`, 'err');
+          return;
+        }
+      }
+    }
+
+    const payload: ToeicTestUpsertDto = {
+      courseId: this.selectedCourseId > 0 ? this.selectedCourseId : null,
+      levelId: this.selectedLevelId > 0 ? this.selectedLevelId : null,
+      lessonId: this.selectedLessonId,
+      title: this.quizTitle.trim(),
+      description: this.quizDescription.trim() || undefined,
+      documentUrl: this.quizDocumentUrl.trim() || undefined,
+      examType: 'Toeic',
+      testType: 'LessonPractice',
+      timeLimitMinutes: Number(this.quizTimeLimit) || 15,
+      passScore: this.quizPassScore || null,
+      isPublished: true,
+      questionGroups: this.quizQuestionGroups
+    };
+
+    this.savingQuiz = true;
+    const req$ = this.editingQuizId
+      ? this.testService.updateToeicTest(this.editingQuizId, payload)
+      : this.testService.createToeicTest(payload);
+
+    req$.subscribe({
+      next: (saved) => {
+        this.savingQuiz = false;
+        this.showNotice(this.editingQuizId
+          ? `Đã cập nhật Quiz "${saved.title}".`
+          : `Đã tạo Quiz "${saved.title}" cho bài học này.`);
+        this.loadLessonQuizzes(saved.id);
+      },
+      error: (err) => {
+        this.savingQuiz = false;
+        this.showNotice(err?.error?.errors?.[0] || err?.error?.message || 'Lưu Quiz thất bại.', 'err');
+      }
+    });
+  }
+
+  deleteLessonQuiz(quiz: TestDto): void {
+    if (!quiz.id) return;
+    if (!confirm(`Xóa bài Quiz "${quiz.title}"?`)) return;
+
+    this.testService.delete(quiz.id).subscribe({
+      next: () => {
+        this.showNotice(`Đã xóa Quiz "${quiz.title}".`);
+        this.loadLessonQuizzes();
+      },
+      error: (err) => this.showNotice(err?.error?.message || 'Xóa Quiz thất bại.', 'err')
     });
   }
 }

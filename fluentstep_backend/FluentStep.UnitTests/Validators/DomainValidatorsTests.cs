@@ -106,6 +106,42 @@ public class DomainValidatorsTests
     }
 
     [Fact]
+    public void ToeicTestUpsertDtoValidator_ShouldAllowSingleAnswer_ForFillInBlankQuestion()
+    {
+        var validator = new ToeicTestUpsertDtoValidator();
+        var validDto = new ToeicTestUpsertDto
+        {
+            Title = "Grammar Fill-in-blank",
+            TimeLimitMinutes = 10,
+            QuestionGroups = new List<QuestionGroupUpsertDto>
+            {
+                new()
+                {
+                    PartNumber = 5,
+                    Questions = new List<ToeicQuestionUpsertDto>
+                    {
+                        new()
+                        {
+                            QuestionNumber = 1,
+                            QuestionType = "FillInBlank",
+                            QuestionText = "She ____ to school every day.",
+                            Answers = new List<ToeicAnswerUpsertDto>
+                            {
+                                new() { OptionLabel = "FILL", AnswerText = "goes", IsCorrect = true }
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
+        Assert.True(validator.Validate(validDto).IsValid);
+
+        validDto.QuestionGroups[0].Questions[0].Answers[0].AnswerText = "   ";
+        Assert.False(validator.Validate(validDto).IsValid);
+    }
+
+    [Fact]
     public void ProgressUpdateAndTestResultValidators_ShouldFail_WhenIdsAreNonPositive()
     {
         var progressValidator = new ProgressUpdateDtoValidator();

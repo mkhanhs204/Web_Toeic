@@ -163,9 +163,20 @@ public class ToeicTestUpsertDtoValidator : AbstractValidator<ToeicTestUpsertDto>
 
             group.RuleForEach(g => g.Questions).ChildRules(q =>
             {
-                q.RuleFor(item => item.Answers)
-                    .Must(a => a != null && a.Count >= 2 && a.Any(ans => ans.IsCorrect))
-                    .WithMessage("Mỗi câu hỏi phải có ít nhất 2 đáp án và 1 đáp án đúng.");
+                q.RuleFor(item => item)
+                    .Must(item =>
+                    {
+                        if (string.Equals(item.QuestionType, "FillInBlank", StringComparison.OrdinalIgnoreCase))
+                        {
+                            return item.Answers != null &&
+                                   item.Answers.Any(ans => ans.IsCorrect && !string.IsNullOrWhiteSpace(ans.AnswerText));
+                        }
+
+                        return item.Answers != null &&
+                               item.Answers.Count >= 2 &&
+                               item.Answers.Any(ans => ans.IsCorrect);
+                    })
+                    .WithMessage("Câu hỏi trắc nghiệm phải có ít nhất 2 đáp án và 1 đáp án đúng; câu điền từ phải có ít nhất 1 đáp án đúng.");
             });
         });
     }

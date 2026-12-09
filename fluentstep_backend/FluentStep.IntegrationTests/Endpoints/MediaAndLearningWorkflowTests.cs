@@ -357,4 +357,90 @@ public class MediaAndLearningWorkflowTests : IClassFixture<CustomWebApplicationF
         });
         Assert.Equal(HttpStatusCode.OK, loginRes.StatusCode);
     }
+
+    [Fact]
+    public async Task MixedChoiceAndFillInBlankTest_ShouldCreateGradeAndReturnTextAnswers()
+    {
+        var admin = await LoginAdminAsync();
+        var student = await RegisterStudentAsync();
+
+        using var createReq = CreateAuthorizedRequest(HttpMethod.Post, "/api/test/toeic", admin.Token, new ToeicTestUpsertDto
+        {
+            CourseId = 1,
+            LevelId = 1,
+            LessonId = 1,
+            Title = "Mixed Choice + FillInBlank Practice",
+            TimeLimitMinutes = 15,
+            IsPublished = true,
+            QuestionGroups = new List<QuestionGroupUpsertDto>
+            {
+                new()
+                {
+                    PartNumber = 5,
+                    Skill = "Reading",
+                    Title = "Grammar Mixed",
+                    SortOrder = 1,
+                    Questions = new List<ToeicQuestionUpsertDto>
+                    {
+                        new()
+                        {
+                            QuestionNumber = 1,
+                            QuestionType = "SingleChoice",
+                            QuestionText = "He ____ here yesterday.",
+                            Answers = new List<ToeicAnswerUpsertDto>
+                            {
+                                new() { OptionLabel = "A", AnswerText = "was", IsCorrect = true },
+                                new() { OptionLabel = "B", AnswerText = "is", IsCorrect = false }
+                            }
+                        },
+                        new()
+                        {
+                            QuestionNumber = 2,
+                            QuestionType = "FillInBlank",
+                            QuestionText = "They ____ English every day.",
+                            Answers = new List<ToeicAnswerUpsertDto>
+                            {
+                                new() { OptionLabel = "FILL", AnswerText = "study|learn", IsCorrect = true }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        var createRes = await _client.SendAsync(createReq);
+        Assert.Equal(HttpStatusCode.OK, createRes.StatusCode);
+        var created = await createRes.Content.ReadFromJsonAsync<ApiResponse<TestDetailDto>>(JsonOptions);
+        var testId = created!.Data!.Id;
+
+        var viewRes = await _client.GetAsync($"/api/test/{testId}/toeic");
+        Assert.Equal(HttpStatusCode.OK, viewRes.StatusCode);
+        var view = await viewRes.Content.ReadFromJsonAsync<ApiResponse<ToeicTestViewDto>>(JsonOptions);
+        var questions = view!.Data!.QuestionGroups[0].Questions;
+        var qChoice = questions.First(q => q.QuestionType == "SingleChoice");
+        var qFill = questions.First(q => q.QuestionType == "FillInBlank");
+        var choiceAnsId = qChoice.Answers.First(a => a.AnswerText == "was").Id;
+
+        using var submitReq = CreateAuthorizedRequest(HttpMethod.Post, "/api/testresults/submit-test-result", student.Token, new TestResultDTO
+        {
+            UserId = student.Id,
+            TestId = testId,
+            Answers = new List<AnswerDTO>
+            {
+                new() { QuestionId = qChoice.Id, AnswerId = choiceAnsId },
+                new() { QuestionId = qFill.Id, AnswerId = null, TextAnswer = "STUDY" }
+            }
+        });
+        var submitRes = await _client.SendAsync(submitReq);
+        Assert.Equal(HttpStatusCode.OK, submitRes.StatusCode);
+        var submitPayload = await submitRes.Content.ReadFromJsonAsync<ApiResponse<JsonElement>>(JsonOptions);
+        var resultId = submitPayload!.Data.GetProperty("testResultId").GetInt32();
+
+        using var getResultReq = CreateAuthorizedRequest(HttpMethod.Get, $"/api/testresults/{resultId}", student.Token);
+        var getResultRes = await _client.SendAsync(getResultReq);
+        Assert.Equal(HttpStatusCode.OK, getResultRes.StatusCode);
+        var resultPayload = await getResultRes.Content.ReadFromJsonAsync<ApiResponse<TestResultDTO>>(JsonOptions);
+        Assert.Equal(2, resultPayload!.Data!.TotalQuestions);
+        Assert.Equal(2, resultPayload.Data.CorrectCount);
+        Assert.Contains(resultPayload.Data.Answers, a => a.QuestionId == qFill.Id && a.TextAnswer == "STUDY");
+    }
 }

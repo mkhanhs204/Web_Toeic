@@ -18,7 +18,7 @@ public class DriveOutlineSeedResult
 
 public static class ToeicDriveOutlineSeeder
 {
-    private record SectionSeed(string Title, int DurationSeconds = 900);
+    private record SectionSeed(string Title, string VideoUrl = "", int DurationSeconds = 900);
     private record LessonSeed(
         int DayNumber,
         SkillType Skill,
@@ -222,10 +222,10 @@ public static class ToeicDriveOutlineSeeder
 
                     foreach (var secSpec in lessonSpec.Sections)
                     {
-                        bool exists = existingSections.Any(s =>
+                        var existingSec = existingSections.FirstOrDefault(s =>
                             string.Equals(s.Title.Trim(), secSpec.Title, StringComparison.OrdinalIgnoreCase));
 
-                        if (!exists)
+                        if (existingSec is null)
                         {
                             nextSecSort++;
                             var sec = new Section
@@ -233,7 +233,7 @@ public static class ToeicDriveOutlineSeeder
                                 LessonId = lesson.Id,
                                 Title = secSpec.Title,
                                 SectionType = SectionType.Video,
-                                VideoUrl = string.Empty,
+                                VideoUrl = secSpec.VideoUrl,
                                 DocumentUrl = null,
                                 TheoryContent = string.Empty,
                                 DurationSeconds = secSpec.DurationSeconds,
@@ -242,6 +242,11 @@ public static class ToeicDriveOutlineSeeder
                             await context.Sections.AddAsync(sec, ct);
                             existingSections.Add(sec);
                             result.SectionsCreated++;
+                        }
+                        else if (string.IsNullOrWhiteSpace(existingSec.VideoUrl) &&
+                                 !string.IsNullOrWhiteSpace(secSpec.VideoUrl))
+                        {
+                            existingSec.VideoUrl = secSpec.VideoUrl;
                         }
                     }
 
@@ -382,6 +387,40 @@ public static class ToeicDriveOutlineSeeder
         return 300;
     }
 
+    public static async Task<int> BackfillMissingVideoUrlsAsync(FsaDbContext context, CancellationToken ct = default)
+    {
+        var videoBySectionTitle = BuildOutline()
+            .SelectMany(lv => lv.Lessons)
+            .SelectMany(ls => ls.Sections)
+            .Where(s => !string.IsNullOrWhiteSpace(s.VideoUrl))
+            .GroupBy(s => s.Title.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First().VideoUrl, StringComparer.OrdinalIgnoreCase);
+
+        if (videoBySectionTitle.Count == 0)
+            return 0;
+
+        var emptySections = await context.Sections
+            .Where(s => string.IsNullOrEmpty(s.VideoUrl))
+            .ToListAsync(ct);
+
+        int updated = 0;
+        foreach (var sec in emptySections)
+        {
+            if (videoBySectionTitle.TryGetValue(sec.Title.Trim(), out var videoUrl))
+            {
+                sec.VideoUrl = videoUrl;
+                updated++;
+            }
+        }
+
+        if (updated > 0)
+        {
+            await context.SaveChangesAsync(ct);
+        }
+
+        return updated;
+    }
+
     private static LevelSeed[] BuildOutline() =>
     [
         // ============================================================
@@ -399,62 +438,62 @@ public static class ToeicDriveOutlineSeeder
                     "Lesson 1: Giới thiệu chung & Phương pháp học",
                     "[Ngữ pháp Plus] Lesson 1: Giới thiệu chung & Phương pháp học",
                     25, [
-                    new("Section 1: Giới thiệu khóa học & Cấu trúc bài thi TOEIC"),
-                    new("Section 2: Phương pháp học & Nền tảng câu tiếng Anh")
+                    new("Section 1: Giới thiệu khóa học & Cấu trúc bài thi TOEIC", "https://youtu.be/Mzf34Ffe1Lo"),
+                    new("Section 2: Phương pháp học & Nền tảng câu tiếng Anh", "https://youtu.be/uEAnZHNiSgs")
                 ]),
                 new(2, SkillType.Grammar,
                     "Lesson 2: Danh từ (Nouns)",
                     "[Ngữ pháp Plus] Lesson 2: Danh từ (Nouns)",
                     40, [
-                    new("Section 1: Các loại danh từ"),
-                    new("Section 2: Danh từ đếm được và không đếm được"),
-                    new("Section 3: Danh từ sở hữu cách"),
-                    new("Section 4: Hạn định từ")
+                    new("Section 1: Các loại danh từ", "https://youtu.be/7Wnm9mINLE8"),
+                    new("Section 2: Danh từ đếm được và không đếm được", "https://youtu.be/XAgxQMEvvWo"),
+                    new("Section 3: Danh từ sở hữu cách", "https://youtu.be/le88LbkoEtE"),
+                    new("Section 4: Hạn định từ", "https://youtu.be/oOROcAzLF1o")
                 ]),
                 new(4, SkillType.Grammar,
                     "Lesson 3: Động từ (Verbs)",
                     "[Ngữ pháp Plus] Lesson 3: Động từ (Verbs)",
                     50, [
-                    new("Section 1: Các loại động từ"),
-                    new("Section 2: Thì hiện tại đơn"),
-                    new("Section 3: Thì hiện tại tiếp diễn"),
-                    new("Section 4: Thì quá khứ đơn"),
-                    new("Section 5: Thì tương lai đơn"),
-                    new("Section 6: Danh động từ và Động từ nguyên thể"),
-                    new("Section 7: Tổng ôn Động từ")
+                    new("Section 1: Các loại động từ", "https://youtu.be/8j4meUV46ds"),
+                    new("Section 2: Thì hiện tại đơn", "https://youtu.be/TvsEu2v_v8g"),
+                    new("Section 3: Thì hiện tại tiếp diễn", "https://youtu.be/MqrC4RU9iQs"),
+                    new("Section 4: Thì quá khứ đơn", "https://youtu.be/Me-YRvsluXc"),
+                    new("Section 5: Thì tương lai đơn", "https://youtu.be/3VT-g3z7dxs"),
+                    new("Section 6: Danh động từ và Động từ nguyên thể", "https://youtu.be/p0M2d28x9C8"),
+                    new("Section 7: Tổng ôn Động từ", "https://youtu.be/8iaIVxKkGDI")
                 ]),
                 new(6, SkillType.Grammar,
                     "Lesson 4: Đại từ (Pronouns)",
                     "[Ngữ pháp Plus] Lesson 4: Đại từ (Pronouns)",
                     35, [
-                    new("Section 1: Đại từ nhân xưng"),
-                    new("Section 2: Tính từ sở hữu và Đại từ sở hữu"),
-                    new("Section 3: Đại từ phản thân")
+                    new("Section 1: Đại từ nhân xưng", "https://youtu.be/n9571uxGfl4"),
+                    new("Section 2: Tính từ sở hữu và Đại từ sở hữu", "https://youtu.be/WZhhBNPncG8"),
+                    new("Section 3: Đại từ phản thân", "https://youtu.be/1PU7f8FtoQ4")
                 ]),
                 new(8, SkillType.Grammar,
                     "Lesson 5: Tính từ và Trạng từ",
                     "[Ngữ pháp Plus] Lesson 5: Tính từ và Trạng từ",
                     45, [
-                    new("Section 1: Tính từ"),
-                    new("Section 2: Thứ tự tính từ"),
-                    new("Section 3: Trạng từ"),
-                    new("Section 4: Vị trí trạng từ"),
-                    new("Section 5: So sánh tính từ và trạng từ")
+                    new("Section 1: Tính từ", "https://youtu.be/BnD0fD5MxbQ"),
+                    new("Section 2: Thứ tự tính từ", "https://youtu.be/D1wMB1uDicY"),
+                    new("Section 3: Trạng từ", "https://youtu.be/rOeQGLeKoBE"),
+                    new("Section 4: Vị trí trạng từ", "https://youtu.be/gTvItFryUM8"),
+                    new("Section 5: So sánh tính từ và trạng từ", "https://youtu.be/cB8o6vuyOhI")
                 ]),
                 new(9, SkillType.Grammar,
                     "Lesson 6: Giới từ (Prepositions)",
                     "[Ngữ pháp Plus] Lesson 6: Giới từ (Prepositions)",
                     30, [
-                    new("Section 1: Giới từ chỉ địa điểm"),
-                    new("Section 2: Giới từ chỉ thời gian")
+                    new("Section 1: Giới từ chỉ địa điểm", "https://youtu.be/V98rwlo9Wkw"),
+                    new("Section 2: Giới từ chỉ thời gian", "https://youtu.be/T0MDRzPJvrc")
                 ]),
                 new(11, SkillType.Grammar,
                     "Lesson 7: Các mẫu câu cơ bản",
                     "[Ngữ pháp Plus] Lesson 7: Các mẫu câu cơ bản",
                     35, [
-                    new("Section 1: Bổ ngữ"),
-                    new("Section 2: Các loại câu trong tiếng Anh"),
-                    new("Section 3: Cấu trúc There & Chủ ngữ giả It")
+                    new("Section 1: Bổ ngữ", "https://youtu.be/F7GY5yKYDiU"),
+                    new("Section 2: Các loại câu trong tiếng Anh", "https://youtu.be/V98rwlo9Wkw"),
+                    new("Section 3: Cấu trúc There & Chủ ngữ giả It", "https://youtu.be/hkDmIjafVd0")
                 ])
             ],
             Tests:
@@ -478,71 +517,71 @@ public static class ToeicDriveOutlineSeeder
                     "Cụm 1: Mở đầu (Quốc gia, Số đếm, Tính từ)",
                     "[Từ vựng Cơ bản] Cụm 1: Mở đầu (Quốc gia, Số đếm, Tính từ)",
                     35, [
-                    new("Bài 1: Quốc gia - Quốc tịch"),
-                    new("Bài 2: Số đếm (Phần 1)"),
-                    new("Bài 2: Số đếm (Phần 2)"),
-                    new("Bài 3: Các tính từ phổ biến")
+                    new("Bài 1: Quốc gia - Quốc tịch", "https://youtu.be/3p_ZP-qPkoU"),
+                    new("Bài 2: Số đếm (Phần 1)", "https://youtu.be/YD0J8ZQ3dzQ"),
+                    new("Bài 2: Số đếm (Phần 2)", "https://youtu.be/h4u0c_1bMCY"),
+                    new("Bài 3: Các tính từ phổ biến", "https://youtu.be/RR9hkI7UNwI")
                 ]),
                 new(17, SkillType.Vocabulary,
                     "Cụm 2: Thế giới tự nhiên",
                     "[Từ vựng Cơ bản] Cụm 2: Thế giới tự nhiên",
                     35, [
-                    new("Bài 4: Thời tiết"),
-                    new("Bài 5: Động vật (Phần 1)"),
-                    new("Bài 5: Động vật (Phần 2)"),
-                    new("Bài 6: Địa điểm")
+                    new("Bài 4: Thời tiết", "https://youtu.be/LUUhhtjTC6g"),
+                    new("Bài 5: Động vật (Phần 1)", "https://youtu.be/GP8B6Fq7JHo"),
+                    new("Bài 5: Động vật (Phần 2)", "https://youtu.be/gObIXLtbqto"),
+                    new("Bài 6: Địa điểm", "https://youtu.be/Uzx-jBp9BJk")
                 ]),
                 new(19, SkillType.Vocabulary,
                     "Cụm 3: Hoạt động hàng ngày",
                     "[Từ vựng Cơ bản] Cụm 3: Hoạt động hàng ngày",
                     30, [
-                    new("Bài 7: Hoạt động hàng ngày (Phần 1)"),
-                    new("Bài 7: Hoạt động hàng ngày (Phần 2)"),
-                    new("Bài 7: Hoạt động hàng ngày (Phần 3)")
+                    new("Bài 7: Hoạt động hàng ngày (Phần 1)", "https://youtu.be/sPtMuZpWSpw"),
+                    new("Bài 7: Hoạt động hàng ngày (Phần 2)", "https://youtu.be/Jaxc0eApwoE"),
+                    new("Bài 7: Hoạt động hàng ngày (Phần 3)", "https://youtu.be/suVCaw9_P8U")
                 ]),
                 new(20, SkillType.Vocabulary,
                     "Cụm 4: Gia đình & Đồ ăn thức uống",
                     "[Từ vựng Cơ bản] Cụm 4: Gia đình & Đồ ăn thức uống",
                     30, [
-                    new("Bài 8: Gia phả (Phần 1)"),
-                    new("Bài 8: Gia phả (Phần 2)"),
-                    new("Bài 9: Đồ ăn và Thức uống")
+                    new("Bài 8: Gia phả (Phần 1)", "https://youtu.be/-Jv7kr0kA8E"),
+                    new("Bài 8: Gia phả (Phần 2)", "https://youtu.be/C2g2rwEIjH8"),
+                    new("Bài 9: Đồ ăn và Thức uống", "https://youtu.be/fudFhxq8noI")
                 ]),
                 new(22, SkillType.Vocabulary,
                     "Cụm 5: Kiến trúc, Nội thất & Sức khỏe",
                     "[Từ vựng Cơ bản] Cụm 5: Kiến trúc, Nội thất & Sức khỏe",
                     40, [
-                    new("Bài 10: Mô tả căn nhà"),
-                    new("Bài 11: Mô tả căn phòng"),
-                    new("Bài 12: Cơ thể con người"),
-                    new("Bài 13: Sức khỏe con người")
+                    new("Bài 10: Mô tả căn nhà", "https://youtu.be/NTfXFLjbvNc"),
+                    new("Bài 11: Mô tả căn phòng", "https://youtu.be/gX03h06Sir8"),
+                    new("Bài 12: Cơ thể con người", "https://youtu.be/Qfs7k_PoRgE"),
+                    new("Bài 13: Sức khỏe con người", "https://youtu.be/TBoa2g3Kk-c")
                 ]),
                 new(25, SkillType.Vocabulary,
                     "Cụm 6: Đời sống sinh viên & Thời gian rảnh rỗi",
                     "[Từ vựng Cơ bản] Cụm 6: Đời sống sinh viên & Thời gian rảnh rỗi",
                     50, [
-                    new("Bài 14: Hoạt động giải trí"),
-                    new("Bài 15: Mua sắm"),
-                    new("Bài 16: Học tập"),
-                    new("Bài 17: Du lịch và Các kì nghỉ"),
-                    new("Bài 18: Âm nhạc và Phim ảnh"),
-                    new("Bài 19: Thể thao")
+                    new("Bài 14: Hoạt động giải trí", "https://youtu.be/jcInPZ0klB0"),
+                    new("Bài 15: Mua sắm", "https://youtu.be/f7fBlvZLSjM"),
+                    new("Bài 16: Học tập", "https://youtu.be/zsqlE7DknJo"),
+                    new("Bài 17: Du lịch và Các kì nghỉ", "https://youtu.be/UyVopsMPnHM"),
+                    new("Bài 18: Âm nhạc và Phim ảnh", "https://youtu.be/cl2KIG6Ltdc"),
+                    new("Bài 19: Thể thao", "https://youtu.be/3hY0r1DrLb4")
                 ]),
                 new(28, SkillType.Vocabulary,
                     "Cụm 7: Công việc, Giao thông & Trang phục",
                     "[Từ vựng Cơ bản] Cụm 7: Công việc, Giao thông & Trang phục",
                     30, [
-                    new("Bài 20: Công việc và Đồng nghiệp"),
-                    new("Bài 21: Phương tiện giao thông"),
-                    new("Bài 22: Trang phục")
+                    new("Bài 20: Công việc và Đồng nghiệp", "https://youtu.be/xc4Uy9hV3zE"),
+                    new("Bài 21: Phương tiện giao thông", "https://youtu.be/BQAa81NoM4k"),
+                    new("Bài 22: Trang phục", "https://youtu.be/DjLRdpnC4_E")
                 ]),
                 new(29, SkillType.Vocabulary,
                     "Cụm 8: Công nghệ, Email & Telephone",
                     "[Từ vựng Cơ bản] Cụm 8: Công nghệ, Email & Telephone",
                     35, [
-                    new("Bài 23: Technology and Communications"),
-                    new("Bài 24: Email"),
-                    new("Bài 25: Telephone")
+                    new("Bài 23: Technology and Communications", "https://youtu.be/vPPFdpaBWB0"),
+                    new("Bài 24: Email", "https://youtu.be/nSQZyCCqnrU"),
+                    new("Bài 25: Telephone", "https://youtu.be/8a2f3f1ijyk")
                 ])
             ],
             Tests:

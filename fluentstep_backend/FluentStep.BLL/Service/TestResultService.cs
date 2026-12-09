@@ -174,17 +174,37 @@ public class TestResultService : ITestResultService
         List<TestAnswer> TestAnswers) GradeAttempt(Test test, TestResultDTO dto)
     {
         var questionSkillMap = new Dictionary<int, SkillType>();
+        var questionTypeMap = new Dictionary<int, QuestionType>();
         var correctAnswerIdsByQuestion = new Dictionary<int, HashSet<int>>();
+        var acceptedTextsByQuestion = new Dictionary<int, HashSet<string>>();
 
         foreach (var group in test.QuestionGroups)
         {
             foreach (var question in group.Questions)
             {
                 questionSkillMap[question.Id] = group.Skill;
+                questionTypeMap[question.Id] = question.QuestionType;
                 correctAnswerIdsByQuestion[question.Id] = question.Answers
                     .Where(a => a.IsCorrect)
                     .Select(a => a.Id)
                     .ToHashSet();
+
+                if (question.QuestionType == QuestionType.FillInBlank)
+                {
+                    var accepted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var ans in question.Answers.Where(a => a.IsCorrect && !string.IsNullOrWhiteSpace(a.AnswerText)))
+                    {
+                        foreach (var variant in ans.AnswerText.Split('|', StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            var normalized = NormalizeBlankAnswer(variant);
+                            if (!string.IsNullOrEmpty(normalized))
+                            {
+                                accepted.Add(normalized);
+                            }
+                        }
+                    }
+                    acceptedTextsByQuestion[question.Id] = accepted;
+                }
             }
         }
 
@@ -197,9 +217,28 @@ public class TestResultService : ITestResultService
 
         foreach (var submitted in dto.Answers ?? new List<AnswerDTO>())
         {
-            bool isCorrect = submitted.AnswerId.HasValue
-                && correctAnswerIdsByQuestion.TryGetValue(submitted.QuestionId, out var correctSet)
-                && correctSet.Contains(submitted.AnswerId.Value);
+            var isFillBlank = questionTypeMap.TryGetValue(submitted.QuestionId, out var qType)
+                && qType == QuestionType.FillInBlank;
+
+            bool isCorrect;
+            int? selectedAnswerId = submitted.AnswerId;
+            string? textAnswer = null;
+
+            if (isFillBlank)
+            {
+                selectedAnswerId = null;
+                textAnswer = string.IsNullOrWhiteSpace(submitted.TextAnswer) ? null : submitted.TextAnswer.Trim();
+                var normalizedInput = NormalizeBlankAnswer(submitted.TextAnswer);
+                isCorrect = !string.IsNullOrEmpty(normalizedInput)
+                    && acceptedTextsByQuestion.TryGetValue(submitted.QuestionId, out var accepted)
+                    && accepted.Contains(normalizedInput);
+            }
+            else
+            {
+                isCorrect = submitted.AnswerId.HasValue
+                    && correctAnswerIdsByQuestion.TryGetValue(submitted.QuestionId, out var correctSet)
+                    && correctSet.Contains(submitted.AnswerId.Value);
+            }
 
             if (isCorrect && questionSkillMap.TryGetValue(submitted.QuestionId, out var skill))
             {
@@ -212,7 +251,8 @@ public class TestResultService : ITestResultService
             answers.Add(new TestAnswer
             {
                 QuestionId = submitted.QuestionId,
-                SelectedAnswerId = submitted.AnswerId,
+                SelectedAnswerId = selectedAnswerId,
+                TextAnswer = textAnswer,
                 IsCorrect = isCorrect
             });
         }
@@ -231,6 +271,14 @@ public class TestResultService : ITestResultService
             : (totalQuestions > 0 && (double)correctCount / totalQuestions >= 0.6);
 
         return (totalQuestions, correctCount, listeningCorrect, readingCorrect, listeningScore, readingScore, totalScore, isPassed, answers);
+    }
+
+    private static string NormalizeBlankAnswer(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return string.Empty;
+
+        return string.Join(' ', raw.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     }
 
     private static int ScaleToeicSkillScore(int correct, int totalInSkill)

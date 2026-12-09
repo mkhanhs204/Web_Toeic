@@ -31,9 +31,6 @@ import { AddtestComponent } from './admin/pages/testmanager/addtest/addtest';
 import { EditTestComponent } from './admin/pages/testmanager/edittest/edittest.component';
 import { UploadTestLessonComponent } from './admin/pages/testmanager/upload-test/upload-test-lesson';
 import { UploadTestLevelComponent } from './admin/pages/testmanager/upload-test/upload-test-level';
-import { StartTestComponent } from './users/start-test/start-test.component';
-import { ViewdetailsTestComponent } from './users/viewtestdetail/viewtestdetail.component';
-import { ProfileComponent } from './users/profile/profile.component';
 
 
 export const routes: Routes = [
@@ -80,23 +77,23 @@ export const routes: Routes = [
       },
       {
         path: 'start-test/lesson/:lessonId',
-        component: StartTestComponent
+        loadComponent: () => import('./users/start-test/start-test.component').then(m => m.StartTestComponent)
       },
       {
         path: 'start-test/level/:levelId',
-        component: StartTestComponent
+        loadComponent: () => import('./users/start-test/start-test.component').then(m => m.StartTestComponent)
       },
       {
         path: 'start-test/:testId',
-        component: StartTestComponent
+        loadComponent: () => import('./users/start-test/start-test.component').then(m => m.StartTestComponent)
       },
       {
         path: 'viewtestdetail/:testId',
-        component: ViewdetailsTestComponent
+        loadComponent: () => import('./users/viewtestdetail/viewtestdetail.component').then(m => m.ViewdetailsTestComponent)
       },
       {
         path: 'profile',
-        component: ProfileComponent
+        loadComponent: () => import('./users/profile/profile.component').then(m => m.ProfileComponent)
       }
     ]
   },

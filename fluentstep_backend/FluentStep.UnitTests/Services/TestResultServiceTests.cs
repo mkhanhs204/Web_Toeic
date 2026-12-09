@@ -168,6 +168,79 @@ public class TestResultServiceTests
             _sut.SaveTestResultAsync(new TestResultDTO { UserId = 1, TestId = 999 }));
     }
 
+    [Fact]
+    public async Task SaveTestResultAsync_ShouldGradeFillInBlankCaseInsensitivelyAndPersistTextAnswer()
+    {
+        var test = new Test
+        {
+            Id = 2,
+            Title = "Fill-in-blank Practice",
+            TestType = TestType.LessonPractice,
+            QuestionGroups = new List<QuestionGroup>
+            {
+                new()
+                {
+                    Id = 10,
+                    PartNumber = 5,
+                    Skill = SkillType.Reading,
+                    Questions = new List<Question>
+                    {
+                        new()
+                        {
+                            Id = 501,
+                            QuestionNumber = 1,
+                            QuestionType = QuestionType.FillInBlank,
+                            Answers = new List<Answer>
+                            {
+                                new() { Id = 5001, OptionLabel = "FILL", AnswerText = "goes|went", IsCorrect = true }
+                            }
+                        },
+                        new()
+                        {
+                            Id = 502,
+                            QuestionNumber = 2,
+                            QuestionType = QuestionType.FillInBlank,
+                            Answers = new List<Answer>
+                            {
+                                new() { Id = 5002, OptionLabel = "FILL", AnswerText = "are", IsCorrect = true }
+                            }
+                        }
+                    }
+                }
+            }
+        };
+
+        TestResult? savedResult = null;
+        _testsMock.Setup(r => r.GetWithQuestionsAndAnswersAsync(2, false, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(test);
+        _testResultsMock.Setup(r => r.AddAsync(It.IsAny<TestResult>(), It.IsAny<CancellationToken>()))
+            .Callback<TestResult, CancellationToken>((tr, _) =>
+            {
+                tr.Id = 77;
+                savedResult = tr;
+            })
+            .Returns(Task.CompletedTask);
+        _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+
+        var id = await _sut.SaveTestResultAsync(new TestResultDTO
+        {
+            UserId = 1,
+            TestId = 2,
+            Answers = new List<AnswerDTO>
+            {
+                new() { QuestionId = 501, AnswerId = null, TextAnswer = "  WENT  " },
+                new() { QuestionId = 502, AnswerId = null, TextAnswer = "is" }
+            }
+        });
+
+        Assert.Equal(77, id);
+        Assert.NotNull(savedResult);
+        Assert.Equal(2, savedResult!.TotalQuestions);
+        Assert.Equal(1, savedResult.CorrectCount);
+        Assert.Contains(savedResult.TestAnswers, a => a.QuestionId == 501 && a.IsCorrect && a.TextAnswer == "WENT");
+        Assert.Contains(savedResult.TestAnswers, a => a.QuestionId == 502 && !a.IsCorrect && a.TextAnswer == "is");
+    }
+
     private static Test BuildSampleToeicTest(TestType testType, int? levelId, int? passScore)
     {
         return new Test
